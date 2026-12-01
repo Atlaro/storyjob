@@ -31,15 +31,23 @@ workflows:
           flutter clean
           flutter pub get
 
-          LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "de.storyjob.app" 2>/dev/null || echo 56)
-          case "$LATEST_BUILD" in
-            ''|*[!0-9]*) LATEST_BUILD=56 ;;
-          esac
-          if [ "$LATEST_BUILD" -lt 56 ]; then
-            LATEST_BUILD=56
-          fi
-          NEXT_BUILD=$((LATEST_BUILD + 1))
-          echo "Using Automatic Build Number: $NEXT_BUILD (previous: $LATEST_BUILD)"
+          ASC_BUILD=$(app-store-connect get-latest-app-store-build-number "de.storyjob.app" 2>/dev/null || echo 0)
+          TF_BUILD=$(app-store-connect get-latest-testflight-build-number "de.storyjob.app" 2>/dev/null || echo 0)
+          CM_BUILD=${PROJECT_BUILD_NUMBER:-0}
+
+          case "$ASC_BUILD" in ''|*[!0-9]*) ASC_BUILD=0 ;; esac
+          case "$TF_BUILD" in ''|*[!0-9]*) TF_BUILD=0 ;; esac
+          case "$CM_BUILD" in ''|*[!0-9]*) CM_BUILD=0 ;; esac
+
+          MAX_BUILD=57
+          for NUM in "$ASC_BUILD" "$TF_BUILD" "$CM_BUILD"; do
+            if [ "$NUM" -gt "$MAX_BUILD" ]; then
+              MAX_BUILD=$NUM
+            fi
+          done
+
+          NEXT_BUILD=$((MAX_BUILD + 1))
+          echo "Using Automatic Build Number: $NEXT_BUILD (ASC: $ASC_BUILD, TF: $TF_BUILD, CM: $CM_BUILD)"
 
           if [ -f /Users/builder/export_options.plist ]; then
             /usr/libexec/PlistBuddy -c "Set :method app-store" /Users/builder/export_options.plist || true
@@ -153,12 +161,23 @@ workflows:
           flutter clean
           flutter pub get
 
-          LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "de.storyjob.dna" 2>/dev/null || echo 0)
-          case "$LATEST_BUILD" in
-            ''|*[!0-9]*) LATEST_BUILD=0 ;;
-          esac
-          NEXT_BUILD=$((LATEST_BUILD + 1))
-          echo "Using Automatic Build Number for StoryJob DNA: $NEXT_BUILD (previous: $LATEST_BUILD)"
+          ASC_BUILD=$(app-store-connect get-latest-app-store-build-number "de.storyjob.dna" 2>/dev/null || echo 0)
+          TF_BUILD=$(app-store-connect get-latest-testflight-build-number "de.storyjob.dna" 2>/dev/null || echo 0)
+          CM_BUILD=${PROJECT_BUILD_NUMBER:-0}
+
+          case "$ASC_BUILD" in ''|*[!0-9]*) ASC_BUILD=0 ;; esac
+          case "$TF_BUILD" in ''|*[!0-9]*) TF_BUILD=0 ;; esac
+          case "$CM_BUILD" in ''|*[!0-9]*) CM_BUILD=0 ;; esac
+
+          MAX_BUILD=0
+          for NUM in "$ASC_BUILD" "$TF_BUILD" "$CM_BUILD"; do
+            if [ "$NUM" -gt "$MAX_BUILD" ]; then
+              MAX_BUILD=$NUM
+            fi
+          done
+
+          NEXT_BUILD=$((MAX_BUILD + 1))
+          echo "Using Automatic Build Number for StoryJob DNA: $NEXT_BUILD (ASC: $ASC_BUILD, TF: $TF_BUILD, CM: $CM_BUILD)"
 
           if [ -f /Users/builder/export_options.plist ]; then
             /usr/libexec/PlistBuddy -c "Set :method app-store" /Users/builder/export_options.plist || true
@@ -213,12 +232,23 @@ workflows:
           flutter clean
           flutter pub get
 
-          LATEST_BUILD=$(app-store-connect get-latest-testflight-build-number "de.storyjob.teams" 2>/dev/null || echo 0)
-          case "$LATEST_BUILD" in
-            ''|*[!0-9]*) LATEST_BUILD=0 ;;
-          esac
-          NEXT_BUILD=$((LATEST_BUILD + 1))
-          echo "Using Automatic Build Number for StoryJob Teams: $NEXT_BUILD (previous: $LATEST_BUILD)"
+          ASC_BUILD=$(app-store-connect get-latest-app-store-build-number "de.storyjob.teams" 2>/dev/null || echo 0)
+          TF_BUILD=$(app-store-connect get-latest-testflight-build-number "de.storyjob.teams" 2>/dev/null || echo 0)
+          CM_BUILD=${PROJECT_BUILD_NUMBER:-0}
+
+          case "$ASC_BUILD" in ''|*[!0-9]*) ASC_BUILD=0 ;; esac
+          case "$TF_BUILD" in ''|*[!0-9]*) TF_BUILD=0 ;; esac
+          case "$CM_BUILD" in ''|*[!0-9]*) CM_BUILD=0 ;; esac
+
+          MAX_BUILD=0
+          for NUM in "$ASC_BUILD" "$TF_BUILD" "$CM_BUILD"; do
+            if [ "$NUM" -gt "$MAX_BUILD" ]; then
+              MAX_BUILD=$NUM
+            fi
+          done
+
+          NEXT_BUILD=$((MAX_BUILD + 1))
+          echo "Using Automatic Build Number for StoryJob Teams: $NEXT_BUILD (ASC: $ASC_BUILD, TF: $TF_BUILD, CM: $CM_BUILD)"
 
           if [ -f /Users/builder/export_options.plist ]; then
             /usr/libexec/PlistBuddy -c "Set :method app-store" /Users/builder/export_options.plist || true
