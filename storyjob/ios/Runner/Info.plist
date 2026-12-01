@@ -35,10 +35,12 @@
 				<dict>
 					<key>UISceneClassName</key>
 					<string>UIWindowScene</string>
-					<key>UISceneDelegateClassName</key>
-					<string>FlutterImplicitSceneDelegate</string>
 					<key>UISceneConfigurationName</key>
 					<string>flutter</string>
+					<key>UISceneDelegateClassName</key>
+					<string>FlutterImplicitSceneDelegate</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
 				</dict>
 			</array>
 		</dict>
@@ -86,19 +88,19 @@
 	<!-- App-Berechtigungen -->
 	<key>NSMicrophoneUsageDescription</key>
 	<string>StoryJob benötigt Zugriff auf das Mikrofon, um Audio-Storys und Sprachnachrichten aufzunehmen.</string>
-	
+
 	<key>NSCameraUsageDescription</key>
 	<string>StoryJob benötigt Zugriff auf die Kamera, um Profilbilder oder Aufnahmen direkt zu erstellen.</string>
-	
+
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>StoryJob benötigt Zugriff auf deine Fotogalerie, um Profilbilder und Mediendateien hochzuladen.</string>
-	
+
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>StoryJob benötigt Berechtigung zum Speichern von Medien in deiner Fotogalerie.</string>
 
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>StoryJob verwendet Spracherkennung, um gesprochene Audiobeiträge in Text umzuwandeln.</string>
-	
+
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>StoryJob benötigt deinen Standort, um Jobs und Kontakte in deiner Nähe anzuzeigen.</string>
 </dict>
