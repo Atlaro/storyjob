@@ -1,18 +1,12 @@
 ﻿// lib/features/auth/screens/logo_splash_screen.dart
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:storyjob/core/services/intro_prefs_service.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
 import 'package:storyjob/core/widgets/glow_orb.dart';
-import 'package:storyjob/features/Teams/screens/team_navigation_screen.dart';
 import 'package:storyjob/features/auth/screens/role_selection_screen.dart';
-import 'package:storyjob/features/auth/screens/story_intro_screen.dart';
-import 'package:storyjob/features/talent/screens/talent_navigation_screen.dart';
 
 class LogoSplashScreen extends StatefulWidget {
   const LogoSplashScreen({super.key});
@@ -23,8 +17,6 @@ class LogoSplashScreen extends StatefulWidget {
 
 class _LogoSplashScreenState extends State<LogoSplashScreen>
     with SingleTickerProviderStateMixin {
-  final IntroPrefsService _introPrefs = IntroPrefsService();
-
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   late final Animation<double> _scale;
@@ -84,50 +76,11 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
     }
   }
 
+  // Temporärer Debug-Schritt: direkt auf RoleSelectionScreen navigieren
   Future<void> _resolveDestination() async {
-    try {
-      final seenIntro = await _introPrefs
-          .hasSeenIntro()
-          .timeout(const Duration(seconds: 3), onTimeout: () => false);
-      if (!mounted) return;
-
-      if (!seenIntro) {
-        _destination = const StoryIntroScreen();
-      } else {
-        _destination = await _resolveReturningUserScreen()
-            .timeout(const Duration(seconds: 4), onTimeout: () => const RoleSelectionScreen());
-      }
-    } catch (_) {
-      _destination = const RoleSelectionScreen();
-    } finally {
-      if (mounted) {
-        _hasResolvedDestination = true;
-        _tryNavigate();
-      }
-    }
-  }
-
-  Future<Widget> _resolveReturningUserScreen() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      return const RoleSelectionScreen();
-    }
-
-    try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get()
-          .timeout(const Duration(seconds: 4));
-      final role = doc.data()?['role'] as String?;
-      if (role == 'team') {
-        return const TeamNavigationScreen();
-      }
-    } catch (_) {
-      // Bei Timeout oder Lesefehlern sicher auf den Standard-Startscreen für Talente fallen
-    }
-
-    return const TalentNavigationScreen();
+    _destination = const RoleSelectionScreen();
+    _hasResolvedDestination = true;
+    _tryNavigate();
   }
 
   void _tryNavigate() {
