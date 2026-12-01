@@ -15,8 +15,19 @@ const bool kStoryJobWebWorkspace = bool.fromEnvironment(
 );
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const StoryJobBootstrapApp());
+  runZonedGuarded(
+    () {
+      WidgetsFlutterBinding.ensureInitialized();
+      FlutterError.onError = (FlutterErrorDetails details) {
+        FlutterError.presentError(details);
+        debugPrint('FlutterError: ${details.exceptionAsString()}');
+      };
+      runApp(const StoryJobBootstrapApp());
+    },
+    (Object error, StackTrace stack) {
+      debugPrint('Uncaught zone error: $error\n$stack');
+    },
+  );
 }
 
 class StoryJobBootstrapApp extends StatefulWidget {
@@ -28,6 +39,7 @@ class StoryJobBootstrapApp extends StatefulWidget {
 
 class _StoryJobBootstrapAppState extends State<StoryJobBootstrapApp> {
   bool _ready = false;
+  String _step = 'Starte Flutter-Engine …';
   String? _initError;
 
   @override
@@ -38,10 +50,20 @@ class _StoryJobBootstrapAppState extends State<StoryJobBootstrapApp> {
 
   Future<void> _initializeApp() async {
     try {
+      if (mounted) {
+        setState(() {
+          _step = '1/2 Initialisiere Firebase …';
+        });
+      }
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       ).timeout(const Duration(seconds: 10));
 
+      if (mounted) {
+        setState(() {
+          _step = '2/2 Lade Theme-Einstellungen …';
+        });
+      }
       await StoryJobThemeController.instance
           .loadSavedMode()
           .timeout(const Duration(seconds: 5));
@@ -60,21 +82,38 @@ class _StoryJobBootstrapAppState extends State<StoryJobBootstrapApp> {
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
-      return const MaterialApp(
+      return MaterialApp(
         debugShowCheckedModeBanner: false,
         home: Scaffold(
-          backgroundColor: Color(0xFF0A0E1A),
-          body: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(color: Colors.white),
-                SizedBox(height: 16),
-                Text(
-                  'StoryJob wird gestartet …',
-                  style: TextStyle(color: Colors.white70, fontSize: 15),
+          backgroundColor: const Color(0xFF0A0E1A),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(color: Colors.white),
+                    const SizedBox(height: 16),
+                    Text(
+                      _step,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 15),
+                    ),
+                    if (_initError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _initError!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.amberAccent,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
