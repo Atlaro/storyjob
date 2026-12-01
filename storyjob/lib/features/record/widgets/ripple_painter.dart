@@ -33,7 +33,7 @@ class RippleCircle extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(
               color: color.withValues(alpha: opacity),
-              width: 1.6,
+              width: 0.8,
             ),
             boxShadow: [
               BoxShadow(

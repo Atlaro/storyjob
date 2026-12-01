@@ -1,13 +1,17 @@
 // lib/features/settings/screens/settings_screen.dart
 import 'dart:ui';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 import 'package:storyjob/features/auth/screens/dna_auth_screen.dart';
+import 'package:storyjob/features/auth/screens/role_selection_screen.dart';
 import 'package:storyjob/features/profile/screens/personal_data_screen.dart';
 import 'package:storyjob/features/settings/screens/widgets/feedback_dialog.dart';
 import 'package:storyjob/features/settings/screens/widgets/legal_licenses_modal.dart';
@@ -32,6 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadSettingsPreferences() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       _pushNotifications = prefs.getBool('settings_push') ?? true;
       _matchAlerts = prefs.getBool('settings_alerts') ?? true;
@@ -46,18 +51,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _showLogoutDialog() {
     HapticFeedback.heavyImpact();
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.75),
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+        insetPadding: EdgeInsets.symmetric(horizontal: 22),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Container(
-              padding: const EdgeInsets.all(22),
+              padding: EdgeInsets.all(22),
               decoration: BoxDecoration(
                 color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.96),
                 borderRadius: BorderRadius.circular(24),
@@ -70,19 +75,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(9),
+                        padding: EdgeInsets.all(9),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEF4444).withValues(alpha: 0.16),
+                          color: Color(0xFFEF4444).withValues(alpha: 0.16),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 20),
+                        child: Icon(
+                          Icons.logout_rounded,
+                          color: Color(0xFFEF4444),
+                          size: 20,
+                        ),
                       ),
-                      const SizedBox(width: 12),
-                      const Expanded(
+                      SizedBox(width: 12),
+                      Expanded(
                         child: Text(
                           'Abmelden?',
                           style: TextStyle(
-                            color: StoryJobTheme.textPrimary,
+                            color: StoryJobTheme.textPrimaryFor(context),
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
@@ -90,12 +99,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Möchtest du dich wirklich aus deinem StoryJob-Account abmelden?',
-                    style: TextStyle(color: StoryJobTheme.textSecondary, fontSize: 13, height: 1.4),
+                  SizedBox(height: 12),
+                  Text(
+                    'Möchtest du dich wirklich aus deinem StoryJob®-Konto abmelden?',
+                    style: TextStyle(
+                      color: StoryJobTheme.textSecondary,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
                   ),
-                  const SizedBox(height: 22),
+                  SizedBox(height: 22),
                   Row(
                     children: [
                       Expanded(
@@ -103,11 +116,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onPressed: () => Navigator.of(ctx).pop(),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: StoryJobTheme.textSecondary,
-                            side: const BorderSide(color: StoryJobTheme.cardBorder),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            side: BorderSide(
+                              color: StoryJobTheme.borderFor(context),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                           ),
-                          child: const Text('Abbrechen', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                          child: const Text(
+                            'Abbrechen',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -118,7 +141,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             await FirebaseAuth.instance.signOut();
                             if (!mounted) return;
                             Navigator.of(context).pushAndRemoveUntil(
-                              MaterialPageRoute(builder: (_) => const DnaAuthScreen()),
+                              MaterialPageRoute<void>(
+                                builder: (_) => RoleSelectionScreen(),
+                              ),
                               (route) => false,
                             );
                           },
@@ -126,10 +151,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             backgroundColor: const Color(0xFFEF4444),
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                           ),
-                          child: const Text('Abmelden', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                          child: const Text(
+                            'Abmelden',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -143,24 +176,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// Stufe 1: Klarer Hinweis vor der Kontolöschung
   void _showDeleteAccountDialog() {
     HapticFeedback.heavyImpact();
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.8),
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+        insetPadding: EdgeInsets.symmetric(horizontal: 22),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Container(
-              padding: const EdgeInsets.all(22),
+              padding: EdgeInsets.all(22),
               decoration: BoxDecoration(
                 color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.98),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.5)),
+                border: Border.all(
+                  color: Color(0xFFEF4444).withValues(alpha: 0.5),
+                ),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -169,19 +205,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(9),
+                        padding: EdgeInsets.all(9),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEF4444).withValues(alpha: 0.2),
+                          color: Color(0xFFEF4444).withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.delete_forever_rounded, color: Color(0xFFEF4444), size: 22),
+                        child: Icon(
+                          Icons.delete_forever_rounded,
+                          color: Color(0xFFEF4444),
+                          size: 22,
+                        ),
                       ),
-                      const SizedBox(width: 12),
-                      const Expanded(
+                      SizedBox(width: 12),
+                      Expanded(
                         child: Text(
-                          'Konto endgültig löschen?',
+                          'Kontolöschung bestätigen',
                           style: TextStyle(
-                            color: StoryJobTheme.textPrimary,
+                            color: StoryJobTheme.textPrimaryFor(context),
                             fontSize: 16.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -189,12 +229,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Diese Aktion ist unwiderruflich. Dein Profil, deine erfassten Werte, Matches und Unterhaltungen werden vollständig gelöscht.',
-                    style: TextStyle(color: StoryJobTheme.textSecondary, fontSize: 13, height: 1.45),
+                  SizedBox(height: 14),
+                  Text(
+                    'Mit der Löschung deines Kontos wird dein StoryJob®-Konto dauerhaft entfernt. Deine StoryJob® DNA-, Team- und Match-Inhalte sowie deine Medien gehen unwiderruflich verloren.',
+                    style: TextStyle(
+                      color: StoryJobTheme.textSecondary,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
                   ),
-                  const SizedBox(height: 22),
+                  SizedBox(height: 22),
                   Row(
                     children: [
                       Expanded(
@@ -202,47 +246,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onPressed: () => Navigator.of(ctx).pop(),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: StoryJobTheme.textSecondary,
-                            side: const BorderSide(color: StoryJobTheme.cardBorder),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            side: BorderSide(
+                              color: StoryJobTheme.borderFor(context),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                           ),
-                          child: const Text('Abbrechen', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                          child: const Text(
+                            'Abbrechen',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: () async {
+                          onPressed: () {
                             Navigator.of(ctx).pop();
-                            try {
-                              final user = FirebaseAuth.instance.currentUser;
-                              if (user != null) {
-                                await FirebaseFirestore.instance.collection('users').doc(user.uid).delete();
-                                await user.delete();
-                              }
-                              if (!mounted) return;
-                              Navigator.of(context).pushAndRemoveUntil(
-                                MaterialPageRoute(builder: (_) => const DnaAuthScreen()),
-                                (route) => false,
-                              );
-                            } catch (e) {
-                              if (!mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Sicherheits-Check erforderlich. Bitte melde dich erneut an: $e'),
-                                  backgroundColor: StoryJobTheme.cardSurfaceElevated,
-                                ),
-                              );
-                            }
+                            _showFinalDeleteConfirmationDialog();
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFEF4444),
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                           ),
-                          child: const Text('Löschen', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                          child: const Text(
+                            'Weiter',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -256,24 +299,270 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// Stufe 2: Tipp-Bestätigung durch Eingabe von LÖSCHEN
+  void _showFinalDeleteConfirmationDialog() {
+    final confirmController = TextEditingController();
+    bool isDeleting = false;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withValues(alpha: 0.85),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final isConfirmed =
+              confirmController.text.trim().toUpperCase() == 'LÖSCHEN';
+
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: EdgeInsets.symmetric(horizontal: 22),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Container(
+                  padding: EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: StoryJobTheme.cardSurfaceElevated
+                        .withValues(alpha: 0.98),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Color(0xFFEF4444).withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Endgültige Löschung',
+                        style: TextStyle(
+                          color: StoryJobTheme.textPrimaryFor(context),
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Bitte schreibe LÖSCHEN und bestätige, um dein Konto endgültig zu löschen.',
+                        style: TextStyle(
+                          color: StoryJobTheme.textSecondary,
+                          fontSize: 13,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: confirmController,
+                        autofocus: true,
+                        enabled: !isDeleting,
+                        textCapitalization: TextCapitalization.characters,
+                        onChanged: (_) => setDialogState(() {}),
+                        style: TextStyle(
+                          color: StoryJobTheme.textPrimaryFor(context),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'LÖSCHEN',
+                          hintStyle: TextStyle(
+                            color: StoryJobTheme.textMuted,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          filled: true,
+                          fillColor: StoryJobTheme.backgroundBase
+                              .withValues(alpha: 0.7),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: StoryJobTheme.borderFor(context),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: Color(0xFFEF4444),
+                              width: 1.4,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: isDeleting
+                                  ? null
+                                  : () => Navigator.of(ctx).pop(),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: StoryJobTheme.textSecondary,
+                                side: BorderSide(
+                                  color: StoryJobTheme.borderFor(context),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                              ),
+                              child: const Text(
+                                'Abbrechen',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: (!isConfirmed || isDeleting)
+                                  ? null
+                                  : () async {
+                                      setDialogState(() => isDeleting = true);
+                                      await _performAccountDeletion(ctx);
+                                    },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFEF4444),
+                                disabledBackgroundColor: const Color(0xFFEF4444)
+                                    .withValues(alpha: 0.25),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                              ),
+                              child: isDeleting
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        color: Colors.white,
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Text(
+                                      'Endgültig löschen',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ).whenComplete(confirmController.dispose);
+  }
+
+  Future<void> _performAccountDeletion(BuildContext dialogContext) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+      return;
+    }
+
+    try {
+      // 1. Zugehörige Dateien in Cloud Storage bereinigen (falls vorhanden)
+      await _deleteStorageFolder('users/${user.uid}');
+
+      // 2. Hauptdokument in Cloud Firestore entfernen
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .delete();
+
+      // 3. Firebase-Auth-Konto löschen
+      await user.delete();
+
+      if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+      if (!mounted) return;
+
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => RoleSelectionScreen(),
+        ),
+        (route) => false,
+      );
+    } on FirebaseAuthException catch (e) {
+      if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+      if (!mounted) return;
+
+      final message = e.code == 'requires-recent-login'
+          ? 'Aus Sicherheitsgründen bitte kurz neu anmelden und die Kontolöschung danach erneut bestätigen.'
+          : 'Kontolöschung fehlgeschlagen: ${e.message ?? e.code}';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: StoryJobTheme.surfaceFor(context, elevated: true),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Kontolöschung konnte nicht abgeschlossen werden: $e'),
+          backgroundColor: StoryJobTheme.surfaceFor(context, elevated: true),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteStorageFolder(String path) async {
+    try {
+      final listResult = await FirebaseStorage.instance.ref(path).listAll();
+      for (final item in listResult.items) {
+        await item.delete();
+      }
+      for (final prefix in listResult.prefixes) {
+        await _deleteStorageFolder(prefix.fullPath);
+      }
+    } catch (_) {
+      // Wenn kein Storage-Ordner existiert, Löschung normal fortsetzen
+    }
+  }
+
   void _showHelpAndContactDialog(BuildContext context) {
     HapticFeedback.lightImpact();
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.75),
       builder: (ctx) => Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+        insetPadding: EdgeInsets.symmetric(horizontal: 22),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Container(
-              padding: const EdgeInsets.all(22),
+              padding: EdgeInsets.all(22),
               decoration: BoxDecoration(
                 color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.96),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35)),
+                border: Border.all(
+                  color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
+                ),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -282,19 +571,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(9),
+                        padding: EdgeInsets.all(9),
                         decoration: BoxDecoration(
                           color: StoryJobTheme.cyanAccent.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.help_outline_rounded, color: StoryJobTheme.cyanAccent, size: 20),
+                        child: Icon(
+                          Icons.help_outline_rounded,
+                          color: StoryJobTheme.accentSecondaryFor(context),
+                          size: 20,
+                        ),
                       ),
-                      const SizedBox(width: 12),
-                      const Expanded(
+                      SizedBox(width: 12),
+                      Expanded(
                         child: Text(
                           'Hilfe & Kontakt',
                           style: TextStyle(
-                            color: StoryJobTheme.textPrimary,
+                            color: StoryJobTheme.textPrimaryFor(context),
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
@@ -302,29 +595,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
+                  SizedBox(height: 12),
+                  Text(
                     'Fragen, Impulse oder technischer Support? Schreib uns jederzeit direkt auf Augenhöhe:',
-                    style: TextStyle(color: StoryJobTheme.textSecondary, fontSize: 13, height: 1.4),
+                    style: TextStyle(
+                      color: StoryJobTheme.textSecondary,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: StoryJobTheme.cardSurface,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: StoryJobTheme.cardBorder),
                     ),
-                    child: const Text(
+                    child: Text(
                       'story.job@outlook.de',
                       style: TextStyle(
-                        color: StoryJobTheme.cyanAccent,
+                        color: StoryJobTheme.accentSecondaryFor(context),
                         fontWeight: FontWeight.w600,
                         fontSize: 13.5,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
                   Row(
                     children: [
                       Expanded(
@@ -332,11 +632,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onPressed: () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: StoryJobTheme.textSecondary,
-                            side: const BorderSide(color: StoryJobTheme.cardBorder),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            side: BorderSide(
+                              color: StoryJobTheme.borderFor(context),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                           ),
-                          child: const Text('Schließen', style: TextStyle(fontSize: 13)),
+                          child: const Text(
+                            'Schließen',
+                            style: TextStyle(fontSize: 13),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -344,19 +651,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: ElevatedButton(
                           onPressed: () async {
                             Navigator.pop(ctx);
-                            await Clipboard.setData(const ClipboardData(text: 'story.job@outlook.de'));
+                            await Clipboard.setData(
+                              const ClipboardData(text: 'story.job@outlook.de'),
+                            );
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: const Text(
+                                  content: Text(
                                     'E-Mail-Adresse kopiert ✨',
-                                    style: TextStyle(color: StoryJobTheme.textPrimary, fontSize: 13),
+                                    style: TextStyle(
+                                      color: StoryJobTheme.textPrimaryFor(context),
+                                      fontSize: 13,
+                                    ),
                                   ),
-                                  backgroundColor: StoryJobTheme.cardSurfaceElevated,
+                                  backgroundColor:
+                                      StoryJobTheme.cardSurfaceElevated,
                                   behavior: SnackBarBehavior.floating,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
-                                    side: const BorderSide(color: StoryJobTheme.cardBorder),
+                                    side: BorderSide(
+                                      color: StoryJobTheme.borderFor(context),
+                                    ),
                                   ),
                                 ),
                               );
@@ -366,10 +681,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             backgroundColor: StoryJobTheme.primaryViolet,
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                           ),
-                          child: const Text('Kopieren', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                          child: const Text(
+                            'Kopieren',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -386,20 +709,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
+      backgroundColor: StoryJobTheme.backgroundFor(context),
       appBar: AppBar(
         leading: Semantics(
           label: 'Zurück',
           button: true,
           child: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: StoryJobTheme.textPrimary, size: 18),
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: StoryJobTheme.textPrimaryFor(context),
+              size: 18,
+            ),
             onPressed: () => Navigator.pop(context),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Einstellungen',
           style: TextStyle(
-            color: StoryJobTheme.textPrimary,
+            color: StoryJobTheme.textPrimaryFor(context),
             fontSize: 17,
             fontWeight: FontWeight.w700,
           ),
@@ -410,15 +737,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       body: SafeArea(
         child: ListView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20.0, 10.0, 20.0, 40.0),
+          physics: BouncingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(20.0, 10.0, 20.0, 40.0),
           children: [
-            // 1. Konto & Sicherheit
-            _buildSectionLabel('KONTO & SICHERHEIT'),
-            const SizedBox(height: 8),
+                        _buildSectionLabel('DARSTELLUNG', context),
+            SizedBox(height: 8),
+            Container(
+              padding: EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: StoryJobTheme.surfaceFor(context, elevated: true),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: StoryJobTheme.borderFor(context)),
+              ),
+              child: ListenableBuilder(
+                listenable: StoryJobThemeController.instance,
+                builder: (context, _) {
+                  final currentMode = StoryJobThemeController.instance.mode;
+                  final accent = StoryJobTheme.accentSecondaryFor(context);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Dunkel ist als Standard aktiv – Hell und System sind gleichwertig wählbar.',
+                        style: TextStyle(
+                          color: StoryJobTheme.textSecondaryFor(context),
+                          fontSize: 12,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _buildModeChip(
+                            context: context,
+                            label: 'Dunkel',
+                            selected: currentMode == StoryJobVisualMode.darkFocused,
+                            accent: accent,
+                            onTap: () => StoryJobThemeController.instance
+                                .setMode(StoryJobVisualMode.darkFocused),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildModeChip(
+                            context: context,
+                            label: 'Hell',
+                            selected: currentMode == StoryJobVisualMode.lightAiryWithDarkAccents,
+                            accent: accent,
+                            onTap: () => StoryJobThemeController.instance
+                                .setMode(StoryJobVisualMode.lightAiryWithDarkAccents),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildModeChip(
+                            context: context,
+                            label: 'System',
+                            selected: currentMode == StoryJobVisualMode.systemAuto,
+                            accent: accent,
+                            onTap: () => StoryJobThemeController.instance
+                                .setMode(StoryJobVisualMode.systemAuto),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            SizedBox(height: 24),
+            _buildSectionLabel('KONTO & SICHERHEIT', context),
+            SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
-                color: StoryJobTheme.cardSurfaceElevated,
+                color: StoryJobTheme.surfaceFor(context, elevated: true),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: StoryJobTheme.cardBorder),
               ),
@@ -431,7 +819,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: () {
                       HapticFeedback.lightImpact();
                       Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PersonalDataScreen()),
+                        MaterialPageRoute<void>(
+                          builder: (_) => PersonalDataScreen(),
+                        ),
                       );
                     },
                   ),
@@ -443,21 +833,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: () {
                       HapticFeedback.lightImpact();
                       Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const DnaAuthScreen()),
+                        MaterialPageRoute<void>(
+                          builder: (_) => DnaAuthScreen(),
+                        ),
                       );
                     },
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24),
 
-            // 2. Benachrichtigungen & Audio
             _buildSectionLabel('BENACHRICHTIGUNGEN & AUDIO'),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
-                color: StoryJobTheme.cardSurfaceElevated,
+                color: StoryJobTheme.surfaceFor(context, elevated: true),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: StoryJobTheme.cardBorder),
               ),
@@ -476,7 +867,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _buildDivider(),
                   _buildSwitchRow(
                     title: 'Werte-Match Alerts',
-                    subtitle: 'Mitteilung bei hoher Werte-Passung (85%+)', // Korrigiert ohne Leerzeichen
+                    subtitle: 'Mitteilung bei hoher Werte-Passung (85%+)',
                     value: _matchAlerts,
                     onChanged: (val) {
                       HapticFeedback.selectionClick();
@@ -498,14 +889,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24),
 
-            // 3. Support & Feedback
             _buildSectionLabel('SUPPORT & FEEDBACK'),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
-                color: StoryJobTheme.cardSurfaceElevated,
+                color: StoryJobTheme.surfaceFor(context, elevated: true),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: StoryJobTheme.cardBorder),
               ),
@@ -527,14 +917,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24),
 
-            // 4. Rechtliches
             _buildSectionLabel('RECHTLICHES'),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
-                color: StoryJobTheme.cardSurfaceElevated,
+                color: StoryJobTheme.surfaceFor(context, elevated: true),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: StoryJobTheme.cardBorder),
               ),
@@ -545,14 +934,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => LegalLicensesModal.show(context),
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24),
 
-            // 5. Account-Aktionen
             _buildSectionLabel('KONTO-VERWALTUNG'),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
-                color: StoryJobTheme.cardSurfaceElevated,
+                color: StoryJobTheme.surfaceFor(context, elevated: true),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: StoryJobTheme.cardBorder),
               ),
@@ -560,23 +948,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   ListTile(
                     onTap: _showLogoutDialog,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                    leading: const Icon(Icons.logout_rounded, color: StoryJobTheme.textSecondary, size: 20),
-                    title: const Text(
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                    leading: Icon(
+                      Icons.logout_rounded,
+                      color: StoryJobTheme.textSecondary,
+                      size: 20,
+                    ),
+                    title: Text(
                       'Abmelden',
                       style: TextStyle(
-                        color: StoryJobTheme.textPrimary,
+                        color: StoryJobTheme.textPrimaryFor(context),
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios_rounded, color: StoryJobTheme.textMuted, size: 12),
+                    trailing: const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: StoryJobTheme.textMuted,
+                      size: 12,
+                    ),
                   ),
                   _buildDivider(),
                   ListTile(
                     onTap: _showDeleteAccountDialog,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                    leading: const Icon(Icons.delete_forever_rounded, color: Color(0xFFEF4444), size: 20),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                    leading: const Icon(
+                      Icons.delete_forever_rounded,
+                      color: Color(0xFFEF4444),
+                      size: 20,
+                    ),
                     title: const Text(
                       'Konto löschen',
                       style: TextStyle(
@@ -586,10 +988,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     subtitle: const Text(
-                      'Alle Profildaten und Werte unwiderruflich entfernen',
-                      style: TextStyle(color: StoryJobTheme.textMuted, fontSize: 11.5),
+                      'Alle StoryJob® DNA-, Team- und Match-Inhalte unwiderruflich entfernen',
+                      style: TextStyle(
+                        color: StoryJobTheme.textMuted,
+                        fontSize: 11.5,
+                      ),
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios_rounded, color: StoryJobTheme.textMuted, size: 12),
+                    trailing: const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: StoryJobTheme.textMuted,
+                      size: 12,
+                    ),
                   ),
                 ],
               ),
@@ -598,7 +1007,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 24),
             const Center(
               child: Text(
-                'StoryJob • Version 1.0.0',
+                'StoryJob® • Version 1.0.0',
                 style: TextStyle(color: StoryJobTheme.textMuted, fontSize: 12),
               ),
             ),
@@ -608,11 +1017,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSectionLabel(String title) {
+  Widget _buildSectionLabel(String title, [BuildContext? context]) {
     return Text(
       title,
-      style: const TextStyle(
-        color: StoryJobTheme.textMuted,
+      style: TextStyle(
+        color: context != null
+            ? StoryJobTheme.textMutedFor(context)
+            : StoryJobTheme.textMuted,
         fontWeight: FontWeight.w700,
         fontSize: 11,
         letterSpacing: 0.8,
@@ -633,16 +1044,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       },
       borderRadius: BorderRadius.circular(20),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, color: StoryJobTheme.cyanAccent, size: 19),
-            const SizedBox(width: 14),
+            Icon(icon, color: StoryJobTheme.accentSecondaryFor(context), size: 19),
+            SizedBox(width: 14),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
-                  color: StoryJobTheme.textPrimary,
+                style: TextStyle(
+                  color: StoryJobTheme.textPrimaryFor(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -676,7 +1087,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required ValueChanged<bool> onChanged,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
           Expanded(
@@ -685,23 +1096,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: StoryJobTheme.textPrimary,
+                  style: TextStyle(
+                    color: StoryJobTheme.textPrimaryFor(context),
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(color: StoryJobTheme.textSecondary, fontSize: 11.5),
+                  style: TextStyle(
+                    color: StoryJobTheme.textSecondary,
+                    fontSize: 11.5,
+                  ),
                 ),
               ],
             ),
           ),
           Switch(
             value: value,
-            activeThumbColor: StoryJobTheme.cyanAccent,
+            activeThumbColor: StoryJobTheme.accentSecondaryFor(context),
             activeTrackColor: StoryJobTheme.cyanAccent.withValues(alpha: 0.25),
             inactiveThumbColor: Colors.white38,
             inactiveTrackColor: Colors.white12,
@@ -711,14 +1125,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+  Widget _buildModeChip({
+    required BuildContext context,
+    required String label,
+    required bool selected,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
+    final textPrimary = StoryJobTheme.textPrimaryFor(context);
+    final textSecondary = StoryJobTheme.textSecondaryFor(context);
+    final border = StoryJobTheme.borderFor(context);
+
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          decoration: BoxDecoration(
+            color: selected
+                ? accent.withValues(alpha: 0.16)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? accent : border,
+              width: selected ? 1.4 : 1,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? textPrimary : textSecondary,
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildDivider() {
-    return const Divider(
+    return Divider(
       height: 1,
-      thickness: 1,
+      thickness: 0.8,
       indent: 16,
       endIndent: 16,
-      color: StoryJobTheme.cardBorder,
+      color: StoryJobTheme.borderFor(context),
     );
   }
 }
+

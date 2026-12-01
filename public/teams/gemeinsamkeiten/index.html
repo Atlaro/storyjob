@@ -1,0 +1,90 @@
+﻿cd C:\Users\fam-a\storyjob-app
+
+$teamsGemeinsamkeiten = @'
+<!DOCTYPE html>
+<html lang="de" data-theme="dark" data-theme-choice="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemeinsamkeiten aus Team-Sicht – Passende Talente finden | StoryJob™</title>
+  <meta name="description" content="Wie StoryJob Teams dabei unterstützt, Talente mit nachvollziehbarer kultureller und persönlicher Passung zu entdecken." />
+  <link rel="icon" type="image/png" href="/assets/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/css/base.css" />
+  <link rel="stylesheet" href="/assets/css/teams.css" />
+</head>
+<body class="teams">
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Brotkrümelnavigation">
+          <a href="/">Startseite</a>
+          <span aria-hidden="true">/</span>
+          <a href="/teams/">StoryJob Teams</a>
+          <span aria-hidden="true">/</span>
+          <span>Gemeinsamkeiten</span>
+        </nav>
+
+        <span class="eyebrow">StoryJob Teams · Resonanz</span>
+        <h1>Talente treffen, die wirklich zu eurem Team passen.</h1>
+        <p class="page-lead">
+          Statt anonymer Lebenslauf-Stapel seht ihr nachvollziehbare Anknüpfungspunkte, welche Werte, Stärken und Arbeitsweisen ein Talent in euer Team einbringt – ohne pauschale Scores.
+        </p>
+
+        <nav class="subnav-pills" aria-label="StoryJob Teams Bereiche">
+          <a href="/teams/">Überblick</a>
+          <a href="/teams/vita/">Unternehmens-Vita</a>
+          <a href="/teams/einblicke/">Team-Einblicke</a>
+          <a href="/teams/gemeinsamkeiten/" aria-current="page">Gemeinsamkeiten</a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="container">
+      <div class="card-grid">
+        <article class="editorial-card">
+          <div>
+            <span class="teams-pill-tag">Passung</span>
+            <h2>Werte &amp; Arbeitsstil im Blick</h2>
+            <p>Erkennt nachvollziehbar, wo sich die Stärken und Arbeitsweise eines Talents mit Kultur, Teamgeist und Alltag eures Teams ergänzen.</p>
+          </div>
+        </article>
+
+        <article class="editorial-card">
+          <div>
+            <span class="teams-pill-tag">Persönlichkeit</span>
+            <h2>Eindruck vor dem ersten Termin</h2>
+            <p>Über DNA-Bausteine und Sprach-Impulse mit Textbeschreibung lernt ihr den Menschen hinter den Stationen kennen, bevor ihr ein Gespräch vereinbart.</p>
+          </div>
+        </article>
+
+        <article class="editorial-card">
+          <div>
+            <span class="teams-pill-tag">Austausch</span>
+            <h2>Wertschätzender Einstieg</h2>
+            <p>Beidseitige Resonanz sorgt dafür, dass Gespräche von Anfang an auf echtem gegenseitigem Interesse und eigener Freigabe aufbauen.</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="trust-block">
+        <h2>Passende Verbindungen entdecken</h2>
+        <p>Startet im Storyboard mit eurer Unternehmens-Vita, prüft Vorschläge in Ruhe und findet Talente, die eure Haltung teilen.</p>
+        <div class="cta-row">
+          <a class="pill-btn pill-teams" href="/storyboard/?role=team">Storyboard für Teams öffnen</a>
+          <a class="pill-btn" href="/dna/">Perspektive der Talente ansehen</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="/assets/js/layout.js"></script>
+</body>
+</html>
+'@
+Set-Content -Path .\public\teams\gemeinsamkeiten\index.html -Value $teamsGemeinsamkeiten -Encoding UTF8

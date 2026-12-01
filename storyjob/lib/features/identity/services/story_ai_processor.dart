@@ -140,7 +140,7 @@ class StoryAiProcessor {
         'lastAiProcessedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
-      // Synchronisation in user_identities für die StoryJob DNA™[cite: 20]
+      // Synchronisation in user_identities für die StoryJob DNA®[cite: 20]
       if (result.hasMatches) {
         final Map<String, dynamic> identityUpdates = {
           'updatedAt': FieldValue.serverTimestamp(),

@@ -1,0 +1,30 @@
+﻿/* /assets/css/dna.css – Bereichsspezifische Akzente für StoryJob DNA */
+body.talente {
+  --accent: var(--talente);
+  --accent-strong: var(--talente-strong);
+  --accent-text: var(--talente-text);
+  --accent-ink: var(--talente-ink);
+  --accent-soft: var(--talente-soft);
+  --accent-border: var(--talente-border);
+}
+
+.dna-hero-card {
+  border-radius: 26px;
+  padding: 26px;
+  background: var(--surface);
+  border: 1px solid var(--talente-border);
+  box-shadow: var(--shadow);
+}
+
+.dna-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--talente-soft);
+  border: 1px solid var(--talente-border);
+  color: var(--talente-text);
+  font-size: 14px;
+  font-weight: 700;
+}

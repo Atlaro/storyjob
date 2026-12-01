@@ -47,7 +47,7 @@ class GlassButton extends StatelessWidget {
               color: isPrimaryGlow
                   ? Colors.white.withValues(alpha: 0.25)
                   : StoryJobTheme.cardBorder,
-              width: 1.0,
+              width: 0.8,
             ),
             boxShadow: isPrimaryGlow
                 ? [

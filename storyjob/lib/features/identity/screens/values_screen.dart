@@ -286,7 +286,7 @@ class _ValuesScreenState extends State<ValuesScreen> {
                         }),
                         const Divider(
                           height: 16,
-                          thickness: 1,
+                          thickness: 0.8,
                           indent: 16,
                           endIndent: 16,
                           color: StoryJobTheme.cardBorder,
@@ -313,7 +313,7 @@ class _ValuesScreenState extends State<ValuesScreen> {
                                       color: isSelected
                                           ? valuesAccent
                                           : StoryJobTheme.cardBorder,
-                                      width: 1.2,
+                                      width: 0.8,
                                     ),
                                   ),
                                   child: isSelected

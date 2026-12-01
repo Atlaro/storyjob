@@ -35,7 +35,7 @@ class BirthdayPopUpDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(28),
           border: Border.all(
             color: champagneAccent.withValues(alpha: 0.45),
-            width: 1.1,
+            width: 0.8,
           ),
           boxShadow: [
             BoxShadow(
@@ -111,7 +111,7 @@ class BirthdayPopUpDialog extends StatelessWidget {
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: champagneAccent.withValues(alpha: 0.25),
-                        width: 1,
+                        width: 0.8,
                       ),
                     ),
                     child: Column(
@@ -122,7 +122,7 @@ class BirthdayPopUpDialog extends StatelessWidget {
                             Icon(Icons.auto_awesome_rounded, color: StoryJobTheme.cyanAccent, size: 15),
                             SizedBox(width: 6),
                             Text(
-                              'Deine StoryJob DNA™',
+                              'Deine StoryJob DNA®',
                               style: TextStyle(
                                 color: StoryJobTheme.cyanAccent,
                                 fontSize: 13.5,

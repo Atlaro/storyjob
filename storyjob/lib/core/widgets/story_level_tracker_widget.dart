@@ -147,7 +147,7 @@ class StoryLevelTrackerWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: tier.color.withValues(alpha: 0.35),
-          width: 1.2,
+          width: 0.8,
         ),
         boxShadow: [
           BoxShadow(
@@ -207,7 +207,7 @@ class StoryLevelTrackerWidget extends StatelessWidget {
                     Row(
                       children: [
                         Text(
-                          'STORYJOB DNA™',
+                          'STORYJOB DNA®',
                           style: TextStyle(
                             color: tier.color,
                             fontSize: 11,
@@ -224,7 +224,7 @@ class StoryLevelTrackerWidget extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: tier.color.withValues(alpha: 0.35),
-                              width: 1,
+                              width: 0.8,
                             ),
                           ),
                           child: Text(
@@ -405,7 +405,7 @@ class StoryLevelTrackerWidget extends StatelessWidget {
             color: tierItem.color.withValues(alpha: isActive ? 0.25 : 0.10),
             border: Border.all(
               color: tierItem.color.withValues(alpha: isActive ? 1.0 : 0.4),
-              width: 1.2,
+              width: 0.8,
             ),
           ),
           child: Icon(

@@ -1,18 +1,26 @@
 // lib/features/voice/screens/voice_story_recorder_screen.dart
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:storyjob/core/theme/storyjob_theme.dart';
-import 'package:storyjob/core/widgets/glass_card.dart';
 
-enum VoiceRecordState { idle, countdown, recording, review }
+import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
+
+enum VoiceRecordState { idle, countdown, recording, paused, review }
 
 class VoiceStoryRecorderScreen extends StatefulWidget {
-  const VoiceStoryRecorderScreen({super.key});
+  final bool isTeam;
+
+  const VoiceStoryRecorderScreen({
+    super.key,
+    this.isTeam = false,
+  });
 
   @override
-  State<VoiceStoryRecorderScreen> createState() => _VoiceStoryRecorderScreenState();
+  State<VoiceStoryRecorderScreen> createState() =>
+      _VoiceStoryRecorderScreenState();
 }
 
 class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
@@ -20,32 +28,44 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
   VoiceRecordState _currentState = VoiceRecordState.idle;
 
   int _impulseIndex = 0;
-  final List<String> _impulses = [
-    '„Erzähl von deinem prägendsten beruflichen Moment und was dich antreibt.“',
-    '„Welchen Wert vermisst du in der heutigen Arbeitswelt am meisten?“',
-    '„Was war dein größtes Learning aus einem gescheiterten Projekt?“',
-    '„Beschreibe dein ideales Team in drei Worten – und warum?“',
-  ];
+  late final List<String> _impulses;
 
   int _countdownNumber = 3;
   Timer? _countdownTimer;
 
-  late AnimationController _recordDurationController;
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
-  late AnimationController _waveAnimController; // Animation für aktive Aufnahme-Wellen
-
+  bool _showTranscript = false;
   bool _isPlayingReview = false;
-  late AnimationController _playbackController;
+
+  late final AnimationController _recordDurationController;
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseAnimation;
+  late final AnimationController _waveAnimController;
+  late final AnimationController _playbackController;
+  final TextEditingController _transcriptController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
 
+    _impulses = widget.isTeam
+        ? const [
+            '„Was macht eure Zusammenarbeit im Alltag wirklich besonders?“',
+            '„Wofür steht euer Team, wenn es mal anspruchsvoll wird?“',
+            '„Welchen Menschen gebt ihr Raum, sich zu entfalten?“',
+            '„Beschreibt eure Teamkultur in drei Worten – und warum?“',
+          ]
+        : const [
+            '„Erzähl von einem prägenden Moment und was dich im Alltag antreibt.“',
+            '„Welchen Wert wünschst du dir in der Zusammenarbeit am meisten?“',
+            '„Was hast du aus einem schwierigen Projekt für dich mitgenommen?“',
+            '„Wie sieht ein Arbeitsalltag aus, in dem du gern Verantwortung übernimmst?“',
+          ];
+
     _recordDurationController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 30),
+      duration: const Duration(seconds: 60),
     )..addListener(() {
+        if (!mounted) return;
         setState(() {});
         if (_recordDurationController.isCompleted) {
           _stopRecording();
@@ -54,22 +74,22 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
 
     _pulseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1400),
     );
-    _pulseAnimation = Tween<double>(begin: 0.92, end: 1.15).animate(
+    _pulseAnimation = Tween<double>(begin: 0.96, end: 1.08).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOutSine),
     );
 
-    // Controller für die aktive Aufnahme-Wellen-Animation
     _waveAnimController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 1800),
     );
 
     _playbackController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 30),
+      duration: const Duration(seconds: 60),
     )..addListener(() {
+        if (!mounted) return;
         setState(() {});
         if (_playbackController.isCompleted) {
           setState(() => _isPlayingReview = false);
@@ -85,6 +105,7 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
     _pulseController.dispose();
     _waveAnimController.dispose();
     _playbackController.dispose();
+    _transcriptController.dispose();
     super.dispose();
   }
 
@@ -96,6 +117,7 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
   }
 
   void _startCountdown() {
+    _countdownTimer?.cancel();
     HapticFeedback.selectionClick();
     setState(() {
       _currentState = VoiceRecordState.countdown;
@@ -103,48 +125,71 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
     });
 
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_countdownNumber == 1) {
+      if (!mounted) {
         timer.cancel();
-        _startRecording();
+        return;
+      }
+      if (_countdownNumber <= 1) {
+        timer.cancel();
+        _startRecording(resume: false);
       } else {
         HapticFeedback.selectionClick();
-        setState(() {
-          _countdownNumber--;
-        });
+        setState(() => _countdownNumber--);
       }
     });
   }
 
-  void _startRecording() {
+  void _startRecording({required bool resume}) {
     HapticFeedback.heavyImpact();
     setState(() {
       _currentState = VoiceRecordState.recording;
     });
     _pulseController.repeat(reverse: true);
-    _waveAnimController.repeat(reverse: true); // Wellen-Animation starten
-    _recordDurationController.forward(from: 0.0);
+    _waveAnimController.repeat();
+    if (resume) {
+      _recordDurationController.forward();
+    } else {
+      _recordDurationController.forward(from: 0.0);
+    }
+  }
+
+  void _pauseRecording() {
+    HapticFeedback.selectionClick();
+    _pulseController.stop();
+    _waveAnimController.stop();
+    _recordDurationController.stop();
+    setState(() {
+      _currentState = VoiceRecordState.paused;
+    });
   }
 
   void _stopRecording() {
     HapticFeedback.mediumImpact();
     _pulseController.stop();
+    _pulseController.value = 0.0;
     _waveAnimController.stop();
-    _pulseController.animateTo(0.0, duration: const Duration(milliseconds: 300));
+    _playbackController.stop();
+    _playbackController.reset();
 
+    final recordedFraction = _recordDurationController.value.clamp(0.05, 1.0);
     _playbackController.duration =
-        _recordDurationController.duration! * _recordDurationController.value;
+        _recordDurationController.duration! * recordedFraction;
     _recordDurationController.stop();
 
     setState(() {
+      _isPlayingReview = false;
       _currentState = VoiceRecordState.review;
     });
   }
 
   void _retake() {
     HapticFeedback.lightImpact();
+    _countdownTimer?.cancel();
     _playbackController.stop();
     _playbackController.reset();
     _recordDurationController.reset();
+    _waveAnimController.stop();
+    _waveAnimController.reset();
     setState(() {
       _isPlayingReview = false;
       _currentState = VoiceRecordState.idle;
@@ -157,8 +202,10 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
       _isPlayingReview = !_isPlayingReview;
       if (_isPlayingReview) {
         if (_playbackController.isCompleted) _playbackController.reset();
+        _waveAnimController.repeat();
         _playbackController.forward();
       } else {
+        _waveAnimController.stop();
         _playbackController.stop();
       }
     });
@@ -172,436 +219,555 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
 
   @override
   Widget build(BuildContext context) {
-    final bool isRecording = _currentState == VoiceRecordState.recording;
-    final bool isReview = _currentState == VoiceRecordState.review;
-    final bool isCountdown = _currentState == VoiceRecordState.countdown;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final isRecording = _currentState == VoiceRecordState.recording;
+    final isPaused = _currentState == VoiceRecordState.paused;
+    final isReview = _currentState == VoiceRecordState.review;
+    final isCountdown = _currentState == VoiceRecordState.countdown;
 
-    Duration currentDuration = Duration.zero;
-    if (isRecording) {
-      currentDuration = _recordDurationController.duration! * _recordDurationController.value;
-    } else if (isReview) {
-      currentDuration = _playbackController.duration! * _playbackController.value;
-    }
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final accent = widget.isTeam
+            ? (palette.isLightAiry
+                ? const Color(0xFF2563EB)
+                : StoryJobTheme.primaryViolet)
+            : (palette.isLightAiry
+                ? const Color(0xFF0E7490)
+                : StoryJobTheme.cyanAccent);
+        final secondaryAccent = palette.isLightAiry
+            ? const Color(0xFF2563EB)
+            : StoryJobTheme.primaryViolet;
 
-    return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: Semantics(
-          label: 'Zurück',
-          button: true,
-          child: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              Navigator.pop(context);
-            },
+        Duration currentDuration = Duration.zero;
+        if (isRecording || isPaused) {
+          currentDuration =
+              _recordDurationController.duration! * _recordDurationController.value;
+        } else if (isReview) {
+          currentDuration =
+              _playbackController.duration! * _playbackController.value;
+        }
+
+        final activeWave = (isRecording || _isPlayingReview) && !reduceMotion;
+        final stageColor = isRecording ? const Color(0xFFDC2626) : accent;
+
+        return Scaffold(
+          backgroundColor: palette.workspaceBackground,
+          appBar: AppBar(
+            backgroundColor: palette.workspaceBackground,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            leading: IconButton(
+              tooltip: 'Zurück',
+              icon: Icon(
+                Icons.close_rounded,
+                color: palette.primaryText,
+                size: 22,
+              ),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                Navigator.pop(context);
+              },
+            ),
+            centerTitle: true,
+            title: Text(
+              widget.isTeam ? 'Teams · Stimm-Studio' : 'DNA · Stimm-Studio',
+              style: TextStyle(
+                color: palette.primaryText,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Darstellung wechseln',
+                icon: Icon(
+                  palette.isLightAiry
+                      ? Icons.dark_mode_outlined
+                      : Icons.light_mode_outlined,
+                  color: palette.secondaryText,
+                  size: 20,
+                ),
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  StoryJobThemeController.instance.cycleMode();
+                },
+              ),
+            ],
           ),
-        ),
-        centerTitle: true,
-        title: const Text(
-          'StoryJob',
-          style: TextStyle(color: StoryJobTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.w700),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_horiz_rounded, color: StoryJobTheme.textSecondary),
-            onPressed: () {},
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-
-            // 1. Die Impuls-Karte mit Shuffle
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: AnimatedOpacity(
-                opacity: (isRecording || isCountdown) ? 0.35 : 1.0,
-                duration: const Duration(milliseconds: 400),
-                child: GlassCard(
-                  padding: const EdgeInsets.all(18),
-                  borderRadius: 22,
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const SizedBox(width: 24),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Icon(Icons.auto_awesome_rounded, color: StoryJobTheme.cyanAccent, size: 14),
-                              SizedBox(width: 8),
-                              Text(
-                                'DEIN IMPULS',
+                      // 1. Offener Impuls-Anker ohne schweren Kasten
+                      AnimatedOpacity(
+                        opacity: (isRecording || isCountdown) ? 0.55 : 1.0,
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 220),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.auto_awesome_rounded,
+                                  color: accent,
+                                  size: 14,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  widget.isTeam ? 'TEAM-IMPULS' : 'IMPULS',
+                                  style: TextStyle(
+                                    color: accent,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
+                                if (!isRecording && !isCountdown) ...[
+                                  const SizedBox(width: 8),
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(12),
+                                    onTap: _shuffleImpulse,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(4),
+                                      child: Icon(
+                                        Icons.refresh_rounded,
+                                        color: palette.secondaryText,
+                                        size: 16,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            AnimatedSwitcher(
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 200),
+                              child: Text(
+                                _impulses[_impulseIndex],
+                                key: ValueKey<int>(_impulseIndex),
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: StoryJobTheme.cyanAccent,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.2,
+                                  color: palette.primaryText,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.38,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 28),
+
+                      // 2. Zentrale Stimm-Bühne mit weicher Klangwelle & Haupt-Button
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 28,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              palette.surfaceElevated.withValues(alpha: 0.72),
+                              palette.surfaceStandard.withValues(alpha: 0.92),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(
+                            color: isRecording
+                                ? const Color(0xFFDC2626).withValues(alpha: 0.55)
+                                : palette.borderSubtle,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              isCountdown
+                                  ? 'Gleich geht’s los …'
+                                  : isRecording
+                                      ? 'Sprich frei · Max. 60 Sek.'
+                                      : isPaused
+                                          ? 'Kurz pausiert'
+                                          : isReview
+                                              ? 'Deine Aufnahme ist bereit'
+                                              : 'Tippe zum Einsprechen',
+                              style: TextStyle(
+                                color: palette.secondaryText,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${_formatDuration(currentDuration)} / 01:00',
+                              style: TextStyle(
+                                color: palette.primaryText,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Weiche, reaktive Klangwelle
+                            SizedBox(
+                              height: 68,
+                              width: double.infinity,
+                              child: AnimatedBuilder(
+                                animation: _waveAnimController,
+                                builder: (context, _) {
+                                  return CustomPaint(
+                                    painter: _SmoothWavePainter(
+                                      phase: activeWave
+                                          ? _waveAnimController.value
+                                          : 0.0,
+                                      isActive: activeWave,
+                                      primaryColor: stageColor,
+                                      secondaryColor: secondaryAccent,
+                                      trackColor: palette.borderSubtle,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+
+                            const SizedBox(height: 22),
+
+                            // Zentrale Steuerungs-Reihe
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 104,
+                                  child: (isRecording || isPaused)
+                                      ? TextButton.icon(
+                                          onPressed: isRecording
+                                              ? _pauseRecording
+                                              : () =>
+                                                  _startRecording(resume: true),
+                                          icon: Icon(
+                                            isRecording
+                                                ? Icons.pause_rounded
+                                                : Icons.play_arrow_rounded,
+                                            size: 18,
+                                            color: palette.primaryText,
+                                          ),
+                                          label: Text(
+                                            isRecording ? 'Pause' : 'Weiter',
+                                            style: TextStyle(
+                                              color: palette.primaryText,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        )
+                                      : isReview
+                                          ? TextButton.icon(
+                                              onPressed: _retake,
+                                              icon: Icon(
+                                                Icons.refresh_rounded,
+                                                size: 18,
+                                                color: palette.secondaryText,
+                                              ),
+                                              label: Text(
+                                                'Neu',
+                                                style: TextStyle(
+                                                  color: palette.secondaryText,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            )
+                                          : const SizedBox.shrink(),
+                                ),
+                                const SizedBox(width: 8),
+                                AnimatedBuilder(
+                                  animation: _pulseAnimation,
+                                  builder: (context, child) {
+                                    return Transform.scale(
+                                      scale: activeWave
+                                          ? _pulseAnimation.value
+                                          : 1.0,
+                                      child: child,
+                                    );
+                                  },
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      if (_currentState ==
+                                          VoiceRecordState.idle) {
+                                        _startCountdown();
+                                      } else if (isRecording || isPaused) {
+                                        _stopRecording();
+                                      } else if (isReview) {
+                                        _togglePlayback();
+                                      }
+                                    },
+                                    child: Container(
+                                      width: 74,
+                                      height: 74,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: (isRecording || isPaused)
+                                            ? const Color(0xFFDC2626)
+                                            : accent,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: stageColor.withValues(
+                                              alpha: 0.32,
+                                            ),
+                                            blurRadius: 22,
+                                            spreadRadius: 1,
+                                            offset: const Offset(0, 6),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Center(
+                                        child: _buildCenterIcon(palette),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: 104,
+                                  child: isReview
+                                      ? FilledButton.icon(
+                                          onPressed: () {
+                                            HapticFeedback.mediumImpact();
+                                            Navigator.pop(
+                                              context,
+                                              _transcriptController.text.trim(),
+                                            );
+                                          },
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: accent,
+                                            foregroundColor: palette.isLightAiry
+                                                ? Colors.white
+                                                : StoryJobTheme.backgroundBase,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 10,
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.check_rounded,
+                                            size: 18,
+                                          ),
+                                          label: const Text(
+                                            'Fertig',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        )
+                                      : const SizedBox.shrink(),
+                                ),
+                              ],
+                            ),
+
+                            if (_currentState == VoiceRecordState.idle) ...[
+                              const SizedBox(height: 16),
+                              Text(
+                                'Vorschau-Modus ohne Audio-Upload – du kannst auch direkt Text hinterlegen.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: palette.mutedText,
+                                  fontSize: 12,
                                 ),
                               ),
                             ],
-                          ),
-                          Semantics(
-                            label: 'Neuen Impuls laden',
-                            button: true,
-                            child: GestureDetector(
-                              onTap: (isRecording || isCountdown) ? null : _shuffleImpulse,
-                              child: Icon(
-                                Icons.sync_rounded,
-                                color: (isRecording || isCountdown)
-                                    ? Colors.transparent
-                                    : StoryJobTheme.textSecondary,
-                                size: 20,
-                              ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        child: Text(
-                          _impulses[_impulseIndex],
-                          key: ValueKey<int>(_impulseIndex),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: StoryJobTheme.textPrimary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            height: 1.4,
+
+                      const SizedBox(height: 18),
+
+                      // 3. Schlanker Toggle für optionales Transkript / Text
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () {
+                            setState(() => _showTranscript = !_showTranscript);
+                          },
+                          icon: Icon(
+                            _showTranscript
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.edit_note_rounded,
+                            size: 19,
+                            color: palette.secondaryText,
+                          ),
+                          label: Text(
+                            _showTranscript
+                                ? 'Textfeld ausblenden'
+                                : 'Kernaussage als Text notieren (optional)',
+                            style: TextStyle(
+                              color: palette.secondaryText,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
+
+                      if (_showTranscript) ...[
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _transcriptController,
+                          maxLines: 3,
+                          style: TextStyle(
+                            color: palette.primaryText,
+                            fontSize: 14,
+                          ),
+                          decoration: InputDecoration(
+                            hintText:
+                                'Kurz notieren, was dir wichtig ist oder zum Mitlesen ergänzen …',
+                            hintStyle: TextStyle(
+                              color: palette.mutedText,
+                              fontSize: 13,
+                            ),
+                            filled: true,
+                            fillColor: palette.surfaceStandard,
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide:
+                                  BorderSide(color: palette.borderSubtle),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(color: accent, width: 1.2),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
             ),
-
-            const Spacer(),
-
-            // ===============================================================
-            // 2. SCHWEBENDE AUDIO-BUBBLE MIT SAUBER PLATZIERTEN TAGS
-            // ===============================================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                children: [
-                  // Oben platzierter Tag mit ausreichend Abstand zur Bubble
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      _buildGlowTag('Offene Kultur', StoryJobTheme.cyanAccent),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Die zentrale Audio-Bubble
-                  GlassCard(
-                    borderRadius: 28,
-                    borderGradient: StoryJobTheme.dnaCardBorder,
-                    hasNeonGlow: true,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: StoryJobTheme.primaryViolet.withValues(alpha: 0.25),
-                            border: Border.all(color: StoryJobTheme.pinkMagenta, width: 1.5),
-                          ),
-                          child: const Center(
-                            child: Text(
-                              'S',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-
-                        Semantics(
-                          label: _isPlayingReview ? 'Wiedergabe pausieren' : 'Wiedergabe starten',
-                          button: true,
-                          child: GestureDetector(
-                            onTap: isReview ? _togglePlayback : null,
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.12),
-                              ),
-                              child: Icon(
-                                _isPlayingReview ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-
-                        // ANIMIERTE WELLENFORM WÄHREND DER AUFNAHME
-                        Expanded(
-                          child: ShaderMask(
-                            shaderCallback: (bounds) => LinearGradient(
-                              colors: isRecording
-                                  ? [const Color(0xFFEF4444), StoryJobTheme.pinkMagenta, StoryJobTheme.cyanAccent]
-                                  : [const Color(0xFFFB923C), const Color(0xFFC084FC), const Color(0xFF38BDF8)],
-                            ).createShader(bounds),
-                            child: AnimatedBuilder(
-                              animation: _waveAnimController,
-                              builder: (context, child) {
-                                return Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                  children: List.generate(22, (i) {
-                                    final baseHeights = [8, 14, 22, 16, 28, 20, 12, 24, 30, 18, 12, 22, 16, 24, 18, 12, 20, 14, 8, 16, 12, 18];
-                                    double h = baseHeights[i % baseHeights.length].toDouble();
-                                    
-                                    // Wenn Aufnahme aktiv läuft -> Wellen dynamisch animieren!
-                                    if (isRecording) {
-                                      final waveFactor = math.sin((_waveAnimController.value * 2 * math.pi) + (i * 0.4));
-                                      h = (h + waveFactor * 8).clamp(6.0, 36.0);
-                                    }
-
-                                    return Container(
-                                      width: 2.5,
-                                      height: h,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(2),
-                                      ),
-                                    );
-                                  }),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-
-                        Text(
-                          isRecording || isReview ? _formatDuration(currentDuration) : '0:24',
-                          style: const TextStyle(
-                            color: StoryJobTheme.textSecondary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Unten platzierte Tags mit ausreichend Abstand
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildGlowTag('Teamgeist', StoryJobTheme.pinkMagenta),
-                      _buildGlowTag('Offenes Engagement', StoryJobTheme.amberEnergy),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            const Spacer(),
-
-            // ===============================================================
-            // 3. AUFNAHME-PANEL UNTEN MIT PULSIERENDEM BUTTON
-            // ===============================================================
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
-              decoration: BoxDecoration(
-                color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.90),
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: StoryJobTheme.cardBorder),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    isRecording
-                        ? 'Aufnahme läuft (max. 30s)...'
-                        : (isReview ? 'Story prüfen oder neu aufnehmen' : 'Sprachnachricht senden'),
-                    style: const TextStyle(
-                      color: StoryJobTheme.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      if (isReview)
-                        Semantics(
-                          label: 'Aufnahme verwerfen und neu aufnehmen',
-                          button: true,
-                          child: GestureDetector(
-                            onTap: _retake,
-                            child: Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: StoryJobTheme.cardSurface,
-                                border: Border.all(color: StoryJobTheme.cardBorder),
-                              ),
-                              child: const Icon(Icons.delete_outline_rounded, color: StoryJobTheme.textSecondary, size: 20),
-                            ),
-                          ),
-                        )
-                      else
-                        const Text(
-                          'Sprachnachricht',
-                          style: TextStyle(color: StoryJobTheme.textMuted, fontSize: 11),
-                        ),
-
-                      AnimatedBuilder(
-                        animation: _pulseAnimation,
-                        builder: (context, child) {
-                          return Transform.scale(
-                            scale: isRecording ? _pulseAnimation.value : 1.0,
-                            child: Semantics(
-                              label: isRecording ? 'Aufnahme stoppen' : 'Aufnahme starten',
-                              button: true,
-                              child: GestureDetector(
-                                onTap: () {
-                                  if (_currentState == VoiceRecordState.idle) {
-                                    _startCountdown();
-                                  } else if (isRecording) {
-                                    _stopRecording();
-                                  } else if (isReview) {
-                                    _togglePlayback();
-                                  }
-                                },
-                                child: Container(
-                                  width: 62,
-                                  height: 62,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: isRecording
-                                        ? const LinearGradient(colors: [Color(0xFFEF4444), Color(0xFFDC2626)])
-                                        : StoryJobTheme.brandGradient,
-                                    border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.6),
-                                      width: 1.5,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: (isRecording ? const Color(0xFFEF4444) : StoryJobTheme.cyanAccent)
-                                            .withValues(alpha: 0.35),
-                                        blurRadius: 18,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Center(
-                                    child: AnimatedSwitcher(
-                                      duration: const Duration(milliseconds: 200),
-                                      child: _buildCenterIcon(),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-
-                      if (isReview)
-                        Semantics(
-                          label: 'Aufnahme bestätigen und speichern',
-                          button: true,
-                          child: GestureDetector(
-                            onTap: () {
-                              HapticFeedback.heavyImpact();
-                              Navigator.pop(context);
-                            },
-                            child: Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: StoryJobTheme.mintSuccess.withValues(alpha: 0.2),
-                                border: Border.all(color: StoryJobTheme.mintSuccess),
-                              ),
-                              child: const Icon(Icons.check_rounded, color: StoryJobTheme.mintSuccess, size: 22),
-                            ),
-                          ),
-                        )
-                      else
-                        const Text(
-                          'Natural Voice',
-                          style: TextStyle(color: StoryJobTheme.textMuted, fontSize: 11),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGlowTag(String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.5), width: 1.1),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.2),
-            blurRadius: 8,
           ),
-        ],
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildCenterIcon() {
+  Widget _buildCenterIcon(StoryJobPalette palette) {
+    final iconColor = palette.isLightAiry
+        ? Colors.white
+        : StoryJobTheme.backgroundFor(context);
+
     switch (_currentState) {
       case VoiceRecordState.countdown:
         return Text(
           '$_countdownNumber',
-          key: ValueKey<int>(_countdownNumber),
-          style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
+          style: TextStyle(
+            color: iconColor,
+            fontSize: 26,
+            fontWeight: FontWeight.w900,
+          ),
         );
       case VoiceRecordState.recording:
-        return const Icon(Icons.stop_rounded, color: Colors.white, size: 28, key: ValueKey('stop'));
+      case VoiceRecordState.paused:
+        return const Icon(
+          Icons.stop_rounded,
+          color: Colors.white,
+          size: 30,
+        );
       case VoiceRecordState.review:
-        return Icon(_isPlayingReview ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            color: Colors.white, size: 30, key: ValueKey(_isPlayingReview));
+        return Icon(
+          _isPlayingReview ? Icons.pause_rounded : Icons.play_arrow_rounded,
+          color: iconColor,
+          size: 32,
+        );
       case VoiceRecordState.idle:
-        return const Icon(Icons.mic_rounded, color: Colors.white, size: 28, key: ValueKey('mic'));
+        return Icon(
+          Icons.mic_rounded,
+          color: iconColor,
+          size: 30,
+        );
     }
+  }
+}
+
+class _SmoothWavePainter extends CustomPainter {
+  final double phase;
+  final bool isActive;
+  final Color primaryColor;
+  final Color secondaryColor;
+  final Color trackColor;
+
+  const _SmoothWavePainter({
+    required this.phase,
+    required this.isActive,
+    required this.primaryColor,
+    required this.secondaryColor,
+    required this.trackColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centerY = size.height / 2;
+    final baseLinePaint = Paint()
+      ..color = trackColor
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawLine(
+      Offset(8, centerY),
+      Offset(size.width - 8, centerY),
+      baseLinePaint,
+    );
+
+    final wavePaint = Paint()
+      ..shader = LinearGradient(
+        colors: [primaryColor, secondaryColor, primaryColor],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final path = Path();
+    const steps = 64;
+    final amplitude = isActive ? size.height * 0.36 : size.height * 0.10;
+    final theta = phase * 2 * math.pi;
+
+    for (int i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final x = 8 + t * (size.width - 16);
+      // Glatte Einhüllende, damit die Welle an den Rändern sanft ausläuft
+      final envelope = math.sin(t * math.pi);
+      final wave = math.sin((t * 4.5 * math.pi) + theta) +
+          0.45 * math.cos((t * 2.5 * math.pi) - theta * 1.4);
+      final y = centerY + (wave * amplitude * envelope);
+
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+
+    canvas.drawPath(path, wavePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SmoothWavePainter oldDelegate) {
+    return oldDelegate.phase != phase ||
+        oldDelegate.isActive != isActive ||
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.secondaryColor != secondaryColor ||
+        oldDelegate.trackColor != trackColor;
   }
 }

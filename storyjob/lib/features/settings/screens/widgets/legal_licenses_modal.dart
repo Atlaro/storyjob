@@ -31,7 +31,7 @@ class LegalLicensesModal extends StatelessWidget {
               color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.98),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               border: const Border(
-                top: BorderSide(color: StoryJobTheme.cardBorder, width: 1.1),
+                top: BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
               ),
             ),
             child: Column(

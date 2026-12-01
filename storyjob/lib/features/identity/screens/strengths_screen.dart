@@ -26,7 +26,7 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
 
   late List<String> _selectedStrengths;
 
-  final List<String> _availableStrengths = [
+  final List<String> _availableStrengths = const [
     'Hands-on-Mentalität & Anpacken',
     'Ruhe & Verlässlichkeit in Krisen',
     'Analytisches & strukturiertes Denken',
@@ -42,7 +42,7 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedStrengths = List.from(widget.currentIdentity.strengths);
+    _selectedStrengths = List<String>.from(widget.currentIdentity.strengths);
   }
 
   @override
@@ -65,7 +65,7 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
   void _addCustomStrength() {
     final text = _customStrengthController.text.trim();
     if (text.isNotEmpty && !_selectedStrengths.contains(text)) {
-      HapticFeedback.lightImpact();
+      HapticFeedback.selectionClick();
       setState(() {
         _selectedStrengths.add(text);
         _customStrengthController.clear();
@@ -74,7 +74,7 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
   }
 
   Future<void> _saveAndReturn() async {
-    HapticFeedback.mediumImpact();
+    HapticFeedback.selectionClick();
     setState(() => _isSaving = true);
 
     try {
@@ -91,14 +91,14 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text(
-            'Stärken erfolgreich gespeichert ✨',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            'Stärken erfolgreich gespeichert.',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
           ),
-          backgroundColor: const Color(0xFF1E222B),
+          backgroundColor: StoryJobTheme.cardSurfaceElevated,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: StoryJobTheme.cardBorder),
+            side: const BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
           ),
         ),
       );
@@ -106,8 +106,11 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Fehler beim Speichern: $e', style: const TextStyle(fontSize: 13)),
-          backgroundColor: Colors.redAccent.withValues(alpha: 0.9),
+          content: Text(
+            'Fehler beim Speichern: $e',
+            style: const TextStyle(fontSize: 12.5),
+          ),
+          backgroundColor: Colors.redAccent.withValues(alpha: 0.85),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -136,7 +139,7 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
           style: TextStyle(
             color: StoryJobTheme.textPrimary,
             fontSize: 17,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
         backgroundColor: Colors.transparent,
@@ -148,14 +151,17 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: strengthsAccent),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: strengthsAccent,
+                    ),
                   )
                 : const Text(
                     'Fertig',
                     style: TextStyle(
                       color: strengthsAccent,
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
           ),
@@ -179,26 +185,31 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Wähle Stärken und Fähigkeiten aus, die dich im täglichen Machen und Zusammenarbeiten auszeichnen.',
+                'Wähle Stärken und Fähigkeiten aus, die dich als Einzelperson im täglichen Machen und Zusammenarbeiten auszeichnen.',
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 13,
                   color: StoryJobTheme.textSecondary,
                   height: 1.4,
                 ),
               ),
               const SizedBox(height: 16),
-
-              // EIGENE STÄRKE HINZUFÜGEN
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
                 decoration: BoxDecoration(
                   color: StoryJobTheme.cardSurfaceElevated,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: StoryJobTheme.cardBorder),
+                  border: Border.all(
+                    color: StoryJobTheme.cardBorder,
+                    width: 0.8,
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.star_rounded, color: strengthsAccent, size: 20),
+                    const Icon(
+                      Icons.star_outline_rounded,
+                      color: strengthsAccent,
+                      size: 19,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
@@ -233,20 +244,22 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-
-              // LISTE DER STÄRKEN
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
                     color: StoryJobTheme.cardSurfaceElevated,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: StoryJobTheme.cardBorder),
+                    border: Border.all(
+                      color: StoryJobTheme.cardBorder,
+                      width: 0.8,
+                    ),
                   ),
                   child: ListView(
-                    physics: const BouncingScrollPhysics(),
+                    physics: const ClampingScrollPhysics(),
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     children: [
-                      if (_selectedStrengths.any((s) => !_availableStrengths.contains(s))) ...[
+                      if (_selectedStrengths
+                          .any((s) => !_availableStrengths.contains(s))) ...[
                         const Padding(
                           padding: EdgeInsets.fromLTRB(16, 10, 16, 6),
                           child: Text(
@@ -258,12 +271,21 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
                             ),
                           ),
                         ),
-                        ..._selectedStrengths.where((s) => !_availableStrengths.contains(s)).map((custom) {
+                        ..._selectedStrengths
+                            .where((s) => !_availableStrengths.contains(s))
+                            .map((custom) {
                           return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
                             child: Row(
                               children: [
-                                const Icon(Icons.check_circle_rounded, color: strengthsAccent, size: 18),
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: strengthsAccent,
+                                  size: 18,
+                                ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
@@ -277,7 +299,11 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
                                 ),
                                 GestureDetector(
                                   onTap: () => _toggleStrength(custom),
-                                  child: const Icon(Icons.close_rounded, size: 16, color: StoryJobTheme.textMuted),
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: StoryJobTheme.textMuted,
+                                  ),
                                 ),
                               ],
                             ),
@@ -285,19 +311,21 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
                         }),
                         const Divider(
                           height: 16,
-                          thickness: 1,
+                          thickness: 0.8,
                           indent: 16,
                           endIndent: 16,
                           color: StoryJobTheme.cardBorder,
                         ),
                       ],
-
                       ..._availableStrengths.map((strength) {
                         final isSelected = _selectedStrengths.contains(strength);
                         return InkWell(
                           onTap: () => _toggleStrength(strength),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 13,
+                            ),
                             child: Row(
                               children: [
                                 Container(
@@ -306,13 +334,13 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: isSelected
-                                        ? strengthsAccent.withValues(alpha: 0.20)
+                                        ? strengthsAccent.withValues(alpha: 0.18)
                                         : Colors.transparent,
                                     border: Border.all(
                                       color: isSelected
                                           ? strengthsAccent
                                           : StoryJobTheme.cardBorder,
-                                      width: 1.2,
+                                      width: 0.8,
                                     ),
                                   ),
                                   child: isSelected
@@ -333,7 +361,9 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
                                       color: isSelected
                                           ? StoryJobTheme.textPrimary
                                           : StoryJobTheme.textSecondary,
-                                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
                                       fontSize: 14,
                                     ),
                                   ),
@@ -347,31 +377,38 @@ class _StrengthsScreenState extends State<StrengthsScreen> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 16),
-
               SizedBox(
-                height: 48,
+                height: 46,
                 child: ElevatedButton(
                   onPressed: _isSaving ? null : _saveAndReturn,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: strengthsAccent.withValues(alpha: 0.18),
+                    backgroundColor: strengthsAccent.withValues(alpha: 0.16),
                     foregroundColor: strengthsAccent,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(24),
-                      side: BorderSide(color: strengthsAccent.withValues(alpha: 0.4)),
+                      side: BorderSide(
+                        color: strengthsAccent.withValues(alpha: 0.35),
+                        width: 0.8,
+                      ),
                     ),
                   ),
                   child: _isSaving
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(color: strengthsAccent, strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            color: strengthsAccent,
+                            strokeWidth: 2,
+                          ),
                         )
                       : const Text(
-                          'Stärken sichern ✨',
-                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+                          'Stärken sichern',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                 ),
               ),

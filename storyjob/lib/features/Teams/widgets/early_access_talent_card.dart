@@ -1,5 +1,6 @@
-// lib/features/team/widgets/early_access_talent_card.dart
+// lib/features/Teams/widgets/early_access_talent_card.dart
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
@@ -41,10 +42,15 @@ class EarlyAccessTalentCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.champagneGold.withValues(alpha: 0.15),
+                        color: StoryJobTheme.champagneGold
+                            .withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(Icons.workspace_premium_rounded, color: StoryJobTheme.champagneGold, size: 24),
+                      child: const Icon(
+                        Icons.workspace_premium_rounded,
+                        color: StoryJobTheme.champagneGold,
+                        size: 24,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     const Expanded(
@@ -105,7 +111,7 @@ class EarlyAccessTalentCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: StoryJobTheme.champagneGold.withValues(alpha: 0.45),
-          width: 1.1,
+          width: 0.8,
         ),
         boxShadow: [
           BoxShadow(
@@ -139,7 +145,8 @@ class EarlyAccessTalentCard extends StatelessWidget {
                           shape: BoxShape.circle,
                           color: StoryJobTheme.cardSurface,
                           border: Border.all(
-                            color: StoryJobTheme.champagneGold.withValues(alpha: 0.3),
+                            color: StoryJobTheme.champagneGold
+                                .withValues(alpha: 0.3),
                           ),
                         ),
                         child: const Icon(
@@ -154,9 +161,12 @@ class EarlyAccessTalentCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Hohe Werte-Match',
+                              'Hohes Werte-Match',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: StoryJobTheme.textPrimary.withValues(alpha: 0.5),
+                                color: StoryJobTheme.textPrimary
+                                    .withValues(alpha: 0.5),
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14.5,
                               ),
@@ -164,21 +174,30 @@ class EarlyAccessTalentCard extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               roleFocus,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: StoryJobTheme.cyanAccent.withValues(alpha: 0.5),
+                                color: StoryJobTheme.cyanAccent
+                                    .withValues(alpha: 0.5),
                                 fontSize: 12.5,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
-                          color: StoryJobTheme.champagneGold.withValues(alpha: 0.18),
+                          color: StoryJobTheme.champagneGold
+                              .withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: StoryJobTheme.champagneGold.withValues(alpha: 0.4),
+                            color: StoryJobTheme.champagneGold
+                                .withValues(alpha: 0.4),
                           ),
                         ),
                         child: Text(
@@ -211,22 +230,31 @@ class EarlyAccessTalentCard extends StatelessWidget {
                 filter: ImageFilter.blur(sigmaX: 5.5, sigmaY: 5.5),
                 child: Container(
                   color: StoryJobTheme.backgroundBase.withValues(alpha: 0.72),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: const [
-                          Icon(Icons.auto_awesome_rounded, color: StoryJobTheme.champagneGold, size: 18),
+                          Icon(
+                            Icons.auto_awesome_rounded,
+                            color: StoryJobTheme.champagneGold,
+                            size: 18,
+                          ),
                           SizedBox(width: 6),
-                          Text(
-                            'Priorisierter Zugang aktiv',
-                            style: TextStyle(
-                              color: StoryJobTheme.champagneGold,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                              letterSpacing: 0.5,
+                          Flexible(
+                            child: Text(
+                              'Priorisierter Zugang aktiv',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: StoryJobTheme.champagneGold,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ],
@@ -234,15 +262,16 @@ class EarlyAccessTalentCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'Freischaltung für Basis-Accounts in $timeRemaining',
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: StoryJobTheme.textSecondary,
                           fontSize: 12,
                         ),
                       ),
                       const SizedBox(height: 14),
-                      SizedBox(
-                        height: 44,
-                        child: ElevatedButton.icon(
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: StoryJobTheme.primaryViolet,
                             foregroundColor: Colors.white,
@@ -250,16 +279,34 @@ class EarlyAccessTalentCard extends StatelessWidget {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(22),
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 10,
+                            ),
                           ),
                           onPressed: () => _triggerUpgrade(context),
-                          icon: const Icon(Icons.workspace_premium_rounded, size: 18, color: StoryJobTheme.champagneGold),
-                          label: const Text(
-                            'Werte-Passung-Story vorab entdecken ✨',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              Icon(
+                                Icons.workspace_premium_rounded,
+                                size: 18,
+                                color: StoryJobTheme.champagneGold,
+                              ),
+                              SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  'Werte-Passung-Story vorab entdecken ✨',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

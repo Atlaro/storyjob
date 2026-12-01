@@ -126,17 +126,17 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text(
+            content: Text(
               'Profilangaben erfolgreich aktualisiert ✨',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: StoryJobTheme.textPrimary),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: StoryJobTheme.textPrimaryFor(context)),
             ),
-            backgroundColor: StoryJobTheme.cardSurfaceElevated,
+            backgroundColor: StoryJobTheme.surfaceFor(context, elevated: true),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: StoryJobTheme.cardBorder),
+              side: BorderSide(color: StoryJobTheme.borderFor(context)),
             ),
-            duration: const Duration(seconds: 2),
+            duration: Duration(seconds: 2),
           ),
         );
         Navigator.pop(context);
@@ -157,21 +157,22 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const accentColor = StoryJobTheme.champagneGold;
+    var accentColor = StoryJobTheme.accentSecondaryFor(context);
+    accentColor = StoryJobTheme.champagneGold;
 
     return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
+      backgroundColor: StoryJobTheme.backgroundFor(context),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: StoryJobTheme.textPrimary, size: 18),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: StoryJobTheme.textPrimaryFor(context), size: 18),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Persönliche Angaben',
           style: TextStyle(
-            color: StoryJobTheme.textPrimary,
+            color: StoryJobTheme.textPrimaryFor(context),
             fontSize: 17,
             fontWeight: FontWeight.w700,
           ),
@@ -180,12 +181,12 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
           TextButton(
             onPressed: _isSaving ? null : _saveUserData,
             child: _isSaving
-                ? const SizedBox(
+                ? SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2, color: accentColor),
                   )
-                : const Text(
+                : Text(
                     'Speichern',
                     style: TextStyle(
                       color: accentColor,
@@ -194,41 +195,41 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                     ),
                   ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: accentColor))
+          ? Center(child: CircularProgressIndicator(color: accentColor))
           : SafeArea(
               child: Form(
                 key: _formKey,
                 child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(18.0, 10.0, 18.0, 40.0),
+                  physics: BouncingScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(18.0, 10.0, 18.0, 40.0),
                   children: [
-                    const Text(
+                    Text(
                       'Diese Angaben bilden dein Werteprofil und die Basis für echte Werte-Passung-Treffer mit passenden Teams.',
                       style: TextStyle(
-                        color: StoryJobTheme.textSecondary,
+                        color: StoryJobTheme.textSecondaryFor(context),
                         fontSize: 13,
                         height: 1.45,
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     // Gruppe 1: Profil & Sichtbarkeit
                     _buildSectionLabel('Profil & Sichtbarkeit'),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     Container(
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.cardSurfaceElevated,
+                        color: StoryJobTheme.surfaceFor(context, elevated: true),
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: StoryJobTheme.cardBorder),
+                        border: Border.all(color: StoryJobTheme.borderFor(context)),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.16),
                             blurRadius: 14,
-                            offset: const Offset(0, 4),
+                            offset: Offset(0, 4),
                           ),
                         ],
                       ),
@@ -261,21 +262,21 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
 
                     // Gruppe 2: Kontakt & Region
                     _buildSectionLabel('Kontakt & Region'),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     Container(
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.cardSurfaceElevated,
+                        color: StoryJobTheme.surfaceFor(context, elevated: true),
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: StoryJobTheme.cardBorder),
+                        border: Border.all(color: StoryJobTheme.borderFor(context)),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.16),
                             blurRadius: 14,
-                            offset: const Offset(0, 4),
+                            offset: Offset(0, 4),
                           ),
                         ],
                       ),
@@ -306,7 +307,7 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    SizedBox(height: 28),
 
                     SizedBox(
                       width: double.infinity,
@@ -314,7 +315,7 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                       child: ElevatedButton(
                         onPressed: _isSaving ? null : _saveUserData,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: StoryJobTheme.primaryViolet,
+                          backgroundColor: StoryJobTheme.accentPrimaryFor(context),
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -323,7 +324,7 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                         ),
                         child: Text(
                           _isSaving ? 'Wird gespeichert...' : 'Änderungen übernehmen ✨',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -337,8 +338,8 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
   Widget _buildSectionLabel(String title) {
     return Text(
       title,
-      style: const TextStyle(
-        color: StoryJobTheme.textSecondary,
+      style: TextStyle(
+        color: StoryJobTheme.textSecondaryFor(context),
         fontWeight: FontWeight.w600,
         fontSize: 12.5,
         letterSpacing: 0.2,
@@ -357,23 +358,23 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
     String? Function(String?)? validator,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(
         crossAxisAlignment: maxLines > 1 ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           Padding(
             padding: EdgeInsets.only(top: maxLines > 1 ? 8.0 : 0.0),
-            child: Icon(icon, color: StoryJobTheme.textSecondary, size: 19),
+            child: Icon(icon, color: StoryJobTheme.textSecondaryFor(context), size: 19),
           ),
-          const SizedBox(width: 14),
+          SizedBox(width: 14),
           Padding(
             padding: EdgeInsets.only(top: maxLines > 1 ? 8.0 : 0.0),
             child: SizedBox(
               width: 100,
               child: Text(
                 label,
-                style: const TextStyle(
-                  color: StoryJobTheme.textPrimary,
+                style: TextStyle(
+                  color: StoryJobTheme.textPrimaryFor(context),
                   fontSize: 13.5,
                   fontWeight: FontWeight.w500,
                 ),
@@ -386,8 +387,8 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
               keyboardType: keyboardType,
               validator: validator,
               maxLines: maxLines,
-              style: const TextStyle(
-                color: StoryJobTheme.textPrimary,
+              style: TextStyle(
+                color: StoryJobTheme.textPrimaryFor(context),
                 fontSize: 13.5,
                 fontWeight: FontWeight.w400,
               ),
@@ -400,9 +401,9 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                   fontSize: 13.5,
                   fontWeight: FontWeight.w500,
                 ),
-                hintStyle: const TextStyle(color: StoryJobTheme.textMuted, fontSize: 13),
+                hintStyle: TextStyle(color: StoryJobTheme.textMutedFor(context), fontSize: 13),
                 border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                contentPadding: EdgeInsets.symmetric(vertical: 8),
               ),
             ),
           ),
@@ -412,12 +413,16 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
   }
 
   Widget _buildDivider() {
-    return const Divider(
+    return Divider(
       height: 1,
-      thickness: 1,
+      thickness: 0.8,
       indent: 16,
       endIndent: 16,
-      color: StoryJobTheme.cardBorder,
+      color: StoryJobTheme.borderFor(context),
     );
   }
 }
+
+
+
+

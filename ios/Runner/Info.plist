@@ -64,23 +64,24 @@
 		</dict>
 	</array>
 
-	<!-- App-Berechtigungen -->
+	<!-- App-Berechtigungen für Audio-, Video-, Foto- & Profil-Funktionen -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>StoryJob benötigt Zugriff auf das Mikrofon, um Audio-Storys und Sprachnachrichten aufzunehmen.</string>
-	
+	<string>StoryJob benötigt Zugriff auf das Mikrofon, um Audio-Storys, 24h-Impulse und Sprachnachrichten aufzunehmen.</string>
+
 	<key>NSCameraUsageDescription</key>
-	<string>StoryJob benötigt Zugriff auf die Kamera, um Profilbilder oder Aufnahmen direkt zu erstellen.</string>
-	
+	<string>StoryJob benötigt Zugriff auf die Kamera, um Video-Storys, 24h-Impulse und Profilaufnahmen direkt zu erstellen.</string>
+
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>StoryJob benötigt Zugriff auf deine Fotogalerie, um Profilbilder und Mediendateien hochzuladen.</string>
-	
+	<string>StoryJob benötigt Zugriff auf deine Fotomediathek, um Bilder, Videos und Profilmedien auszuwählen und hochzuladen.</string>
+
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>StoryJob benötigt Berechtigung zum Speichern von Medien in deiner Fotogalerie.</string>
+	<string>StoryJob benötigt Berechtigung, um erstellte Medien auf Wunsch in deiner Fotomediathek zu speichern.</string>
 
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>StoryJob verwendet Spracherkennung, um gesprochene Audiobeiträge in Text umzuwandeln.</string>
-	
+	<string>StoryJob verwendet Spracherkennung, um gesprochene Audiobeiträge auf Wunsch in Text umzuwandeln.</string>
+
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>StoryJob benötigt deinen Standort, um Jobs und Kontakte in deiner Nähe anzuzeigen.</string>
+	<string>StoryJob benötigt deinen Standort, um passende Teams, Kontakte und Impulse in deiner Region anzuzeigen.</string>
 </dict>
 </plist>
+```[cite: 18]

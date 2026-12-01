@@ -285,7 +285,7 @@ class _MotivatorsScreenState extends State<MotivatorsScreen> {
                         }),
                         const Divider(
                           height: 16,
-                          thickness: 1,
+                          thickness: 0.8,
                           indent: 16,
                           endIndent: 16,
                           color: StoryJobTheme.cardBorder,
@@ -312,7 +312,7 @@ class _MotivatorsScreenState extends State<MotivatorsScreen> {
                                       color: isSelected
                                           ? motivatorsAccent
                                           : StoryJobTheme.cardBorder,
-                                      width: 1.2,
+                                      width: 0.8,
                                     ),
                                   ),
                                   child: isSelected

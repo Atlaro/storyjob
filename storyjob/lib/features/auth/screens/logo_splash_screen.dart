@@ -1,3 +1,4 @@
+﻿// lib/features/auth/screens/logo_splash_screen.dart
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -8,7 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:storyjob/core/services/intro_prefs_service.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
 import 'package:storyjob/core/widgets/glow_orb.dart';
-import 'package:storyjob/features/Teams/screens/team_dashboard_screen.dart';
+import 'package:storyjob/features/Teams/screens/team_navigation_screen.dart';
 import 'package:storyjob/features/auth/screens/role_selection_screen.dart';
 import 'package:storyjob/features/auth/screens/story_intro_screen.dart';
 import 'package:storyjob/features/talent/screens/talent_navigation_screen.dart';
@@ -32,20 +33,12 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
   bool _minTimeElapsed = false;
   bool _hasResolvedDestination = false;
   bool _isNavigating = false;
+  bool _didSetSystemUi = false;
   Widget? _destination;
 
   @override
   void initState() {
     super.initState();
-
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: StoryJobTheme.backgroundBase,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
-    );
 
     _controller = AnimationController(
       vsync: this,
@@ -66,7 +59,6 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
 
     _controller.forward();
 
-    // Kurze Mindestzeit für flüssige Wahrnehmung ohne künstliches Mehrfach-Sekunden-Warten
     _minDisplayTimer = Timer(const Duration(milliseconds: 600), () {
       if (!mounted) return;
       _minTimeElapsed = true;
@@ -76,15 +68,34 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
     _resolveDestination();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didSetSystemUi) {
+      _didSetSystemUi = true;
+      SystemChrome.setSystemUIOverlayStyle(
+        SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          systemNavigationBarColor: StoryJobTheme.backgroundFor(context),
+          systemNavigationBarIconBrightness: Brightness.light,
+        ),
+      );
+    }
+  }
+
   Future<void> _resolveDestination() async {
     try {
-      final seenIntro = await _introPrefs.hasSeenIntro();
+      final seenIntro = await _introPrefs
+          .hasSeenIntro()
+          .timeout(const Duration(seconds: 3), onTimeout: () => false);
       if (!mounted) return;
 
       if (!seenIntro) {
         _destination = const StoryIntroScreen();
       } else {
-        _destination = await _resolveReturningUserScreen();
+        _destination = await _resolveReturningUserScreen()
+            .timeout(const Duration(seconds: 4), onTimeout: () => const RoleSelectionScreen());
       }
     } catch (_) {
       _destination = const RoleSelectionScreen();
@@ -106,13 +117,14 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
       final doc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
-          .get();
+          .get()
+          .timeout(const Duration(seconds: 4));
       final role = doc.data()?['role'] as String?;
       if (role == 'team') {
-        return const TeamDashboardScreen();
+        return const TeamNavigationScreen();
       }
     } catch (_) {
-      // Bei Lesefehlern sicher auf den Standard-Startscreen für Talente fallen
+      // Bei Timeout oder Lesefehlern sicher auf den Standard-Startscreen für Talente fallen
     }
 
     return const TalentNavigationScreen();
@@ -146,26 +158,61 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
     super.dispose();
   }
 
+  Widget _buildBrandingFallback() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+      decoration: BoxDecoration(
+        color: StoryJobTheme.surfaceFor(context, elevated: true)
+            .withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: StoryJobTheme.accentSecondaryFor(context)
+              .withValues(alpha: 0.35),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.auto_awesome_rounded,
+            color: StoryJobTheme.accentSecondaryFor(context),
+            size: 38,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'StoryJob®',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: StoryJobTheme.textPrimaryFor(context),
+              letterSpacing: -0.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
+      backgroundColor: StoryJobTheme.backgroundFor(context),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const Positioned(
+          Positioned(
             top: -80,
             right: -60,
             child: GlowOrb(
-              color: StoryJobTheme.cyanAccent,
+              color: StoryJobTheme.accentSecondaryFor(context),
               size: 280,
             ),
           ),
-          const Positioned(
+          Positioned(
             bottom: -80,
             left: -60,
             child: GlowOrb(
-              color: StoryJobTheme.primaryViolet,
+              color: StoryJobTheme.accentPrimaryFor(context),
               size: 280,
             ),
           ),
@@ -181,7 +228,7 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
                       decoration: BoxDecoration(
                         boxShadow: [
                           BoxShadow(
-                            color: StoryJobTheme.cyanAccent
+                            color: StoryJobTheme.accentSecondaryFor(context)
                                 .withValues(alpha: 0.14),
                             blurRadius: 36,
                             spreadRadius: 2,
@@ -189,9 +236,10 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
                         ],
                       ),
                       child: Image.asset(
-                        'assets/images/splash/Branding.png',
+                        'assets/images/splash/branding.png',
                         width: 280,
                         fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => _buildBrandingFallback(),
                       ),
                     ),
                   ),

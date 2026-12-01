@@ -53,7 +53,7 @@ class NotificationService {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
-                  width: 1,
+                  width: 0.8,
                 ),
                 boxShadow: [
                   BoxShadow(

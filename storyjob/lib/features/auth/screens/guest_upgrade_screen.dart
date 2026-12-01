@@ -15,64 +15,64 @@ class GuestUpgradeScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: StoryJobTheme.textPrimary),
+        iconTheme: IconThemeData(color: StoryJobTheme.textPrimaryFor(context)),
       ),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+          padding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: BoxConstraints(maxWidth: 440),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(
                   child: Container(
-                    padding: const EdgeInsets.all(22),
+                    padding: EdgeInsets.all(22),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: StoryJobTheme.primaryViolet.withValues(alpha: 0.15),
+                      color: StoryJobTheme.accentPrimaryFor(context).withValues(alpha: 0.15),
                       border: Border.all(
-                        color: StoryJobTheme.cyanAccent.withValues(alpha: 0.5),
-                        width: 1.5,
+                        color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.5),
+                        width: 0.8,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: StoryJobTheme.cyanAccent.withValues(alpha: 0.25),
+                          color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.25),
                           blurRadius: 24,
                           spreadRadius: 4,
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.auto_awesome_rounded,
                       size: 52,
-                      color: StoryJobTheme.cyanAccent,
+                      color: StoryJobTheme.accentSecondaryFor(context),
                     ),
                   ),
                 ),
-                const SizedBox(height: 28),
-                const Text(
+                SizedBox(height: 28),
+                Text(
                   'Mach dein Potenzial dauerhaft sichtbar',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 25,
                     fontWeight: FontWeight.bold,
-                    color: StoryJobTheme.textPrimary,
+                    color: StoryJobTheme.textPrimaryFor(context),
                     letterSpacing: -0.4,
                   ),
                 ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Lege jetzt dein StoryJob™-Konto an, um deine StoryJob™ DNA, Teams-Perspektiven und Resonanzen dauerhaft zu sichern.',
+                SizedBox(height: 12),
+                Text(
+                  'Lege jetzt dein StoryJob®-Konto an, um deine StoryJob® DNA, Teams-Perspektiven und Resonanzen dauerhaft zu sichern.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
-                    color: StoryJobTheme.textSecondary,
+                    color: StoryJobTheme.textSecondaryFor(context),
                     height: 1.4,
                   ),
                 ),
-                const SizedBox(height: 36),
+                SizedBox(height: 36),
                 GlassButton(
                   label: 'Konto jetzt erstellen',
                   isPrimaryGlow: true,
@@ -84,27 +84,27 @@ class GuestUpgradeScreen extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (context) =>
-                            const DnaAuthScreen(selectedRole: 'talent'),
+                            DnaAuthScreen(selectedRole: 'talent'),
                       ),
                     );
                   },
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 SizedBox(
                   height: 50,
                   child: TextButton(
                     onPressed: () {
                       Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute(
-                          builder: (context) => const TalentNavigationScreen(),
+                          builder: (context) => TalentNavigationScreen(),
                         ),
                         (route) => false,
                       );
                     },
-                    child: const Text(
+                    child: Text(
                       'Weiterhin als Gast fortfahren',
                       style: TextStyle(
-                        color: StoryJobTheme.textSecondary,
+                        color: StoryJobTheme.textSecondaryFor(context),
                         fontSize: 15,
                       ),
                     ),

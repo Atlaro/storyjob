@@ -1,9 +1,12 @@
-// lib/features/match/widgets/resonance_match_card.dart
+﻿// lib/features/match/widgets/story_match_card.dart
 import 'dart:math' as math;
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 
 enum MatchAura { culture, workstyle, vision }
 
@@ -13,11 +16,16 @@ class ResonanceMatchCard extends StatefulWidget {
   final MatchAura auraType;
   final String voiceImpulseTitle;
 
-  // Dynamische Felder für das Smart Reveal Panel (Hard-Facts)
+  // Dynamische Felder fÃ¼r das Smart Reveal Panel (Hard-Facts / Details)
   final String locationStr;
   final String salaryStr;
   final String benefitsStr;
   final List<String> sharedValues;
+
+  // Rollenlogik: Talent (DNA, anonym nach auÃŸen) vs. Team (Unternehmens-Vita)
+  final bool isTalentProfile;
+  final String? mediaPreviewLabel;
+  final String? storySummary;
 
   final VoidCallback onMatch;
   final VoidCallback onPass;
@@ -32,6 +40,9 @@ class ResonanceMatchCard extends StatefulWidget {
     required this.salaryStr,
     required this.benefitsStr,
     required this.sharedValues,
+    this.isTalentProfile = false,
+    this.mediaPreviewLabel,
+    this.storySummary,
     required this.onMatch,
     required this.onPass,
   });
@@ -40,9 +51,11 @@ class ResonanceMatchCard extends StatefulWidget {
   State<ResonanceMatchCard> createState() => _ResonanceMatchCardState();
 }
 
-class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProviderStateMixin {
+class _ResonanceMatchCardState extends State<ResonanceMatchCard>
+    with TickerProviderStateMixin {
   bool _isExpanded = false;
   bool _isPlaying = false;
+  bool _isTranslated = false;
 
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
@@ -66,26 +79,64 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
     super.dispose();
   }
 
-  Color get _auraColor {
+  Color _resolveAuraColor(StoryJobPalette palette) {
     switch (widget.auraType) {
       case MatchAura.culture:
-        return StoryJobTheme.primaryViolet; // Fokus: Team & Augenhöhe
+        return palette.primaryViolet;
       case MatchAura.workstyle:
-        return StoryJobTheme.cyanAccent; // Fokus: Autonomie & Macher
+        return palette.cyanAccent;
       case MatchAura.vision:
-        return StoryJobTheme.amberEnergy; // Fokus: Haltung & Sinnstiftung
+        return palette.amberEnergy;
     }
   }
 
-  String get _auraLabel {
+  String _resolveAuraLabel() {
+    if (widget.isTalentProfile) {
+      switch (widget.auraType) {
+        case MatchAura.culture:
+          return 'Talent-DNA Â· Miteinander';
+        case MatchAura.workstyle:
+          return 'Talent-DNA Â· Arbeitsweise';
+        case MatchAura.vision:
+          return 'Talent-DNA Â· Werte';
+      }
+    }
     switch (widget.auraType) {
       case MatchAura.culture:
-        return 'Team-Fit';
+        return 'Unternehmens-Vita Â· Team';
       case MatchAura.workstyle:
-        return 'Workstyle-Fit';
+        return 'Unternehmens-Vita Â· Kultur';
       case MatchAura.vision:
-        return 'Werte-Match';
+        return 'Unternehmens-Vita Â· Werte';
     }
+  }
+
+  String get _displayTitle {
+    if (widget.isTalentProfile) {
+      final cleaned = widget.teamName.trim();
+      if (cleaned.isEmpty) return 'Anonymes Talent Â· DNA-Profil';
+      if (cleaned.toLowerCase().startsWith('dna')) return cleaned;
+      return 'DNA-Profil Â· StÃ¤rken & Haltung';
+    }
+    return widget.teamName;
+  }
+
+  String get _displaySubtitle {
+    final base = widget.storySummary != null && widget.storySummary!.trim().isNotEmpty
+        ? widget.storySummary!.trim()
+        : widget.voiceImpulseTitle;
+    if (!_isTranslated) return base;
+    return '[EN] $base';
+  }
+
+  String get _mediaBadgeText {
+    if (widget.mediaPreviewLabel != null &&
+        widget.mediaPreviewLabel!.trim().isNotEmpty) {
+      return widget.mediaPreviewLabel!.trim();
+    }
+    return widget.isTalentProfile
+        ? 'Anonymes DNA-Visual Â· Voice & Video'
+        : 'Firmenlogo Â· Intro-Video Â· Unternehmens-Vita';
   }
 
   double _parsePercentage(String raw) {
@@ -108,19 +159,28 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
     });
   }
 
+  void _toggleTranslation() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _isTranslated = !_isTranslated;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final palette = StoryJobPalette.resolve(context);
+    final auraColor = _resolveAuraColor(palette);
     final double numericScore = _parsePercentage(widget.matchPercentage);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.85),
+        color: palette.cardSurfaceElevated.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(28),
         gradient: StoryJobTheme.dnaCardBorder,
         boxShadow: [
           BoxShadow(
-            color: _auraColor.withValues(alpha: 0.20),
+            color: auraColor.withValues(alpha: 0.20),
             blurRadius: 30,
             spreadRadius: 2,
             offset: const Offset(0, 8),
@@ -128,43 +188,55 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(1.2), // Subtiler 1.2px Neon-Rand
+        padding: const EdgeInsets.all(0.8),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(26.8),
+          borderRadius: BorderRadius.circular(27.2),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Container(
-              color: StoryJobTheme.cardSurface.withValues(alpha: 0.92),
+              color: palette.cardSurface.withValues(alpha: 0.94),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // --- VORDERSEITE (TEAM-FIT & KULTUR) ---
+                  // --- VORDERSEITE ---
                   Padding(
                     padding: const EdgeInsets.fromLTRB(22.0, 20.0, 22.0, 18.0),
                     child: Column(
                       children: [
-                        // Top-Bar: Tag & Score
+                        // Top-Bar: Rollen-/Passungs-Tag & Passungswert
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: _auraColor.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: _auraColor.withValues(alpha: 0.4)),
-                              ),
-                              child: Text(
-                                _auraLabel,
-                                style: TextStyle(
-                                  color: _auraColor,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: auraColor.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: auraColor.withValues(alpha: 0.4),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  _resolveAuraLabel(),
+                                  style: TextStyle(
+                                    color: auraColor,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.4,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 AnimatedBuilder(
                                   animation: _pulseAnimation,
@@ -175,11 +247,12 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
                                         width: 8,
                                         height: 8,
                                         decoration: BoxDecoration(
-                                          color: _auraColor,
+                                          color: auraColor,
                                           shape: BoxShape.circle,
                                           boxShadow: [
                                             BoxShadow(
-                                              color: _auraColor.withValues(alpha: 0.8),
+                                              color:
+                                                  auraColor.withValues(alpha: 0.8),
                                               blurRadius: 8,
                                             ),
                                           ],
@@ -190,9 +263,9 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  '${widget.matchPercentage} Match',
-                                  style: const TextStyle(
-                                    color: StoryJobTheme.textPrimary,
+                                  '${widget.matchPercentage} Passung',
+                                  style: TextStyle(
+                                    color: palette.textPrimary,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -203,23 +276,66 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
                         ),
                         const SizedBox(height: 14),
 
-                        // Neon-Halbbogen aus den Screenshots
+                        // Anonymes DNA-Visual vs. Offenes Team-/Intro-Video-Signal
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.cardSurfaceElevated,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: palette.cardBorder,
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                widget.isTalentProfile
+                                    ? Icons.fingerprint_rounded
+                                    : Icons.play_circle_outline_rounded,
+                                size: 15,
+                                color: auraColor,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  _mediaBadgeText,
+                                  style: TextStyle(
+                                    color: palette.textSecondary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Neon-Halbbogen
                         SizedBox(
                           width: 110,
                           height: 60,
                           child: CustomPaint(
                             painter: _CardArcPainter(
                               progress: numericScore / 100.0,
-                              accentColor: _auraColor,
+                              accentColor: auraColor,
+                              trackColor: palette.cardBorder,
                             ),
                             child: Align(
                               alignment: Alignment.bottomCenter,
                               child: Text(
-                                "${numericScore.toInt()}%",
-                                style: const TextStyle(
+                                '${numericScore.toInt()}%',
+                                style: TextStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: palette.textPrimary,
                                   letterSpacing: -0.5,
                                 ),
                               ),
@@ -227,47 +343,71 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Team- & Werte-Fit',
-                          style: TextStyle(fontSize: 11, color: StoryJobTheme.textSecondary),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Unternehmensname & Voice-Impuls Titel
                         Text(
-                          widget.teamName,
-                          style: const TextStyle(
-                            color: StoryJobTheme.textPrimary,
-                            fontSize: 24,
+                          widget.isTalentProfile
+                              ? 'DNA- & Werte-Passung'
+                              : 'Unternehmens-Vita & Kultur-Passung',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Titel & Story-/Impuls-Text
+                        Text(
+                          _displayTitle,
+                          style: TextStyle(
+                            color: palette.textPrimary,
+                            fontSize: 22,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
+                            letterSpacing: -0.4,
                             height: 1.2,
                           ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          widget.voiceImpulseTitle,
+                          _displaySubtitle,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: StoryJobTheme.textSecondary,
+                          style: TextStyle(
+                            color: palette.textSecondary,
                             fontSize: 13,
                             fontWeight: FontWeight.w400,
-                            height: 1.35,
+                            height: 1.38,
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 6),
+                        GestureDetector(
+                          onTap: _toggleTranslation,
+                          child: Text(
+                            _isTranslated ? 'Original anzeigen' : 'Ãœbersetzen',
+                            style: TextStyle(
+                              color: auraColor,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
 
-                        // Integrierte Audio-Story Bar
+                        // Integrierte Audio-/Video-Impuls Bar
                         GestureDetector(
                           onTap: _togglePlay,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
-                              color: StoryJobTheme.cardSurfaceElevated,
+                              color: palette.cardSurfaceElevated,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: _isPlaying ? _auraColor : StoryJobTheme.cardBorder,
+                                color: _isPlaying
+                                    ? auraColor
+                                    : palette.cardBorder,
+                                width: 0.8,
                               ),
                             ),
                             child: Row(
@@ -276,28 +416,55 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
                                   padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: _auraColor.withValues(alpha: 0.18),
+                                    color: auraColor.withValues(alpha: 0.18),
                                   ),
                                   child: Icon(
-                                    _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                    color: _auraColor,
+                                    _isPlaying
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                    color: auraColor,
                                     size: 22,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: ShaderMask(
-                                    shaderCallback: (bounds) => StoryJobTheme.soundWaveGradient.createShader(bounds),
+                                    shaderCallback: (bounds) =>
+                                        StoryJobTheme.soundWaveGradient
+                                            .createShader(bounds),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceEvenly,
                                       children: List.generate(20, (i) {
-                                        final h = [8, 14, 20, 12, 24, 18, 10, 22, 16, 26, 12, 18, 14, 20, 10, 14, 18, 12, 8, 14];
+                                        const h = [
+                                          8,
+                                          14,
+                                          20,
+                                          12,
+                                          24,
+                                          18,
+                                          10,
+                                          22,
+                                          16,
+                                          26,
+                                          12,
+                                          18,
+                                          14,
+                                          20,
+                                          10,
+                                          14,
+                                          18,
+                                          12,
+                                          8,
+                                          14,
+                                        ];
                                         return Container(
                                           width: 2.5,
                                           height: h[i % h.length].toDouble(),
                                           decoration: BoxDecoration(
                                             color: Colors.white,
-                                            borderRadius: BorderRadius.circular(2),
+                                            borderRadius:
+                                                BorderRadius.circular(2),
                                           ),
                                         );
                                       }),
@@ -305,10 +472,12 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                const Text(
-                                  'Team-Impuls',
+                                Text(
+                                  widget.isTalentProfile
+                                      ? 'Voice-Impuls'
+                                      : 'Intro & Vita',
                                   style: TextStyle(
-                                    color: StoryJobTheme.textSecondary,
+                                    color: palette.textSecondary,
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -321,7 +490,7 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
                     ),
                   ),
 
-                  // --- AUFKLAPP-BEREICH (HARD-FACTS) ---
+                  // --- AUFKLAPP-BEREICH (RAHMEN & WERTE) ---
                   AnimatedSize(
                     duration: const Duration(milliseconds: 350),
                     curve: Curves.easeOutCubic,
@@ -329,30 +498,51 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
                         ? Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(20),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF13151D),
+                            decoration: BoxDecoration(
+                              color: palette.cardSurfaceElevated,
                               border: Border(
-                                top: BorderSide(color: StoryJobTheme.cardBorder, width: 1),
+                                top: BorderSide(
+                                  color: palette.cardBorder,
+                                  width: 0.8,
+                                ),
                               ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _buildFactRow(Icons.location_on_rounded, widget.locationStr),
+                                _buildFactRow(
+                                  Icons.location_on_rounded,
+                                  widget.locationStr,
+                                  palette,
+                                ),
                                 const SizedBox(height: 10),
-                                _buildFactRow(Icons.account_balance_wallet_rounded, widget.salaryStr),
+                                _buildFactRow(
+                                  Icons.work_outline_rounded,
+                                  widget.salaryStr,
+                                  palette,
+                                ),
                                 const SizedBox(height: 10),
-                                _buildFactRow(Icons.card_giftcard_rounded, widget.benefitsStr),
+                                _buildFactRow(
+                                  Icons.auto_awesome_mosaic_rounded,
+                                  widget.benefitsStr,
+                                  palette,
+                                ),
                                 const SizedBox(height: 16),
-                                const Text(
-                                  'Gemeinsames Werte-Fundament:',
-                                  style: TextStyle(color: StoryJobTheme.textSecondary, fontSize: 12),
+                                Text(
+                                  'Verbindende Werte & Schwerpunkte:',
+                                  style: TextStyle(
+                                    color: palette.textSecondary,
+                                    fontSize: 12,
+                                  ),
                                 ),
                                 const SizedBox(height: 8),
                                 Wrap(
                                   spacing: 6,
                                   runSpacing: 6,
-                                  children: widget.sharedValues.map((v) => _buildValueChip(v)).toList(),
+                                  children: widget.sharedValues
+                                      .map((v) =>
+                                          _buildValueChip(v, auraColor))
+                                      .toList(),
                                 ),
                               ],
                             ),
@@ -367,24 +557,33 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: const BoxDecoration(
-                        border: Border(top: BorderSide(color: StoryJobTheme.cardBorder, width: 1)),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(
+                            color: palette.cardBorder,
+                            width: 0.8,
+                          ),
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            _isExpanded ? 'Fakten ausblenden' : 'Hard-Facts ansehen',
-                            style: const TextStyle(
-                              color: StoryJobTheme.textSecondary,
+                            _isExpanded
+                                ? 'Details ausblenden'
+                                : 'Rahmen & GrÃ¼nde ansehen',
+                            style: TextStyle(
+                              color: palette.textSecondary,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(width: 4),
                           Icon(
-                            _isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                            color: StoryJobTheme.textSecondary,
+                            _isExpanded
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            color: palette.textSecondary,
                             size: 16,
                           ),
                         ],
@@ -392,16 +591,22 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
                     ),
                   ),
 
-                  // --- WELLENLÄNGEN-TUNER ---
+                  // --- WELLENLÃ„NGEN-TUNER ---
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
                     decoration: BoxDecoration(
-                      color: StoryJobTheme.backgroundBase.withValues(alpha: 0.6),
-                      border: const Border(top: BorderSide(color: StoryJobTheme.cardBorder, width: 1)),
+                      color: palette.backgroundBase.withValues(alpha: 0.65),
+                      border: Border(
+                        top: BorderSide(
+                          color: palette.cardBorder,
+                          width: 0.8,
+                        ),
+                      ),
                     ),
                     child: _WavelengthTuner(
-                      auraColor: _auraColor,
+                      auraColor: auraColor,
+                      palette: palette,
                       onMatchTriggered: widget.onMatch,
                     ),
                   ),
@@ -414,16 +619,20 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
     );
   }
 
-  Widget _buildFactRow(IconData icon, String text) {
+  Widget _buildFactRow(
+    IconData icon,
+    String text,
+    StoryJobPalette palette,
+  ) {
     return Row(
       children: [
-        Icon(icon, color: StoryJobTheme.textMuted, size: 16),
+        Icon(icon, color: palette.textMuted, size: 16),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
-              color: StoryJobTheme.textPrimary,
+            style: TextStyle(
+              color: palette.textPrimary,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
@@ -433,18 +642,21 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
     );
   }
 
-  Widget _buildValueChip(String label) {
+  Widget _buildValueChip(String label, Color auraColor) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: _auraColor.withValues(alpha: 0.12),
+        color: auraColor.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _auraColor.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: auraColor.withValues(alpha: 0.35),
+          width: 0.8,
+        ),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: _auraColor,
+          color: auraColor,
           fontSize: 11.5,
           fontWeight: FontWeight.w600,
         ),
@@ -459,8 +671,13 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard> with TickerProv
 class _CardArcPainter extends CustomPainter {
   final double progress;
   final Color accentColor;
+  final Color trackColor;
 
-  _CardArcPainter({required this.progress, required this.accentColor});
+  _CardArcPainter({
+    required this.progress,
+    required this.accentColor,
+    required this.trackColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -469,42 +686,63 @@ class _CardArcPainter extends CustomPainter {
     const strokeWidth = 5.0;
 
     final bgPaint = Paint()
-      ..color = Colors.white12
+      ..color = trackColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
 
-    canvas.drawArc(Rect.fromCircle(center: center, radius: radius), math.pi, math.pi, false, bgPaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      math.pi,
+      math.pi,
+      false,
+      bgPaint,
+    );
 
     final sweepGradient = SweepGradient(
       startAngle: math.pi,
       endAngle: 2 * math.pi,
-      colors: [StoryJobTheme.cyanAccent, accentColor, StoryJobTheme.pinkMagenta],
+      colors: [
+        StoryJobTheme.cyanAccent,
+        accentColor,
+        StoryJobTheme.pinkMagenta,
+      ],
     );
 
     final activePaint = Paint()
-      ..shader = sweepGradient.createShader(Rect.fromCircle(center: center, radius: radius))
+      ..shader =
+          sweepGradient.createShader(Rect.fromCircle(center: center, radius: radius))
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
 
-    canvas.drawArc(Rect.fromCircle(center: center, radius: radius), math.pi, math.pi * progress.clamp(0.0, 1.0), false, activePaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      math.pi,
+      math.pi * progress.clamp(0.0, 1.0),
+      false,
+      activePaint,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _CardArcPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.accentColor != accentColor;
+      oldDelegate.progress != progress ||
+      oldDelegate.accentColor != accentColor ||
+      oldDelegate.trackColor != trackColor;
 }
 
 // ============================================================================
-// DER WELLENLÄNGEN-TUNER
+// DER WELLENLÃ„NGEN-TUNER
 // ============================================================================
 class _WavelengthTuner extends StatefulWidget {
   final Color auraColor;
+  final StoryJobPalette palette;
   final VoidCallback onMatchTriggered;
 
   const _WavelengthTuner({
     required this.auraColor,
+    required this.palette,
     required this.onMatchTriggered,
   });
 
@@ -512,7 +750,8 @@ class _WavelengthTuner extends StatefulWidget {
   State<_WavelengthTuner> createState() => _WavelengthTunerState();
 }
 
-class _WavelengthTunerState extends State<_WavelengthTuner> with SingleTickerProviderStateMixin {
+class _WavelengthTunerState extends State<_WavelengthTuner>
+    with SingleTickerProviderStateMixin {
   double _dragProgress = 0.0;
   bool _isMatched = false;
   late AnimationController _snapController;
@@ -544,9 +783,15 @@ class _WavelengthTunerState extends State<_WavelengthTuner> with SingleTickerPro
       _dragProgress = _dragProgress.clamp(0.0, 1.0);
     });
 
-    if (_dragProgress > 0.3 && _dragProgress < 0.32) HapticFeedback.selectionClick();
-    if (_dragProgress > 0.6 && _dragProgress < 0.62) HapticFeedback.selectionClick();
-    if (_dragProgress > 0.9 && _dragProgress < 0.92) HapticFeedback.mediumImpact();
+    if (_dragProgress > 0.3 && _dragProgress < 0.32) {
+      HapticFeedback.selectionClick();
+    }
+    if (_dragProgress > 0.6 && _dragProgress < 0.62) {
+      HapticFeedback.selectionClick();
+    }
+    if (_dragProgress > 0.9 && _dragProgress < 0.92) {
+      HapticFeedback.mediumImpact();
+    }
   }
 
   void _onPanEnd(DragEndDetails details) {
@@ -555,7 +800,11 @@ class _WavelengthTunerState extends State<_WavelengthTuner> with SingleTickerPro
     if (_dragProgress >= 0.85) {
       HapticFeedback.heavyImpact();
       _snapController.value = _dragProgress;
-      _snapController.animateTo(1.0, duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
+      _snapController.animateTo(
+        1.0,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
       setState(() {
         _isMatched = true;
       });
@@ -569,6 +818,8 @@ class _WavelengthTunerState extends State<_WavelengthTuner> with SingleTickerPro
 
   @override
   Widget build(BuildContext context) {
+    final palette = widget.palette;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
@@ -582,18 +833,18 @@ class _WavelengthTunerState extends State<_WavelengthTuner> with SingleTickerPro
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  _isMatched ? 'Team-Fit bestätigt!' : 'Stimmt die Wellenlänge?',
+                  _isMatched ? 'Verbindung bestÃ¤tigt!' : 'Stimmt die Richtung?',
                   style: TextStyle(
-                    color: _isMatched ? widget.auraColor : StoryJobTheme.textSecondary,
+                    color: _isMatched ? widget.auraColor : palette.textSecondary,
                     fontSize: 12,
                     fontWeight: _isMatched ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
                 if (!_isMatched)
-                  const Text(
-                    'Ziehen für Match',
+                  Text(
+                    'Ziehen zum Verbinden',
                     style: TextStyle(
-                      color: StoryJobTheme.textMuted,
+                      color: palette.textMuted,
                       fontSize: 11,
                     ),
                   ),
@@ -607,15 +858,19 @@ class _WavelengthTunerState extends State<_WavelengthTuner> with SingleTickerPro
                 width: maxWidth,
                 height: 54,
                 decoration: BoxDecoration(
-                  color: StoryJobTheme.cardSurface,
+                  color: palette.cardSurface,
                   borderRadius: BorderRadius.circular(27),
-                  border: Border.all(color: StoryJobTheme.cardBorder),
+                  border: Border.all(
+                    color: palette.cardBorder,
+                    width: 0.8,
+                  ),
                 ),
                 child: Stack(
                   children: [
                     FractionallySizedBox(
                       widthFactor: _dragProgress > 0
-                          ? (_dragProgress * (trackWidth / maxWidth) + (thumbWidth / maxWidth))
+                          ? (_dragProgress * (trackWidth / maxWidth) +
+                              (thumbWidth / maxWidth))
                           : 0,
                       child: Container(
                         decoration: BoxDecoration(
@@ -623,7 +878,9 @@ class _WavelengthTunerState extends State<_WavelengthTuner> with SingleTickerPro
                           gradient: LinearGradient(
                             colors: [
                               widget.auraColor.withValues(alpha: 0.1),
-                              widget.auraColor.withValues(alpha: 0.4 + (_dragProgress * 0.4)),
+                              widget.auraColor.withValues(
+                                alpha: 0.4 + (_dragProgress * 0.4),
+                              ),
                             ],
                             begin: Alignment.centerLeft,
                             end: Alignment.centerRight,
@@ -639,17 +896,22 @@ class _WavelengthTunerState extends State<_WavelengthTuner> with SingleTickerPro
                         width: thumbWidth,
                         height: thumbWidth,
                         decoration: BoxDecoration(
-                          color: _isMatched ? widget.auraColor : StoryJobTheme.cardSurfaceElevated,
+                          color: _isMatched
+                              ? widget.auraColor
+                              : palette.cardSurfaceElevated,
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: _isMatched
                                 ? Colors.transparent
-                                : widget.auraColor.withValues(alpha: 0.5 + (_dragProgress * 0.5)),
-                            width: 1.5,
+                                : widget.auraColor.withValues(
+                                    alpha: 0.5 + (_dragProgress * 0.5),
+                                  ),
+                            width: 0.8,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: widget.auraColor.withValues(alpha: _dragProgress * 0.4),
+                              color: widget.auraColor
+                                  .withValues(alpha: _dragProgress * 0.4),
                               blurRadius: 12,
                               spreadRadius: 2,
                             ),
@@ -657,7 +919,9 @@ class _WavelengthTunerState extends State<_WavelengthTuner> with SingleTickerPro
                         ),
                         child: Center(
                           child: Icon(
-                            _isMatched ? Icons.check_rounded : Icons.graphic_eq_rounded,
+                            _isMatched
+                                ? Icons.check_rounded
+                                : Icons.graphic_eq_rounded,
                             color: _isMatched ? Colors.white : widget.auraColor,
                             size: 22,
                           ),

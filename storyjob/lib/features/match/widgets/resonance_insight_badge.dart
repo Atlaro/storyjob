@@ -50,7 +50,7 @@ class ResonanceInsightBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: accentColor.withValues(alpha: 0.35),
-          width: 1.0,
+          width: 0.8,
         ),
         boxShadow: [
           BoxShadow(

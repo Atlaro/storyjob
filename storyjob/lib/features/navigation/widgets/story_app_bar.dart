@@ -31,7 +31,7 @@ class StoryAppBar extends StatelessWidget implements PreferredSizeWidget {
             border: Border(
               bottom: BorderSide(
                 color: StoryJobTheme.cardBorder.withValues(alpha: 0.6),
-                width: 1.0,
+                width: 0.8,
               ),
             ),
           ),
@@ -52,7 +52,7 @@ class StoryAppBar extends StatelessWidget implements PreferredSizeWidget {
                     borderRadius: BorderRadius.circular(11),
                     border: Border.all(
                       color: StoryJobTheme.cyanAccent.withValues(alpha: 0.45),
-                      width: 1.1,
+                      width: 0.8,
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -117,7 +117,7 @@ class StoryAppBar extends StatelessWidget implements PreferredSizeWidget {
                                         color: hasUnread
                                             ? StoryJobTheme.cyanAccent.withValues(alpha: 0.6)
                                             : StoryJobTheme.primaryViolet.withValues(alpha: 0.35),
-                                        width: 1.1,
+                                        width: 0.8,
                                       ),
                                       boxShadow: [
                                         BoxShadow(
@@ -157,7 +157,7 @@ class StoryAppBar extends StatelessWidget implements PreferredSizeWidget {
                                         shape: BoxShape.circle,
                                         border: Border.all(
                                           color: StoryJobTheme.backgroundBase,
-                                          width: 1.5,
+                                          width: 0.8,
                                         ),
                                         boxShadow: [
                                           BoxShadow(

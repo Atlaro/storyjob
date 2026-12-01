@@ -1,5 +1,6 @@
-// lib/features/team/models/job_story.dart
+// lib/features/Teams/models/job_story.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:storyjob/core/values/story_values_canon.dart';
 
 class JobStory {
   final String id;
@@ -52,6 +53,10 @@ class JobStory {
   List<String> get values => requiredValues;
 
   Map<String, dynamic> toMap() {
+    final normalizedValues = StoryValuesCanon.normalizeLabelList(requiredValues);
+    final normalizedValueKeys =
+        StoryValuesCanon.toKeySet(normalizedValues).toList();
+
     return {
       'id': id,
       'teamId': teamId,
@@ -68,73 +73,116 @@ class JobStory {
       'audioPitchUrl': audioStoryUrl ?? '',
       'videoStoryUrl': videoStoryUrl ?? '',
       'videoPitchUrl': videoStoryUrl ?? '',
-      'requiredValues': requiredValues,
-      'values': requiredValues,
+      'requiredValues': normalizedValues,
+      'values': normalizedValues,
+      'valueKeys': normalizedValueKeys,
       'cultureHighlights': cultureHighlights,
       'benefits': benefits,
       'matchScore': matchScore,
       'isActive': isActive,
-      'createdAt': createdAt != null ? Timestamp.fromDate(createdAt!) : FieldValue.serverTimestamp(),
+      'createdAt': createdAt != null
+          ? Timestamp.fromDate(createdAt!)
+          : FieldValue.serverTimestamp(),
     };
   }
 
-  factory JobStory.fromMap(Map<String, dynamic> map, String docId) {
-    final rawAudio = map['audioStoryUrl'] ?? map['audioPitchUrl'] ?? map['audioPath'];
+  factory JobStory.fromMap(Map map, String docId) {
+    final rawAudio =
+        map['audioStoryUrl'] ?? map['audioPitchUrl'] ?? map['audioPath'];
     final rawVideo = map['videoStoryUrl'] ?? map['videoPitchUrl'];
 
     DateTime? parsedDate;
-    if (map['createdAt'] is Timestamp) {
-      parsedDate = (map['createdAt'] as Timestamp).toDate();
-    } else if (map['createdAt'] is String) {
-      parsedDate = DateTime.tryParse(map['createdAt'] as String);
+    final rawCreatedAt = map['createdAt'];
+    if (rawCreatedAt is Timestamp) {
+      parsedDate = rawCreatedAt.toDate();
+    } else if (rawCreatedAt is String) {
+      parsedDate = DateTime.tryParse(rawCreatedAt);
     }
 
-    final valuesList = (map['requiredValues'] ?? map['values'] as List<dynamic>?)
-            ?.map((e) => e.toString())
-            .toList() ??
-        const [];
+    final rawValues = map['requiredValues'] ?? map['values'];
+    final valuesList = rawValues is List
+        ? StoryValuesCanon.normalizeLabelList(
+            rawValues.map((e) => e.toString()),
+          )
+        : <String>[];
+
+    final rawCulture = map['cultureHighlights'];
+    final cultureList = rawCulture is List
+        ? rawCulture
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList()
+        : <String>[];
+
+    final rawBenefits = map['benefits'];
+    final benefitsList = rawBenefits is List
+        ? rawBenefits
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList()
+        : <String>[];
 
     return JobStory(
       id: docId,
       teamId: map['teamId'] as String? ?? '',
       teamName: map['teamName'] as String? ?? map['author'] as String? ?? '',
       title: map['title'] as String? ?? 'Team- & Werte-Impuls',
-      roleCategory: map['roleCategory'] as String? ?? map['authorRole'] as String? ?? map['category'] as String? ?? 'Macher',
+      roleCategory: map['roleCategory'] as String? ??
+          map['authorRole'] as String? ??
+          map['category'] as String? ??
+          'Macher',
       location: map['location'] as String? ?? 'Hybrid / Vor Ort',
       employmentType: map['employmentType'] as String? ?? 'Vollzeit',
       missionSummary: map['missionSummary'] as String? ?? '',
       transcript: map['transcript'] as String? ?? '',
       duration: map['duration'] as String? ?? '0:30 Min.',
       timeAgo: map['timeAgo'] as String? ?? 'Gerade eben',
-      audioStoryUrl: (rawAudio as String?)?.isNotEmpty == true ? rawAudio : null,
-      videoStoryUrl: (rawVideo as String?)?.isNotEmpty == true ? rawVideo : null,
+      audioStoryUrl:
+          (rawAudio is String && rawAudio.isNotEmpty) ? rawAudio : null,
+      videoStoryUrl:
+          (rawVideo is String && rawVideo.isNotEmpty) ? rawVideo : null,
       requiredValues: valuesList,
-      cultureHighlights: List<String>.from(map['cultureHighlights'] ?? []),
-      benefits: List<String>.from(map['benefits'] ?? []),
+      cultureHighlights: cultureList,
+      benefits: benefitsList,
       matchScore: (map['matchScore'] as num?)?.toInt() ?? 90,
       isActive: map['isActive'] as bool? ?? true,
       createdAt: parsedDate,
     );
   }
 
-  factory JobStory.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final data = doc.data() ?? {};
+  factory JobStory.fromFirestore(DocumentSnapshot doc) {
+    final raw = doc.data();
+    final data = raw is Map ? raw : {};
     return JobStory.fromMap(data, doc.id);
   }
 
   factory JobStory.fromSnapshot(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
-    return JobStory.fromMap(data, doc.id);
+    return JobStory.fromFirestore(doc);
   }
 
-  /// Berechnet die prozentuale Werte-Match zu den Werten eines Talents
-  int calculateResonanceWith(List<String> talentValues) {
-    if (requiredValues.isEmpty || talentValues.isEmpty) return 70;
+  /// Berechnet die gewichtete Werte-Resonanz zu den Werten eines Talents
+  /// über den zentralen StoryValuesCanon (ohne Brücke im Werte-Score).
+  int calculateResonanceWith(List talentValues) {
+    final stringValues = talentValues.map((e) => e.toString()).toList();
+    final storyKeys = StoryValuesCanon.toKeySet(requiredValues);
+    final talentKeys = StoryValuesCanon.toKeySet(stringValues);
+    if (storyKeys.isEmpty || talentKeys.isEmpty) return 70;
 
-    final talentSet = talentValues.map((v) => v.toLowerCase().trim()).toSet();
-    final matches = requiredValues.where((val) => talentSet.contains(val.toLowerCase().trim())).length;
+    double totalWeight = 0.0;
+    double matchedWeight = 0.0;
 
-    final ratio = matches / requiredValues.length;
+    for (final key in storyKeys) {
+      final weight = StoryValuesCanon.weightOf(key);
+      if (weight <= 0) continue;
+      totalWeight += weight;
+      if (talentKeys.contains(key)) {
+        matchedWeight += weight;
+      }
+    }
+
+    if (totalWeight <= 0) return 70;
+
+    final ratio = (matchedWeight / totalWeight).clamp(0.0, 1.0);
     return (65 + (ratio * 33)).round().clamp(60, 98);
   }
 

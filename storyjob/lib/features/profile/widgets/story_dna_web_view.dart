@@ -23,17 +23,17 @@ class StoryDnaWebView extends StatelessWidget {
       SnackBar(
         content: Text(
           'Profil-Link $url in Zwischenablage kopiert ✨',
-          style: const TextStyle(
-            color: StoryJobTheme.textPrimary,
+          style: TextStyle(
+            color: StoryJobTheme.textPrimaryFor(context),
             fontWeight: FontWeight.w500,
             fontSize: 13,
           ),
         ),
-        backgroundColor: StoryJobTheme.cardSurfaceElevated,
+        backgroundColor: StoryJobTheme.surfaceFor(context, elevated: true),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: StoryJobTheme.cardBorder),
+          side: BorderSide(color: StoryJobTheme.borderFor(context)),
         ),
       ),
     );
@@ -45,25 +45,25 @@ class StoryDnaWebView extends StatelessWidget {
     final profileUrl = 'https://storyjob.de/@$cleanHandle';
 
     return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
+      backgroundColor: StoryJobTheme.backgroundFor(context),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
-          '@$cleanHandle • StoryJob DNA™',
-          style: const TextStyle(
-            color: StoryJobTheme.textPrimary,
+          '@$cleanHandle • StoryJob DNA®',
+          style: TextStyle(
+            color: StoryJobTheme.textPrimaryFor(context),
             fontSize: 16,
             fontWeight: FontWeight.w700,
           ),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: StoryJobTheme.textPrimary, size: 18),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: StoryJobTheme.textPrimaryFor(context), size: 18),
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.share_rounded, color: StoryJobTheme.cyanAccent),
+            icon: Icon(Icons.share_rounded, color: StoryJobTheme.accentSecondaryFor(context)),
             tooltip: 'Profil teilen',
             onPressed: () => _shareProfile(context),
           ),
@@ -71,22 +71,22 @@ class StoryDnaWebView extends StatelessWidget {
       ),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          padding: EdgeInsets.symmetric(horizontal: 24.0),
           child: Container(
-            constraints: const BoxConstraints(maxWidth: 420),
-            padding: const EdgeInsets.all(24),
+            constraints: BoxConstraints(maxWidth: 420),
+            padding: EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: StoryJobTheme.cardSurfaceElevated,
+              color: StoryJobTheme.surfaceFor(context, elevated: true),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
-                color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
-                width: 1.1,
+                color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.35),
+                width: 0.8,
               ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.25),
                   blurRadius: 20,
-                  offset: const Offset(0, 6),
+                  offset: Offset(0, 6),
                 ),
               ],
             ),
@@ -101,54 +101,54 @@ class StoryDnaWebView extends StatelessWidget {
                     gradient: StoryJobTheme.brandGradient,
                     boxShadow: [
                       BoxShadow(
-                        color: StoryJobTheme.primaryViolet.withValues(alpha: 0.35),
+                        color: StoryJobTheme.accentPrimaryFor(context).withValues(alpha: 0.35),
                         blurRadius: 16,
                       ),
                     ],
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.fingerprint_rounded,
                     color: Colors.white,
                     size: 32,
                   ),
                 ),
-                const SizedBox(height: 18),
+                SizedBox(height: 18),
                 Text(
-                  'Öffentliche StoryJob DNA™ von @$cleanHandle',
+                  'Öffentliche StoryJob DNA® von @$cleanHandle',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: StoryJobTheme.textPrimary,
+                  style: TextStyle(
+                    color: StoryJobTheme.textPrimaryFor(context),
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 Text(
                   profileUrl,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: StoryJobTheme.cyanAccent,
+                  style: TextStyle(
+                    color: StoryJobTheme.accentSecondaryFor(context),
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 18),
-                const Text(
+                SizedBox(height: 18),
+                Text(
                   'Dieses Profil ist öffentlich abrufbar. Teams, Initiativen und Gleichgesinnte können deine Audio-Story und Wertebasis direkt im Browser erleben – ohne Lebenslauf und ohne Barrieren.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: StoryJobTheme.textSecondary,
+                    color: StoryJobTheme.textSecondaryFor(context),
                     fontSize: 12.5,
                     height: 1.45,
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: StoryJobTheme.primaryViolet,
+                      backgroundColor: StoryJobTheme.accentPrimaryFor(context),
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -156,8 +156,8 @@ class StoryDnaWebView extends StatelessWidget {
                       ),
                     ),
                     onPressed: () => _shareProfile(context),
-                    icon: const Icon(Icons.copy_rounded, size: 17),
-                    label: const Text(
+                    icon: Icon(Icons.copy_rounded, size: 17),
+                    label: Text(
                       'Profil-Link kopieren ✨',
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                     ),
@@ -171,3 +171,6 @@ class StoryDnaWebView extends StatelessWidget {
     );
   }
 }
+
+
+

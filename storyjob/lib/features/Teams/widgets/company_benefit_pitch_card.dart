@@ -1,8 +1,8 @@
 // lib/features/Teams/widgets/company_benefit_pitch_card.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:storyjob/core/theme/storyjob_theme.dart';
 import 'package:storyjob/core/services/audio_service.dart';
+import 'package:storyjob/core/theme/storyjob_theme.dart';
 
 class TeamBenefitPitchCard extends StatefulWidget {
   final String teamName;
@@ -40,10 +40,12 @@ class _TeamBenefitPitchCardState extends State<TeamBenefitPitchCard> {
 
     if (_isPlaying) {
       await AudioService.stopAudio();
+      if (!mounted) return;
       setState(() => _isPlaying = false);
     } else {
       if (widget.audioPitchUrl != null && widget.audioPitchUrl!.isNotEmpty) {
         await AudioService.playAudio(widget.audioPitchUrl!);
+        if (!mounted) return;
         setState(() => _isPlaying = true);
       } else {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -83,7 +85,7 @@ class _TeamBenefitPitchCardState extends State<TeamBenefitPitchCard> {
           color: _isPlaying
               ? StoryJobTheme.cyanAccent.withValues(alpha: 0.65)
               : StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
-          width: 1.1,
+          width: 0.8,
         ),
         boxShadow: [
           BoxShadow(
@@ -96,21 +98,26 @@ class _TeamBenefitPitchCardState extends State<TeamBenefitPitchCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: Unternehmen & Audio-Vibe Indikator
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                widget.teamName.toUpperCase(),
-                style: const TextStyle(
-                  color: StoryJobTheme.cyanAccent,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
+              Expanded(
+                child: Text(
+                  widget.teamName.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: StoryJobTheme.cyanAccent,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: StoryJobTheme.cyanAccent.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
@@ -122,7 +129,9 @@ class _TeamBenefitPitchCardState extends State<TeamBenefitPitchCard> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      _isPlaying ? Icons.graphic_eq_rounded : Icons.mic_none_rounded,
+                      _isPlaying
+                          ? Icons.graphic_eq_rounded
+                          : Icons.mic_none_rounded,
                       color: StoryJobTheme.cyanAccent,
                       size: 14,
                     ),
@@ -141,8 +150,6 @@ class _TeamBenefitPitchCardState extends State<TeamBenefitPitchCard> {
             ],
           ),
           const SizedBox(height: 12),
-
-          // Kultureller Story Titel
           Text(
             widget.culturalPitchTitle,
             style: const TextStyle(
@@ -153,8 +160,6 @@ class _TeamBenefitPitchCardState extends State<TeamBenefitPitchCard> {
             ),
           ),
           const SizedBox(height: 16),
-
-          // Play/Pause Pill Button
           SizedBox(
             height: 44,
             child: ElevatedButton.icon(
@@ -191,8 +196,6 @@ class _TeamBenefitPitchCardState extends State<TeamBenefitPitchCard> {
             ),
           ),
           const SizedBox(height: 20),
-
-          // Gelebte Mehrwerte & Kultur
           const Text(
             'GELEBTE WERTE & MEHRWERTE:',
             style: TextStyle(
@@ -208,7 +211,8 @@ class _TeamBenefitPitchCardState extends State<TeamBenefitPitchCard> {
             runSpacing: 8,
             children: widget.benefits.map((benefit) {
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: StoryJobTheme.cardSurface,
                   borderRadius: BorderRadius.circular(16),

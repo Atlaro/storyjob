@@ -34,7 +34,7 @@ class OptimizedGlassCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: borderColor ?? Colors.white.withValues(alpha: 0.12),
-            width: 1.0,
+            width: 0.8,
           ),
           boxShadow: [
             BoxShadow(

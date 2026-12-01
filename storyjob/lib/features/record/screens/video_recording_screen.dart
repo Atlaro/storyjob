@@ -257,7 +257,7 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                         color: _isRecording
                             ? const Color(0xFFEF4444).withValues(alpha: 0.6)
                             : StoryJobTheme.cardBorder,
-                        width: 1.0,
+                        width: 0.8,
                       ),
                       boxShadow: [
                         BoxShadow(

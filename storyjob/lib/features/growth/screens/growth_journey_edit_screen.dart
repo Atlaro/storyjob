@@ -18,7 +18,8 @@ class GrowthJourneyEditScreen extends StatefulWidget {
   });
 
   @override
-  State<GrowthJourneyEditScreen> createState() => _GrowthJourneyEditScreenState();
+  State<GrowthJourneyEditScreen> createState() =>
+      _GrowthJourneyEditScreenState();
 }
 
 class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
@@ -79,7 +80,7 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
   }
 
   Future<void> _saveJourney() async {
-    HapticFeedback.mediumImpact();
+    HapticFeedback.selectionClick();
     setState(() => _isSaving = true);
 
     try {
@@ -110,14 +111,17 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text(
-            'Entwicklungsreise erfolgreich aktualisiert ✨',
+            'Entwicklungsreise erfolgreich aktualisiert.',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
           ),
           backgroundColor: const Color(0xFF1E222B),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: StoryJobTheme.cardBorder),
+            side: const BorderSide(
+              color: StoryJobTheme.cardBorder,
+              width: 0.8,
+            ),
           ),
         ),
       );
@@ -126,9 +130,11 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Fehler beim Speichern: $e'),
-          backgroundColor: Colors.redAccent.withValues(alpha: 0.9),
+          backgroundColor: Colors.redAccent.withValues(alpha: 0.85),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
     } finally {
@@ -147,7 +153,7 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
           style: TextStyle(
             color: StoryJobTheme.textPrimary,
             fontSize: 17,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
         backgroundColor: Colors.transparent,
@@ -155,6 +161,7 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,7 +177,7 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Definiere, worin du wachsen möchtest und welchen Beitrag du in Teams, Betrieben oder Initiativen leisten willst.',
+                'Definiere, worin du wachsen möchtest und welchen Beitrag du in Teams, Gruppen oder Initiativen leisten willst.',
                 style: TextStyle(
                   fontSize: 13.5,
                   color: StoryJobTheme.textSecondary,
@@ -178,21 +185,30 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-
               GlassCard(
                 padding: const EdgeInsets.all(18),
                 borderRadius: 22,
-                borderColor: StoryJobTheme.champagneGold.withValues(alpha: 0.22),
+                hasNeonGlow: false,
+                borderColor:
+                    StoryJobTheme.champagneGold.withValues(alpha: 0.25),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     TextField(
                       controller: _learningController,
-                      style: const TextStyle(color: StoryJobTheme.textPrimary, fontSize: 14),
+                      style: const TextStyle(
+                        color: StoryJobTheme.textPrimary,
+                        fontSize: 14,
+                      ),
                       decoration: InputDecoration(
-                        labelText: 'Wachstumsfelder & Interessen (kommagetrennt)',
-                        labelStyle: const TextStyle(color: StoryJobTheme.textSecondary, fontSize: 13),
-                        hintText: 'z.B. Teamleitung, Erneuerbare Energien, Praxis-Know-how',
+                        labelText:
+                            'Wachstumsfelder & Interessen (kommagetrennt)',
+                        labelStyle: const TextStyle(
+                          color: StoryJobTheme.textSecondary,
+                          fontSize: 13,
+                        ),
+                        hintText:
+                            'z. B. Teamleitung, Erneuerbare Energien, Praxis-Know-how',
                         hintStyle: TextStyle(
                           color: Colors.white.withValues(alpha: 0.28),
                           fontSize: 12.5,
@@ -201,17 +217,21 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
                         fillColor: Colors.black.withValues(alpha: 0.25),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: StoryJobTheme.cardBorder),
+                          borderSide: const BorderSide(
+                            color: StoryJobTheme.cardBorder,
+                            width: 0.8,
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: StoryJobTheme.champagneGold),
+                          borderSide: const BorderSide(
+                            color: StoryJobTheme.champagneGold,
+                            width: 0.9,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 12),
-
-                    // Schnellauswahl / Impulse
                     const Text(
                       'Impulse zum Antippen:',
                       style: TextStyle(
@@ -228,27 +248,29 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
                         return GestureDetector(
                           onTap: () => _addInspirationTag(tag),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
                             decoration: BoxDecoration(
-                              color: StoryJobTheme.champagneGold.withValues(alpha: 0.10),
+                              color: StoryJobTheme.champagneGold
+                                  .withValues(alpha: 0.10),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: StoryJobTheme.champagneGold.withValues(alpha: 0.25),
+                                color: StoryJobTheme.champagneGold
+                                    .withValues(alpha: 0.25),
+                                width: 0.8,
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.add_rounded, size: 12, color: StoryJobTheme.champagneGold),
-                                const SizedBox(width: 3),
-                                Text(
-                                  tag,
-                                  style: const TextStyle(
-                                    color: StoryJobTheme.champagneGold,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                              children: const [
+                                Icon(
+                                  Icons.add_rounded,
+                                  size: 12,
+                                  color: StoryJobTheme.champagneGold,
                                 ),
+                                SizedBox(width: 3),
                               ],
                             ),
                           ),
@@ -256,15 +278,21 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
                       }).toList(),
                     ),
                     const SizedBox(height: 20),
-
                     TextField(
                       controller: _impactController,
-                      style: const TextStyle(color: StoryJobTheme.textPrimary, fontSize: 14),
+                      style: const TextStyle(
+                        color: StoryJobTheme.textPrimary,
+                        fontSize: 14,
+                      ),
                       maxLines: 4,
                       decoration: InputDecoration(
                         labelText: 'Wirkung & Vision',
-                        labelStyle: const TextStyle(color: StoryJobTheme.textSecondary, fontSize: 13),
-                        hintText: 'Welche Werte und Veränderungen möchtest du in deiner täglichen Arbeit bewegen?',
+                        labelStyle: const TextStyle(
+                          color: StoryJobTheme.textSecondary,
+                          fontSize: 13,
+                        ),
+                        hintText:
+                            'Welche Werte und Veränderungen möchtest du in deiner täglichen Arbeit bewegen?',
                         hintStyle: TextStyle(
                           color: Colors.white.withValues(alpha: 0.28),
                           fontSize: 12.5,
@@ -273,11 +301,17 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
                         fillColor: Colors.black.withValues(alpha: 0.25),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: StoryJobTheme.cardBorder),
+                          borderSide: const BorderSide(
+                            color: StoryJobTheme.cardBorder,
+                            width: 0.8,
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: StoryJobTheme.cyanAccent),
+                          borderSide: const BorderSide(
+                            color: StoryJobTheme.cyanAccent,
+                            width: 0.9,
+                          ),
                         ),
                       ),
                     ),
@@ -285,17 +319,19 @@ class _GrowthJourneyEditScreenState extends State<GrowthJourneyEditScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-
               _isSaving
                   ? const Center(
                       child: Padding(
                         padding: EdgeInsets.all(12.0),
-                        child: CircularProgressIndicator(color: StoryJobTheme.cyanAccent),
+                        child: CircularProgressIndicator(
+                          color: StoryJobTheme.cyanAccent,
+                          strokeWidth: 2,
+                        ),
                       ),
                     )
                   : GlassButton(
                       label: 'Entwicklungsreise speichern',
-                      isPrimaryGlow: true,
+                      isPrimaryGlow: false,
                       icon: Icons.check_circle_outline_rounded,
                       onPressed: _saveJourney,
                     ),

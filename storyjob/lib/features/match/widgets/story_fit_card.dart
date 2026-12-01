@@ -54,7 +54,7 @@ class StoryResonanceMirrorCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: StoryJobTheme.primaryViolet.withValues(alpha: 0.35),
-          width: 1.1,
+          width: 0.8,
         ),
         boxShadow: [
           BoxShadow(

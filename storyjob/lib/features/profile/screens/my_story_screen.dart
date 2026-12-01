@@ -1,15 +1,14 @@
 // lib/features/profile/screens/my_story_screen.dart
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 import 'package:storyjob/core/services/audio_service.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
 import 'package:storyjob/core/widgets/glass_card.dart';
 import 'package:storyjob/features/profile/screens/personal_data_screen.dart';
-import 'package:storyjob/features/settings/screens/settings_screen.dart';
 import 'package:storyjob/features/record/screens/story_recording_screen.dart';
+import 'package:storyjob/features/settings/screens/settings_screen.dart';
 
 class MyStoryScreen extends StatefulWidget {
   const MyStoryScreen({super.key});
@@ -23,32 +22,60 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
 
   User? get _currentUser => FirebaseAuth.instance.currentUser;
 
+  String _readString(Map<String, dynamic> data, String key, String fallback) {
+    final raw = data[key];
+    if (raw is String && raw.trim().isNotEmpty) {
+      return raw.trim();
+    }
+    return fallback;
+  }
+
+  List<String> _readStringList(dynamic raw, List<String> fallback) {
+    if (raw is List) {
+      final parsed = raw
+          .where((e) => e != null)
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (parsed.isNotEmpty) return parsed;
+    }
+    return fallback;
+  }
+
   Future<void> _toggleAudio(String? audioUrl) async {
-    HapticFeedback.lightImpact();
+    HapticFeedback.selectionClick();
     if (_isPlayingAudio) {
       await AudioService.stopAudio();
       if (mounted) setState(() => _isPlayingAudio = false);
-    } else {
-      if (audioUrl != null && audioUrl.isNotEmpty) {
-        await AudioService.playAudio(audioUrl);
-        if (mounted) setState(() => _isPlayingAudio = true);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'Noch keine Audio-Story hinterlegt.',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-            ),
-            backgroundColor: StoryJobTheme.cardSurfaceElevated,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: StoryJobTheme.cardBorder),
-            ),
-          ),
-        );
-      }
+      return;
     }
+
+    final cleanUrl = audioUrl?.trim() ?? '';
+    if (cleanUrl.isNotEmpty) {
+      await AudioService.playAudio(cleanUrl);
+      if (mounted) setState(() => _isPlayingAudio = true);
+      return;
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text(
+          'Noch keine Audio-Story hinterlegt.',
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+        ),
+        backgroundColor: StoryJobTheme.surfaceFor(context, elevated: true),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: StoryJobTheme.borderFor(context),
+            width: 0.8,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -64,65 +91,95 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
     return Scaffold(
       backgroundColor: StoryJobTheme.backgroundBase,
       body: SafeArea(
-        child: StreamBuilder<DocumentSnapshot>(
-          stream: uid != null
-              ? FirebaseFirestore.instance.collection('users').doc(uid).snapshots()
+        child: StreamBuilder(
+          stream: uid != null && uid.isNotEmpty
+              ? FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(uid)
+                  .snapshots()
               : null,
           builder: (context, snapshot) {
             final Map<String, dynamic> data =
-    (snapshot.data?.data() as Map<String, dynamic>?) ?? {};
+                snapshot.data?.data() ?? <String, dynamic>{};
 
-            final name = data['displayName'] ?? data['name'] ?? _currentUser?.displayName ?? 'Alex Mustermann';
-            final handle = data['handle'] ?? '@peteralt';
-            final bio = data['bio'] ??
-                'Hands-on Macher mit Fokus auf Menschlichkeit, Eigenverantwortung & moderne Teamkultur.';
-            final audioUrl = data['audioStoryUrl'] as String?;
-            final durationSec = data['audioDurationSeconds'] as int? ?? 30;
-            final values = List<String>.from(
-              data['values'] ?? ['Teamgeist', 'Verlässlichkeit', 'Eigenverantwortung', 'Sinnstiftung'],
+            final authName = _currentUser?.displayName?.trim();
+            final name = _readString(
+              data,
+              'displayName',
+              _readString(
+                data,
+                'name',
+                (authName != null && authName.isNotEmpty)
+                    ? authName
+                    : 'Dein Profil',
+              ),
             );
-            final communities = List<String>.from(
-              data['communities'] ?? ['Katastrophenschutz & Ehrenamt', 'Einsatzgruppe Nord'],
+            final handle = _readString(data, 'handle', '@storyjob');
+            final bio = _readString(
+              data,
+              'bio',
+              'Macher mit Fokus auf Menschlichkeit, Eigenverantwortung und gelebte Teamkultur.',
             );
-            final profileVisibility = (data['profileVisibilityPercent'] as num?)?.toDouble() ?? 95.0;
+            final audioUrl = (data['audioStoryUrl'] as String?)?.trim();
+            final durationSec =
+                (data['audioDurationSeconds'] as num?)?.toInt() ?? 30;
+            final values = _readStringList(
+              data['values'],
+              const [
+                'Teamgeist',
+                'Verlässlichkeit',
+                'Eigenverantwortung',
+                'Sinnstiftung',
+              ],
+            );
+            final communities = _readStringList(
+              data['communities'],
+              const ['Ehrenamt & Engagement', 'Regionale Gemeinschaft'],
+            );
+            final profileVisibility =
+                ((data['profileVisibilityPercent'] as num?)?.toDouble() ?? 95.0)
+                    .clamp(0.0, 100.0);
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // =============================================================
-                // 1. APP-HEADER MIT LOGO & SETTINGS
-                // =============================================================
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18.0, 14.0, 18.0, 10.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        height: 38,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
-                          color: StoryJobTheme.cardSurfaceElevated,
+                          color: StoryJobTheme.surfaceFor(
+                            context,
+                            elevated: true,
+                          ),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: StoryJobTheme.cardBorder,
-                            width: 1,
+                            color: StoryJobTheme.borderFor(context),
+                            width: 0.8,
                           ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          children: const [
+                          children: [
                             Icon(
                               Icons.auto_awesome_rounded,
-                              color: StoryJobTheme.cyanAccent,
+                              color: StoryJobTheme.accentSecondaryFor(context),
                               size: 16,
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
                               'StoryJob',
                               style: TextStyle(
-                                color: StoryJobTheme.textPrimary,
+                                color: StoryJobTheme.textPrimaryFor(context),
                                 fontSize: 13,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
@@ -135,21 +192,27 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                           onTap: () {
                             HapticFeedback.selectionClick();
                             Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                              MaterialPageRoute(
+                                builder: (_) => const SettingsScreen(),
+                              ),
                             );
                           },
                           child: Container(
                             padding: const EdgeInsets.all(9),
                             decoration: BoxDecoration(
-                              color: StoryJobTheme.cardSurfaceElevated,
+                              color: StoryJobTheme.surfaceFor(
+                                context,
+                                elevated: true,
+                              ),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: StoryJobTheme.cardBorder,
+                                color: StoryJobTheme.borderFor(context),
+                                width: 0.8,
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.settings_outlined,
-                              color: StoryJobTheme.textSecondary,
+                              color: StoryJobTheme.textSecondaryFor(context),
                               size: 19,
                             ),
                           ),
@@ -158,113 +221,115 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                     ],
                   ),
                 ),
-
-                // =============================================================
-                // 2. TITELBEREICH
-                // =============================================================
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20.0, 6.0, 20.0, 12.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
-                        'Deine StoryJob DNA',
+                        'Deine Stärken-DNA',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w500,
-                          color: StoryJobTheme.textSecondary,
-                          letterSpacing: 0.4,
+                          color: StoryJobTheme.textSecondaryFor(context),
+                          letterSpacing: 0.3,
                         ),
                       ),
-                      SizedBox(height: 3),
+                      const SizedBox(height: 3),
                       Text(
                         'Dein Werteprofil',
                         style: TextStyle(
                           fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          color: StoryJobTheme.textPrimary,
+                          fontWeight: FontWeight.w700,
+                          color: StoryJobTheme.textPrimaryFor(context),
                           letterSpacing: -0.5,
                         ),
                       ),
                     ],
                   ),
                 ),
-
-                // =============================================================
-                // 3. SCROLLBARER INHALT
-                // =============================================================
                 Expanded(
                   child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
+                    physics: const ClampingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(18.0, 4.0, 18.0, 100.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // PROFIL-ÜBERSICHT
                         GlassCard(
                           borderRadius: 22,
+                          hasNeonGlow: false,
                           padding: const EdgeInsets.all(18),
                           child: Column(
                             children: [
                               Row(
                                 children: [
                                   Container(
-                                    width: 58,
-                                    height: 58,
+                                    width: 56,
+                                    height: 56,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: StoryJobTheme.primaryViolet.withValues(alpha: 0.16),
+                                      color: StoryJobTheme.accentPrimaryFor(
+                                        context,
+                                      ).withValues(alpha: 0.14),
                                       border: Border.all(
-                                        color: StoryJobTheme.primaryViolet.withValues(alpha: 0.50),
-                                        width: 1.5,
+                                        color: StoryJobTheme.accentPrimaryFor(
+                                          context,
+                                        ).withValues(alpha: 0.45),
+                                        width: 0.9,
                                       ),
                                     ),
                                     child: const Center(
                                       child: Icon(
-                                        Icons.person_rounded,
+                                        Icons.person_outline_rounded,
                                         color: Colors.white,
-                                        size: 30,
+                                        size: 28,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 14),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           name,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 17,
                                             fontWeight: FontWeight.w700,
-                                            color: StoryJobTheme.textPrimary,
+                                            color: StoryJobTheme
+                                                .textPrimaryFor(context),
                                           ),
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
                                           handle,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12.5,
-                                            color: StoryJobTheme.cyanAccent,
+                                            color: StoryJobTheme
+                                                .accentSecondaryFor(context),
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                         const SizedBox(height: 5),
                                         Row(
                                           children: [
-                                            Container(
-                                              width: 7,
-                                              height: 7,
-                                              decoration: const BoxDecoration(
+                                            const DecoratedBox(
+                                              decoration: BoxDecoration(
                                                 color: StoryJobTheme.mintSuccess,
                                                 shape: BoxShape.circle,
                                               ),
+                                              child: SizedBox(
+                                                width: 7,
+                                                height: 7,
+                                              ),
                                             ),
                                             const SizedBox(width: 6),
-                                            const Text(
-                                              'StoryJob DNA aktiv',
+                                            Text(
+                                              'Stärken-DNA aktiv',
                                               style: TextStyle(
-                                                color: StoryJobTheme.textSecondary,
+                                                color: StoryJobTheme
+                                                    .textSecondaryFor(context),
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w500,
                                               ),
@@ -275,18 +340,24 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                                     ),
                                   ),
                                   Semantics(
-                                    label: 'Persönliche Daten und Profil bearbeiten',
+                                    label:
+                                        'Persönliche Daten und Profil bearbeiten',
                                     button: true,
                                     child: IconButton(
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.edit_outlined,
-                                        color: StoryJobTheme.textSecondary,
+                                        color: StoryJobTheme.textSecondaryFor(
+                                          context,
+                                        ),
                                         size: 20,
                                       ),
                                       onPressed: () {
                                         HapticFeedback.selectionClick();
                                         Navigator.of(context).push(
-                                          MaterialPageRoute(builder: (_) => const PersonalDataScreen()),
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const PersonalDataScreen(),
+                                          ),
                                         );
                                       },
                                     ),
@@ -294,13 +365,17 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                                 ],
                               ),
                               const SizedBox(height: 14),
-                              Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
+                              const Divider(
+                                height: 1,
+                                thickness: 0.8,
+                                color: StoryJobTheme.cardBorder,
+                              ),
                               const SizedBox(height: 12),
                               Text(
                                 bio,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
-                                  color: StoryJobTheme.textPrimary,
+                                  color: StoryJobTheme.textPrimaryFor(context),
                                   height: 1.45,
                                   fontWeight: FontWeight.w400,
                                 ),
@@ -308,20 +383,18 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                             ],
                           ),
                         ),
-
                         const SizedBox(height: 16),
-
-                        // AUDIO-STORY MIT DOPPEL-WELLENFORM
                         GlassCard(
                           borderRadius: 22,
                           borderGradient: StoryJobTheme.dnaCardBorder,
-                          hasNeonGlow: true,
+                          hasNeonGlow: false,
                           padding: const EdgeInsets.all(18),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Row(
                                     children: [
@@ -331,14 +404,24 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                                           padding: const EdgeInsets.all(8),
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            color: StoryJobTheme.cyanAccent.withValues(alpha: 0.15),
+                                            color: StoryJobTheme
+                                                    .accentSecondaryFor(
+                                                        context)
+                                                .withValues(alpha: 0.14),
                                             border: Border.all(
-                                              color: StoryJobTheme.cyanAccent.withValues(alpha: 0.45),
+                                              color: StoryJobTheme
+                                                      .accentSecondaryFor(
+                                                          context)
+                                                  .withValues(alpha: 0.40),
+                                              width: 0.8,
                                             ),
                                           ),
                                           child: Icon(
-                                            _isPlayingAudio ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                            color: StoryJobTheme.cyanAccent,
+                                            _isPlayingAudio
+                                                ? Icons.pause_rounded
+                                                : Icons.play_arrow_rounded,
+                                            color: StoryJobTheme
+                                                .accentSecondaryFor(context),
                                             size: 20,
                                           ),
                                         ),
@@ -346,8 +429,10 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                                       const SizedBox(width: 10),
                                       Text(
                                         '30-Sekunden Audio-Story (${durationSec}s)',
-                                        style: const TextStyle(
-                                          color: StoryJobTheme.textPrimary,
+                                        style: TextStyle(
+                                          color: StoryJobTheme.textPrimaryFor(
+                                            context,
+                                          ),
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -356,23 +441,32 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                                   ),
                                   GestureDetector(
                                     onTap: () {
-                                      HapticFeedback.mediumImpact();
+                                      HapticFeedback.selectionClick();
                                       Navigator.of(context).push(
-                                        MaterialPageRoute(builder: (_) => const StoryRecordingScreen()),
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const StoryRecordingScreen(),
+                                        ),
                                       );
                                     },
                                     child: Row(
-                                      children: const [
+                                      children: [
                                         Text(
                                           'Neu',
                                           style: TextStyle(
-                                            color: StoryJobTheme.textSecondary,
+                                            color:
+                                                StoryJobTheme.textSecondaryFor(
+                                              context,
+                                            ),
                                             fontSize: 12.5,
                                           ),
                                         ),
                                         Icon(
                                           Icons.chevron_right_rounded,
-                                          color: StoryJobTheme.textSecondary,
+                                          color:
+                                              StoryJobTheme.textSecondaryFor(
+                                            context,
+                                          ),
                                           size: 18,
                                         ),
                                       ],
@@ -383,63 +477,66 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                               const SizedBox(height: 18),
                               _buildNeonWaveform(
                                 colors: [
-                                  StoryJobTheme.primaryViolet,
+                                  StoryJobTheme.accentPrimaryFor(context),
                                   StoryJobTheme.pinkMagenta,
                                 ],
-                                heights: [6, 12, 18, 28, 38, 26, 16, 12, 10, 16, 24, 12],
+                                heights: const [
+                                  6, 12, 18, 28, 38, 26, 16, 12, 10, 16, 24, 12,
+                                ],
                               ),
                               const SizedBox(height: 12),
                               _buildNeonWaveform(
                                 colors: [
                                   StoryJobTheme.pinkMagenta,
-                                  StoryJobTheme.cyanAccent,
+                                  StoryJobTheme.accentSecondaryFor(context),
                                 ],
-                                heights: [10, 16, 22, 32, 20, 30, 24, 16, 12, 20, 14, 8],
+                                heights: const [
+                                  10, 16, 22, 32, 20, 30, 24, 16, 12, 20, 14, 8,
+                                ],
                               ),
                             ],
                           ),
                         ),
-
                         const SizedBox(height: 16),
-
-                        // FIT-INDIKATOREN
                         GlassCard(
                           borderRadius: 22,
-                          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                          hasNeonGlow: false,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 20,
+                            horizontal: 16,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
                               _buildFitIndicator(
                                 title: 'Werte-Match',
                                 gradientColors: [
-                                  StoryJobTheme.primaryViolet,
+                                  StoryJobTheme.accentPrimaryFor(context),
                                   StoryJobTheme.pinkMagenta,
                                 ],
                               ),
                               _buildFitIndicator(
                                 title: 'Team-Fit',
                                 gradientColors: [
-                                  StoryJobTheme.cyanAccent,
-                                  StoryJobTheme.primaryViolet,
+                                  StoryJobTheme.accentSecondaryFor(context),
+                                  StoryJobTheme.accentPrimaryFor(context),
                                 ],
                               ),
                             ],
                           ),
                         ),
-
                         const SizedBox(height: 16),
-
-                        // CORE VALUES GRID
                         GlassCard(
                           borderRadius: 22,
+                          hasNeonGlow: false,
                           padding: const EdgeInsets.all(18),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Core Values',
                                 style: TextStyle(
-                                  color: StoryJobTheme.textPrimary,
+                                  color: StoryJobTheme.textPrimaryFor(context),
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -449,17 +546,24 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                                 children: [
                                   Expanded(
                                     child: _buildValueChip(
-                                      icon: Icons.groups_rounded,
-                                      iconColor: StoryJobTheme.primaryViolet,
-                                      label: values.isNotEmpty ? values[0] : 'Teamgeist',
+                                      icon: Icons.groups_outlined,
+                                      iconColor: StoryJobTheme.accentPrimaryFor(
+                                        context,
+                                      ),
+                                      label: values[0],
                                     ),
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: _buildValueChip(
-                                      icon: Icons.verified_user_rounded,
-                                      iconColor: StoryJobTheme.cyanAccent,
-                                      label: values.length > 1 ? values[1] : 'Verlässlichkeit',
+                                      icon: Icons.verified_user_outlined,
+                                      iconColor:
+                                          StoryJobTheme.accentSecondaryFor(
+                                        context,
+                                      ),
+                                      label: values.length > 1
+                                          ? values[1]
+                                          : 'Verlässlichkeit',
                                     ),
                                   ),
                                 ],
@@ -471,15 +575,19 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                                     child: _buildValueChip(
                                       icon: Icons.bolt_rounded,
                                       iconColor: StoryJobTheme.amberEnergy,
-                                      label: values.length > 2 ? values[2] : 'Eigenverantwortung',
+                                      label: values.length > 2
+                                          ? values[2]
+                                          : 'Eigenverantwortung',
                                     ),
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: _buildValueChip(
-                                      icon: Icons.volunteer_activism_rounded,
+                                      icon: Icons.favorite_border_rounded,
                                       iconColor: StoryJobTheme.pinkMagenta,
-                                      label: values.length > 3 ? values[3] : 'Sinnstiftung',
+                                      label: values.length > 3
+                                          ? values[3]
+                                          : 'Sinnstiftung',
                                     ),
                                   ),
                                 ],
@@ -487,20 +595,21 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                             ],
                           ),
                         ),
-
-                        // GEMEINSCHAFTEN & PRAXIS
                         if (communities.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           GlassCard(
                             borderRadius: 20,
+                            hasNeonGlow: false,
                             padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Gemeinschaften & Praxis',
                                   style: TextStyle(
-                                    color: StoryJobTheme.textPrimary,
+                                    color: StoryJobTheme.textPrimaryFor(
+                                      context,
+                                    ),
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -511,12 +620,18 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                                   runSpacing: 8,
                                   children: communities.map((comm) {
                                     return Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
                                       decoration: BoxDecoration(
-                                        color: StoryJobTheme.mintSuccess.withValues(alpha: 0.12),
+                                        color: StoryJobTheme.mintSuccess
+                                            .withValues(alpha: 0.12),
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
-                                          color: StoryJobTheme.mintSuccess.withValues(alpha: 0.35),
+                                          color: StoryJobTheme.mintSuccess
+                                              .withValues(alpha: 0.35),
+                                          width: 0.8,
                                         ),
                                       ),
                                       child: Row(
@@ -530,8 +645,11 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                                           const SizedBox(width: 5),
                                           Text(
                                             comm,
-                                            style: const TextStyle(
-                                              color: StoryJobTheme.textPrimary,
+                                            style: TextStyle(
+                                              color:
+                                                  StoryJobTheme.textPrimaryFor(
+                                                context,
+                                              ),
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w500,
                                             ),
@@ -545,20 +663,18 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                             ),
                           ),
                         ],
-
                         const SizedBox(height: 16),
-
-                        // DNA-ENTFALTUNG
                         GlassCard(
                           borderRadius: 20,
+                          hasNeonGlow: false,
                           padding: const EdgeInsets.all(18),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'DNA-Entfaltung',
                                 style: TextStyle(
-                                  color: StoryJobTheme.textPrimary,
+                                  color: StoryJobTheme.textPrimaryFor(context),
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -566,8 +682,10 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 '${profileVisibility.toInt()}% von deinem Profil sichtbar',
-                                style: const TextStyle(
-                                  color: StoryJobTheme.textSecondary,
+                                style: TextStyle(
+                                  color: StoryJobTheme.textSecondaryFor(
+                                    context,
+                                  ),
                                   fontSize: 12,
                                 ),
                               ),
@@ -581,12 +699,14 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                                   child: Align(
                                     alignment: Alignment.centerLeft,
                                     child: FractionallySizedBox(
-                                      widthFactor: (profileVisibility / 100.0).clamp(0.0, 1.0),
+                                      widthFactor: profileVisibility / 100.0,
                                       child: Container(
-                                        decoration: const BoxDecoration(
+                                        decoration: BoxDecoration(
                                           gradient: LinearGradient(
                                             colors: [
-                                              StoryJobTheme.cyanAccent,
+                                              StoryJobTheme.accentSecondaryFor(
+                                                context,
+                                              ),
                                               StoryJobTheme.pinkMagenta,
                                             ],
                                           ),
@@ -599,33 +719,36 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                             ],
                           ),
                         ),
-
                         const SizedBox(height: 20),
-
-                        // ACTION BUTTON
                         Semantics(
                           label: 'Neue Audio-Story aufnehmen',
                           button: true,
                           child: SizedBox(
-                            height: 50,
+                            height: 48,
                             child: ElevatedButton.icon(
                               onPressed: () {
-                                HapticFeedback.mediumImpact();
+                                HapticFeedback.selectionClick();
                                 Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => const StoryRecordingScreen()),
+                                  MaterialPageRoute(
+                                    builder: (_) => const StoryRecordingScreen(),
+                                  ),
                                 );
                               },
                               icon: const Icon(Icons.mic_rounded, size: 20),
                               label: const Text(
-                                'Neue Audio-Story aufnehmen ✨',
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                'Neue Audio-Story aufnehmen',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: StoryJobTheme.primaryViolet,
+                                backgroundColor:
+                                    StoryJobTheme.accentPrimaryFor(context),
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(25),
+                                  borderRadius: BorderRadius.circular(24),
                                 ),
                               ),
                             ),
@@ -668,10 +791,10 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
                 shape: BoxShape.circle,
                 gradient: SweepGradient(colors: gradientColors),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(5),
-                child: Container(
-                  decoration: const BoxDecoration(
+              child: const Padding(
+                padding: EdgeInsets.all(5),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
                     color: StoryJobTheme.cardSurface,
                     shape: BoxShape.circle,
                   ),
@@ -699,7 +822,10 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
       decoration: BoxDecoration(
         color: StoryJobTheme.cardSurfaceElevated,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: StoryJobTheme.cardBorder),
+        border: Border.all(
+          color: StoryJobTheme.cardBorder,
+          width: 0.8,
+        ),
       ),
       child: Row(
         children: [
@@ -727,7 +853,8 @@ class _MyStoryScreenState extends State<MyStoryScreen> {
     required List<double> heights,
   }) {
     return ShaderMask(
-      shaderCallback: (bounds) => LinearGradient(colors: colors).createShader(bounds),
+      shaderCallback: (bounds) =>
+          LinearGradient(colors: colors).createShader(bounds),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: heights.map((h) {

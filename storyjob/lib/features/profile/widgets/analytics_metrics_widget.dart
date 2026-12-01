@@ -23,16 +23,16 @@ class AnalyticsMetricsWidget extends StatelessWidget {
         : 0.0;
 
     return Container(
-      padding: const EdgeInsets.all(20.0),
+      padding: EdgeInsets.all(20.0),
       decoration: BoxDecoration(
-        color: StoryJobTheme.cardSurfaceElevated,
+        color: StoryJobTheme.surfaceFor(context, elevated: true),
         borderRadius: BorderRadius.circular(22.0),
-        border: Border.all(color: StoryJobTheme.cardBorder, width: 1.0),
+        border: Border.all(color: StoryJobTheme.borderFor(context), width: 0.8),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.20),
             blurRadius: 16,
-            offset: const Offset(0, 4),
+            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -41,24 +41,25 @@ class AnalyticsMetricsWidget extends StatelessWidget {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
+            children: [
               Text(
                 'RESONANZ & DIALOG-AKTIVITÄT',
                 style: TextStyle(
-                  color: StoryJobTheme.cyanAccent,
+                  color: StoryJobTheme.accentSecondaryFor(context),
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.8,
                 ),
               ),
-              Icon(Icons.auto_awesome_rounded, color: StoryJobTheme.cyanAccent, size: 16),
+              Icon(Icons.auto_awesome_rounded, color: StoryJobTheme.accentSecondaryFor(context), size: 16),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: _buildMetricItem(
+        context: context,
                   title: 'Dialog-Quote',
                   value: '${resonanceConversionRate.toStringAsFixed(0)}%',
                   subtitle: 'Werte-Passung zu Gespräch',
@@ -66,50 +67,51 @@ class AnalyticsMetricsWidget extends StatelessWidget {
                   color: StoryJobTheme.emeraldGreen,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: _buildMetricItem(
+        context: context,
                   title: 'Antwortzeit',
                   value: responseTime,
                   subtitle: 'Ø im Austausch',
                   icon: Icons.bolt_rounded,
-                  color: StoryJobTheme.primaryViolet,
+                  color: StoryJobTheme.accentPrimaryFor(context),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: StoryJobTheme.cardSurface,
+              color: StoryJobTheme.surfaceFor(context),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: StoryJobTheme.cardBorder),
+              border: Border.all(color: StoryJobTheme.borderFor(context)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Audio-Story Werte-Passungfaktor',
                   style: TextStyle(
-                    color: StoryJobTheme.textSecondary,
+                    color: StoryJobTheme.textSecondaryFor(context),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
-                    color: StoryJobTheme.cyanAccent.withValues(alpha: 0.14),
+                    color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
+                      color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.35),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Hohe Wellenlänge ✨',
                     style: TextStyle(
-                      color: StoryJobTheme.cyanAccent,
+                      color: StoryJobTheme.accentSecondaryFor(context),
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -123,7 +125,7 @@ class AnalyticsMetricsWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildMetricItem({
+  Widget _buildMetricItem({ required BuildContext context,
     required String title,
     required String value,
     required String subtitle,
@@ -131,46 +133,46 @@ class AnalyticsMetricsWidget extends StatelessWidget {
     required Color color,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: StoryJobTheme.cardSurface,
+        color: StoryJobTheme.surfaceFor(context),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: StoryJobTheme.cardBorder),
+        border: Border.all(color: StoryJobTheme.borderFor(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(6),
+            padding: EdgeInsets.all(6),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.14),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: color, size: 16),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Text(
             value,
-            style: const TextStyle(
-              color: StoryJobTheme.textPrimary,
+            style: TextStyle(
+              color: StoryJobTheme.textPrimaryFor(context),
               fontSize: 20,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: 2),
           Text(
             title,
-            style: const TextStyle(
-              color: StoryJobTheme.textPrimary,
+            style: TextStyle(
+              color: StoryJobTheme.textPrimaryFor(context),
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 1),
+          SizedBox(height: 1),
           Text(
             subtitle,
-            style: const TextStyle(
-              color: StoryJobTheme.textSecondary,
+            style: TextStyle(
+              color: StoryJobTheme.textSecondaryFor(context),
               fontSize: 10.5,
             ),
           ),
@@ -179,3 +181,9 @@ class AnalyticsMetricsWidget extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+

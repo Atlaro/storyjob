@@ -55,7 +55,7 @@ class StoryIdentityService {
     });
   }
 
-  /// Speichert die StoryJob DNA™ konsistent ab und synchronisiert den Entfaltungsgrad[cite: 21]
+  /// Speichert die StoryJob DNA® konsistent ab und synchronisiert den Entfaltungsgrad[cite: 21]
   Future<void> saveIdentity(String userId, StoryIdentity identity) async {
     try {
       final completeness = identity.completenessPercent;

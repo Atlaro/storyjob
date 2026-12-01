@@ -22,17 +22,75 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
   bool _isPlaying = false;
   bool _isBookmarked = false;
 
+  String? get _cleanAudioUrl {
+    final raw = widget.matchData['audioUrl'] as String?;
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  List<String> _parseStringList(dynamic raw) {
+    if (raw is List) {
+      return raw
+          .where((e) => e != null)
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    return const [];
+  }
+
   Future<void> _toggleAudio() async {
-    HapticFeedback.lightImpact();
+    HapticFeedback.selectionClick();
     if (_isPlaying) {
       await AudioService.stopAudio();
       if (mounted) setState(() => _isPlaying = false);
-    } else {
-      final audioUrl = widget.matchData['audioUrl'] as String?;
-      if (audioUrl != null && audioUrl.isNotEmpty) {
-        await AudioService.playAudio(audioUrl);
-      }
+      return;
+    }
+
+    final audioUrl = _cleanAudioUrl;
+    if (audioUrl == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Für diesen Team-Einblick liegt aktuell keine Audio-Spur vor.',
+            style: TextStyle(
+              color: StoryJobTheme.textPrimary,
+              fontSize: 12.5,
+            ),
+          ),
+          backgroundColor: StoryJobTheme.cardSurfaceElevated,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
+          ),
+        ),
+      );
+      return;
+    }
+
+    try {
+      await AudioService.playAudio(audioUrl);
       if (mounted) setState(() => _isPlaying = true);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Audio konnte gerade nicht gestartet werden.',
+            style: TextStyle(
+              color: StoryJobTheme.textPrimary,
+              fontSize: 12.5,
+            ),
+          ),
+          backgroundColor: StoryJobTheme.cardSurfaceElevated,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -44,19 +102,43 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final team = widget.matchData['team'] as String? ?? 'Team / Initiative';
-    final role = widget.matchData['role'] as String? ?? 'Wirkungsfeld';
-    final resonanceLevel = widget.matchData['matchScore'] != null
-        ? 'Hohe Werte-Match ✨'
+    final team = (widget.matchData['team'] as String?)?.trim().isNotEmpty == true
+        ? (widget.matchData['team'] as String).trim()
+        : 'Team / Gruppe';
+    final role = (widget.matchData['role'] as String?)?.trim().isNotEmpty == true
+        ? (widget.matchData['role'] as String).trim()
+        : 'Wirkungsfeld & Zusammenarbeit';
+    final rawScore = widget.matchData['matchScore'];
+    final resonanceLevel = rawScore != null
+        ? 'Hohe Werte-Passung'
         : 'Starke Wellenlänge';
-    final resonanceReason = widget.matchData['resonanceReason'] as String? ??
-        'Geteilte Grundhaltungen, Verlässlichkeit und ein Miteinander auf Augenhöhe.';
-    final resonancePillars = widget.matchData['resonancePillars'] as List<String>? ?? [];
-    final cultureAudioSnippet = widget.matchData['cultureAudioSnippet'] as String? ??
-        '„Hör dir unseren Gründer-Impuls zu Vertrauen & Freiraum an...“';
-    final cultureAudioDuration = widget.matchData['cultureAudioDuration'] as String? ?? '0:35';
-    final benefits = widget.matchData['benefits'] as List<String>? ?? [];
-    final location = widget.matchData['location'] as String? ?? 'Region';
+    final dialogMatchScore = rawScore != null ? '$rawScore' : 'Resonanz';
+    final resonanceReason =
+        (widget.matchData['resonanceReason'] as String?)?.trim().isNotEmpty ==
+                true
+            ? (widget.matchData['resonanceReason'] as String).trim()
+            : 'Geteilte Grundhaltungen, Verlässlichkeit und ein Miteinander auf Augenhöhe.';
+    final resonancePillars =
+        _parseStringList(widget.matchData['resonancePillars']);
+    final cultureAudioSnippet =
+        (widget.matchData['cultureAudioSnippet'] as String?)
+                    ?.trim()
+                    .isNotEmpty ==
+                true
+            ? (widget.matchData['cultureAudioSnippet'] as String).trim()
+            : '„Einblick in unsere Team-Kultur, Arbeitsweise und Haltung.“';
+    final cultureAudioDuration =
+        (widget.matchData['cultureAudioDuration'] as String?)
+                    ?.trim()
+                    .isNotEmpty ==
+                true
+            ? (widget.matchData['cultureAudioDuration'] as String).trim()
+            : '0:35';
+    final benefits = _parseStringList(widget.matchData['benefits']);
+    final location =
+        (widget.matchData['location'] as String?)?.trim().isNotEmpty == true
+            ? (widget.matchData['location'] as String).trim()
+            : 'Region';
     final isRemote = widget.matchData['isRemote'] as bool? ?? false;
 
     return Scaffold(
@@ -77,18 +159,22 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
           style: const TextStyle(
             color: StoryJobTheme.textPrimary,
             fontSize: 17,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
         actions: [
           IconButton(
             icon: Icon(
-              _isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
-              color: _isBookmarked ? StoryJobTheme.champagneGold : StoryJobTheme.textMuted,
+              _isBookmarked
+                  ? Icons.bookmark_rounded
+                  : Icons.bookmark_outline_rounded,
+              color: _isBookmarked
+                  ? StoryJobTheme.champagneGold
+                  : StoryJobTheme.textMuted,
               size: 20,
             ),
             onPressed: () {
-              HapticFeedback.lightImpact();
+              HapticFeedback.selectionClick();
               setState(() => _isBookmarked = !_isBookmarked);
             },
           ),
@@ -97,7 +183,7 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(18.0, 10.0, 18.0, 24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -108,7 +194,10 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                 decoration: BoxDecoration(
                   color: StoryJobTheme.cardSurfaceElevated,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: StoryJobTheme.cardBorder),
+                  border: Border.all(
+                    color: StoryJobTheme.cardBorder,
+                    width: 0.8,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,12 +206,18 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
                           decoration: BoxDecoration(
-                            color: StoryJobTheme.primaryViolet.withValues(alpha: 0.16),
+                            color: StoryJobTheme.primaryViolet
+                                .withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: StoryJobTheme.primaryViolet.withValues(alpha: 0.40),
+                              color: StoryJobTheme.primaryViolet
+                                  .withValues(alpha: 0.35),
+                              width: 0.8,
                             ),
                           ),
                           child: Text(
@@ -130,17 +225,23 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                             style: const TextStyle(
                               color: StoryJobTheme.primaryViolet,
                               fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
                         if (isRemote)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: StoryJobTheme.cardSurface,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: StoryJobTheme.cardBorder),
+                              border: Border.all(
+                                color: StoryJobTheme.cardBorder,
+                                width: 0.8,
+                              ),
                             ),
                             child: const Text(
                               'Flexibel / Vor Ort',
@@ -185,26 +286,27 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                   color: StoryJobTheme.cardSurfaceElevated,
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: StoryJobTheme.primaryViolet.withValues(alpha: 0.28),
+                    color: StoryJobTheme.primaryViolet.withValues(alpha: 0.25),
+                    width: 0.8,
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: [
-                        const Icon(
+                      children: const [
+                        Icon(
                           Icons.auto_awesome_rounded,
                           size: 15,
                           color: StoryJobTheme.primaryViolet,
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8),
                         Text(
                           'WARUM ES MENSCHLICH PASST',
                           style: TextStyle(
-                            color: StoryJobTheme.primaryViolet.withValues(alpha: 0.95),
+                            color: StoryJobTheme.primaryViolet,
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: 0.8,
                           ),
                         ),
@@ -227,12 +329,17 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                         runSpacing: 6,
                         children: resonancePillars.map((pillar) {
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
                             decoration: BoxDecoration(
                               color: StoryJobTheme.cardSurface,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
+                                color: StoryJobTheme.cyanAccent
+                                    .withValues(alpha: 0.30),
+                                width: 0.8,
                               ),
                             ),
                             child: Row(
@@ -272,8 +379,9 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
                     color: _isPlaying
-                        ? StoryJobTheme.cyanAccent.withValues(alpha: 0.45)
+                        ? StoryJobTheme.cyanAccent.withValues(alpha: 0.40)
                         : StoryJobTheme.cardBorder,
+                    width: 0.8,
                   ),
                 ),
                 child: Column(
@@ -283,19 +391,19 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Row(
-                          children: [
-                            const Icon(
+                          children: const [
+                            Icon(
                               Icons.graphic_eq_rounded,
                               size: 15,
                               color: StoryJobTheme.cyanAccent,
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Text(
-                              'TEAM-AUDIO SPARK',
+                              'TEAM-AUDIO-IMPULS',
                               style: TextStyle(
-                                color: StoryJobTheme.cyanAccent.withValues(alpha: 0.95),
+                                color: StoryJobTheme.cyanAccent,
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 letterSpacing: 0.8,
                               ),
                             ),
@@ -316,31 +424,38 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                       onTap: _toggleAudio,
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: _isPlaying
-                              ? StoryJobTheme.cyanAccent.withValues(alpha: 0.12)
+                              ? StoryJobTheme.cyanAccent.withValues(alpha: 0.11)
                               : StoryJobTheme.cardSurface,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: _isPlaying
-                                ? StoryJobTheme.cyanAccent.withValues(alpha: 0.4)
+                                ? StoryJobTheme.cyanAccent.withValues(alpha: 0.38)
                                 : StoryJobTheme.cardBorder,
+                            width: 0.8,
                           ),
                         ),
                         child: Row(
                           children: [
                             Container(
-                              width: 38,
-                              height: 38,
+                              width: 36,
+                              height: 36,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: StoryJobTheme.cyanAccent.withValues(alpha: 0.16),
+                                color: StoryJobTheme.cyanAccent
+                                    .withValues(alpha: 0.15),
                               ),
                               child: Icon(
-                                _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                _isPlaying
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
                                 color: StoryJobTheme.cyanAccent,
-                                size: 22,
+                                size: 21,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -374,16 +489,19 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                   decoration: BoxDecoration(
                     color: StoryJobTheme.cardSurfaceElevated,
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: StoryJobTheme.cardBorder),
+                    border: Border.all(
+                      color: StoryJobTheme.cardBorder,
+                      width: 0.8,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Rahmenbedingungen & Werte',
+                        'Rahmenbedingungen & Kultur',
                         style: TextStyle(
                           fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: StoryJobTheme.textPrimary,
                         ),
                       ),
@@ -393,11 +511,17 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                         runSpacing: 8,
                         children: benefits.map((benefit) {
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
                             decoration: BoxDecoration(
                               color: StoryJobTheme.cardSurface,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: StoryJobTheme.cardBorder),
+                              border: Border.all(
+                                color: StoryJobTheme.cardBorder,
+                                width: 0.8,
+                              ),
                             ),
                             child: Text(
                               benefit,
@@ -418,10 +542,10 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
 
               // 5. Primäre Aktion: Dialog starten
               SizedBox(
-                height: 48,
+                height: 46,
                 child: ElevatedButton.icon(
                   onPressed: () {
-                    HapticFeedback.mediumImpact();
+                    HapticFeedback.selectionClick();
                     final cleanChatId =
                         'chat_${team.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}';
 
@@ -431,12 +555,12 @@ class _StoryMatchDetailScreenState extends State<StoryMatchDetailScreen> {
                           chatId: cleanChatId,
                           targetName: team,
                           roleContext: role,
-                          matchScore: '92%',
+                          matchScore: dialogMatchScore,
                         ),
                       ),
                     );
                   },
-                  icon: const Icon(Icons.forum_rounded, size: 16),
+                  icon: const Icon(Icons.forum_outlined, size: 16),
                   label: const Text(
                     'Dialog starten & Kennenlernen',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

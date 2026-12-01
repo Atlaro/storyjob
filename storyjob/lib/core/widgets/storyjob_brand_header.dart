@@ -39,7 +39,7 @@ class StoryJobBrandHeader extends StatelessWidget {
     if (hour >= 5 && hour < 12) {
       return isteam
           ? 'Bereit, heute echte Macher zu entdecken?'
-          : 'Starte mit StoryJob™ in deinen Tag.';
+          : 'Starte mit StoryJob® in deinen Tag.';
     } else if (hour >= 12 && hour < 18) {
       return isteam
           ? 'Finde heute die perfekten Werte-Matches für dein Team.'
@@ -80,7 +80,7 @@ class StoryJobBrandHeader extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             const Text(
-              'StoryJob™',
+              'StoryJob®',
               style: TextStyle(
                 color: StoryJobTheme.textPrimary,
                 fontSize: 21,

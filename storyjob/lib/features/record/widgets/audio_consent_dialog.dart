@@ -19,7 +19,7 @@ Future<bool> showAudioConsentDialog(BuildContext context) async {
               borderRadius: BorderRadius.circular(24),
               side: BorderSide(
                 color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
-                width: 1.1,
+                width: 0.8,
               ),
             ),
             title: Row(
@@ -80,7 +80,7 @@ Future<bool> showAudioConsentDialog(BuildContext context) async {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(5),
                           ),
-                          side: const BorderSide(color: StoryJobTheme.cardBorder, width: 1.4),
+                          side: const BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
                           onChanged: (value) {
                             HapticFeedback.selectionClick();
                             setState(() {

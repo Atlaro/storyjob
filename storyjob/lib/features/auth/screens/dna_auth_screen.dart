@@ -1,6 +1,6 @@
+// lib/features/auth/screens/dna_auth_screen.dart
 import 'dart:convert';
 import 'dart:math';
-import 'dart:ui';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
@@ -13,8 +13,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import 'package:storyjob/core/theme/storyjob_theme.dart';
-import 'package:storyjob/core/widgets/glow_orb.dart';
-import 'package:storyjob/features/Teams/screens/team_dashboard_screen.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
+import 'package:storyjob/features/Teams/screens/team_navigation_screen.dart';
 import 'package:storyjob/features/talent/screens/talent_navigation_screen.dart';
 
 class DnaAuthScreen extends StatefulWidget {
@@ -41,8 +41,16 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
 
   bool get _isTeam => widget.selectedRole == 'team';
 
-  Color get _roleAccent =>
-      _isTeam ? StoryJobTheme.primaryViolet : StoryJobTheme.cyanAccent;
+  Color _roleAccent(StoryJobPalette palette) {
+    if (_isTeam) {
+      return palette.isLightAiry
+          ? Color(0xFF2563EB)
+          : StoryJobTheme.accentPrimaryFor(context);
+    }
+    return palette.isLightAiry
+        ? Color(0xFF0E7490)
+        : StoryJobTheme.accentSecondaryFor(context);
+  }
 
   @override
   void dispose() {
@@ -61,25 +69,34 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
     });
   }
 
-  void _showLegalNotice(String title, String bodyText) {
+  void _showLegalNotice(
+    StoryJobPalette palette,
+    String title,
+    String bodyText,
+  ) {
+    final accent = _roleAccent(palette);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: StoryJobTheme.cardSurfaceElevated,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: palette.surfaceStandard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: palette.borderSubtle),
+        ),
         title: Text(
           title,
-          style: const TextStyle(
-            color: StoryJobTheme.textPrimary,
+          style: TextStyle(
+            color: palette.primaryText,
             fontWeight: FontWeight.w800,
+            fontSize: 17,
           ),
         ),
         content: Text(
           bodyText,
-          style: const TextStyle(
-            color: StoryJobTheme.textSecondary,
+          style: TextStyle(
+            color: palette.secondaryText,
             fontSize: 13.5,
-            height: 1.45,
+            height: 1.5,
           ),
         ),
         actions: [
@@ -88,7 +105,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             child: Text(
               'Schließen',
               style: TextStyle(
-                color: _roleAccent,
+                color: accent,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -109,7 +126,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             user.displayName ??
             (user.isAnonymous
                 ? 'Gast-Entdecker'
-                : (_isTeam ? 'Neues StoryJob™ Team' : 'StoryJob™ Mitglied')),
+                : (_isTeam ? 'Neues StoryJob® Team' : 'StoryJob® Mitglied')),
         'email': user.email ?? '',
         'role': widget.selectedRole,
         'isGuest': user.isAnonymous,
@@ -119,7 +136,15 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     } else {
+      final existingRole = snapshot.data()?['role'] as String?;
+      final effectiveRole =
+          (_isLogin && existingRole != null && existingRole.isNotEmpty)
+              ? existingRole
+              : widget.selectedRole;
+
       await userRef.set({
+        'uid': user.uid,
+        'role': effectiveRole,
         'isGuest': user.isAnonymous,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
@@ -132,12 +157,12 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
 
     if (_isTeam) {
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const TeamDashboardScreen()),
+        MaterialPageRoute(builder: (_) => TeamNavigationScreen()),
         (route) => false,
       );
     } else {
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const TalentNavigationScreen()),
+        MaterialPageRoute(builder: (_) => TalentNavigationScreen()),
         (route) => false,
       );
     }
@@ -163,6 +188,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
   }
 
   Future<void> _submitAuth() async {
+    if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
@@ -217,7 +243,6 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Link zum Zurücksetzen wurde an $email gesendet.'),
-          backgroundColor: StoryJobTheme.cyanAccent,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -229,9 +254,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
   String _createNonce([int length = 32]) {
     const chars =
         '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
-
     final random = Random.secure();
-
     return List.generate(
       length,
       (_) => chars[random.nextInt(chars.length)],
@@ -251,9 +274,8 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
 
     try {
       final rawNonce = _createNonce();
-
       final appleCredential = await SignInWithApple.getAppleIDCredential(
-        scopes: const [
+        scopes: [
           AppleIDAuthorizationScopes.email,
           AppleIDAuthorizationScopes.fullName,
         ],
@@ -367,240 +389,302 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: StoryJobTheme.pinkMagenta,
+        backgroundColor: Color(0xFFDC2626),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        title: _showEmailForm
-            ? Text(
-                _isLogin ? 'Anmelden' : 'Registrieren',
-                style: const TextStyle(
-                  color: StoryJobTheme.textPrimary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                ),
-              )
-            : null,
-        leading: IconButton(
-          tooltip: _showEmailForm ? 'Zurück zur Auswahl' : 'Bereich wechseln',
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: StoryJobTheme.textPrimary,
-            size: 20,
-          ),
-          onPressed: () {
-            if (_showEmailForm) {
-              setState(() => _showEmailForm = false);
-            } else {
-              Navigator.of(context).pop();
-            }
-          },
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Über StoryJob™',
-            icon: const Icon(
-              Icons.help_outline_rounded,
-              color: StoryJobTheme.textSecondary,
-              size: 22,
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final accent = _roleAccent(palette);
+
+        return Scaffold(
+          backgroundColor: palette.workspaceBackground,
+          appBar: AppBar(
+            backgroundColor: palette.workspaceBackground,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            centerTitle: true,
+            leading: IconButton(
+              tooltip: _showEmailForm ? 'Zurück zur Auswahl' : 'Zurück',
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: palette.primaryText,
+                size: 19,
+              ),
+              onPressed: () {
+                if (_showEmailForm) {
+                  setState(() => _showEmailForm = false);
+                } else {
+                  Navigator.of(context).pop();
+                }
+              },
             ),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'StoryJob™ — Potenzial sichtbar machen. Entfalte deine Story. Auf Augenhöhe.',
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent,
                   ),
-                  behavior: SnackBarBehavior.floating,
                 ),
-              );
-            },
+                SizedBox(width: 8),
+                Text(
+                  'StoryJob®',
+                  style: TextStyle(
+                    color: palette.primaryText,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16.5,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Darstellung wechseln',
+                icon: Icon(
+                  palette.isLightAiry
+                      ? Icons.dark_mode_outlined
+                      : Icons.light_mode_outlined,
+                  color: palette.secondaryText,
+                  size: 20,
+                ),
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  StoryJobThemeController.instance.cycleMode();
+                },
+              ),
+            ],
+            bottom: PreferredSize(
+              preferredSize: Size.fromHeight(1),
+              child: Container(height: 1, color: palette.borderSubtle),
+            ),
           ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          Positioned(
-            top: -80,
-            right: -60,
-            child: GlowOrb(color: _roleAccent, size: 280),
-          ),
-          const Positioned(
-            bottom: -80,
-            left: -60,
-            child: GlowOrb(color: StoryJobTheme.primaryViolet, size: 280),
-          ),
-          SafeArea(
+          body: SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
+                constraints: BoxConstraints(maxWidth: 460),
                 child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
-                  child: _showEmailForm
-                      ? _buildEmailFormView()
-                      : _buildGatewayView(),
+                  physics: ClampingScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(24, 24, 24, 32),
+                  child: Container(
+                    padding: EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: palette.surfaceStandard,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: palette.borderSubtle, width: 0.8),
+                    ),
+                    child: _showEmailForm
+                        ? _buildEmailFormView(palette, accent)
+                        : _buildGatewayView(palette, accent),
+                  ),
                 ),
               ),
             ),
           ),
+        );
+      },
+    );
+  }
+
+  Widget _buildModeToggleTabs(StoryJobPalette palette, Color accent) {
+    Widget tab(String label, bool targetLogin) {
+      final active = _isLogin == targetLogin;
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: _isLoading ? null : () => _switchAuthMode(targetLogin),
+          child: Container(
+            padding: EdgeInsets.symmetric(vertical: 9),
+            decoration: BoxDecoration(
+              color: active ? palette.surfaceStandard : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: active ? palette.borderSubtle : Colors.transparent,
+              ),
+            ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: active ? palette.primaryText : palette.secondaryText,
+                fontSize: 13,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: palette.surfaceElevated,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: palette.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          tab('Neu starten', false),
+          tab('Anmelden', true),
         ],
       ),
     );
   }
 
-  Widget _buildGatewayView() {
+  Widget _buildGatewayView(StoryJobPalette palette, Color accent) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 10),
         Center(
-          child: Hero(
-            tag: _isTeam
-                ? 'storyjob_role_logo_team'
-                : 'storyjob_role_logo_talent',
-            child: Image.asset(
-              _isTeam
-                  ? 'assets/images/Auth/Team.png'
-                  : 'assets/images/Auth/DNA.png',
-              height: 84,
-              fit: BoxFit.contain,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: accent.withValues(alpha: 0.28)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _isTeam ? Icons.groups_rounded : Icons.fingerprint_rounded,
+                  size: 15,
+                  color: accent,
+                ),
+                SizedBox(width: 6),
+                Text(
+                  _isTeam ? 'STORYJOB® TEAMS' : 'STORYJOB® DNA',
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.9,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        SizedBox(height: 18),
         Text(
           _isLogin
               ? (_isTeam
-                  ? 'StoryJob™ Teams — Wer sind wir?'
-                  : 'StoryJob™ DNA — Wer bin ich?')
+                  ? 'Willkommen zurück im Team-Raum.'
+                  : 'Willkommen zurück bei deiner Story.')
               : (_isTeam
-                  ? 'Potenzial sichtbar machen. StoryJob™ Teams anlegen.'
-                  : 'Potenzial sichtbar machen. Konto anlegen und starten.'),
+                  ? 'Eure Teamkultur sichtbar machen.'
+                  : 'Deine Werte und Stimme sichtbar machen.'),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,
-            color: StoryJobTheme.textPrimary,
+            color: palette.primaryText,
             letterSpacing: -0.4,
+            height: 1.2,
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         Text(
           _isLogin
-              ? (_isTeam
-                  ? 'Melde dich an, um eure Team-Kultur und Resonanzen fortzuführen.'
-                  : 'Willkommen zurück. Melde dich an, um fortzufahren.')
+              ? 'Melde dich an, um Resonanzen und Gespräche auf Augenhöhe fortzuführen.'
               : (_isTeam
-                  ? 'Zeigt eure Werte, Zusammenarbeit und Zukunftsfähigkeit auf Augenhöhe.'
-                  : 'Entfalte deine Story. Auf Augenhöhe — für echte Teilhabe und Potenzial.'),
+                  ? 'Zeigt euren echten Arbeitsalltag und lernt passende Menschen kennen.'
+                  : 'Kein Lebenslauf-Upload nötig – starte mit deiner Haltung in wenigen Schritten.'),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 14,
-            color: StoryJobTheme.textSecondary,
-            height: 1.4,
+          style: TextStyle(
+            fontSize: 13.5,
+            color: palette.secondaryText,
+            height: 1.48,
           ),
         ),
-        const SizedBox(height: 28),
-
-        // 1. E-Mail registrieren / anmelden
-        Container(
-          height: 52,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              colors: _isTeam
-                  ? [
-                      StoryJobTheme.primaryViolet,
-                      const Color(0xFF9D4EDD),
-                    ]
-                  : [
-                      StoryJobTheme.cyanAccent,
-                      const Color(0xFF00B4D8),
-                    ],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: _roleAccent.withValues(alpha: 0.28),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: ElevatedButton(
+        SizedBox(height: 20),
+        _buildModeToggleTabs(palette, accent),
+        SizedBox(height: 18),
+        SizedBox(
+          height: 50,
+          child: FilledButton.icon(
             onPressed: _isLoading
                 ? null
                 : () => setState(() => _showEmailForm = true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              shadowColor: Colors.transparent,
-              foregroundColor:
-                  _isTeam ? Colors.white : StoryJobTheme.backgroundBase,
+            style: FilledButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: palette.isLightAiry
+                  ? Colors.white
+                  : StoryJobTheme.backgroundFor(context),
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: Text(
+            icon: Icon(Icons.mail_outline_rounded, size: 18),
+            label: Text(
               _isLogin ? 'Mit E-Mail anmelden' : 'Mit E-Mail registrieren',
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
-
-        // 2. Weiter mit Apple
+        SizedBox(height: 11),
         SizedBox(
-          height: 52,
+          height: 50,
           child: SignInWithAppleButton(
             text: 'Weiter mit Apple',
             onPressed: _isLoading ? () {} : _signInWithApple,
-            style: SignInWithAppleButtonStyle.white,
-            borderRadius: const BorderRadius.all(Radius.circular(999)),
+            style: palette.isLightAiry
+                ? SignInWithAppleButtonStyle.black
+                : SignInWithAppleButtonStyle.white,
+            borderRadius: BorderRadius.all(Radius.circular(12)),
           ),
         ),
-        const SizedBox(height: 12),
-
-        // 3. Weiter mit Google
+        SizedBox(height: 11),
         InkWell(
           onTap: _isLoading ? null : _signInWithGoogle,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(12),
           child: Container(
-            height: 52,
+            height: 50,
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(999),
+              color: palette.isLightAiry
+                  ? palette.surfaceElevated
+                  : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: palette.borderSubtle),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SizedBox(
-                  width: 22,
-                  height: 22,
+                  width: 20,
+                  height: 20,
                   child: SvgPicture.asset(
                     'assets/icons/google-color.svg',
                     fit: BoxFit.contain,
+                    placeholderBuilder: (_) => Icon(
+                      Icons.g_mobiledata_rounded,
+                      color: Color(0xFF0F172A),
+                      size: 22,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                const Text(
+                SizedBox(width: 10),
+                Text(
                   'Weiter mit Google',
                   style: TextStyle(
-                    color: Color(0xFF0B1120),
-                    fontSize: 15,
+                    color: Color(0xFF0F172A),
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -608,115 +692,90 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             ),
           ),
         ),
-
         if (!_isTeam) ...[
-          const SizedBox(height: 20),
-          const Text(
-            'oder',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: StoryJobTheme.textSecondary,
-              fontSize: 13.5,
-            ),
+          SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: Container(height: 1, color: palette.borderSubtle)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'oder unverbindlich testen',
+                  style: TextStyle(
+                    color: palette.mutedText,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              Expanded(child: Container(height: 1, color: palette.borderSubtle)),
+            ],
           ),
+          SizedBox(height: 8),
           TextButton(
             onPressed: _isLoading ? null : _continueAsGuest,
+            style: TextButton.styleFrom(
+              foregroundColor: accent,
+              padding: EdgeInsets.symmetric(vertical: 10),
+            ),
             child: Text(
-              'Als Gast fortfahren',
+              'Als Gast fortfahren →',
               style: TextStyle(
-                color: _roleAccent,
-                fontSize: 15,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
         ],
-
-        const SizedBox(height: 16),
-
-        // Wechsel Registrieren <-> Anmelden
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              _isLogin
-                  ? 'Neu bei StoryJob™? '
-                  : 'Du bist bereits registriert? ',
-              style: const TextStyle(
-                color: StoryJobTheme.textSecondary,
-                fontSize: 13.5,
-              ),
-            ),
-            GestureDetector(
-              onTap: _isLoading ? null : () => _switchAuthMode(!_isLogin),
-              child: Text(
-                _isLogin ? 'Registrieren' : 'Anmelden',
-                style: TextStyle(
-                  color: _roleAccent,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 18),
-
-        // Nutzungsbedingungen & Datenschutz
+        SizedBox(height: 12),
         Wrap(
           alignment: WrapAlignment.center,
           children: [
-            const Text(
-              'Durch die Nutzung von StoryJob™ stimmst du unseren ',
+            Text(
+              'Mit der Nutzung stimmst du unseren ',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: StoryJobTheme.textSecondary,
-                fontSize: 12,
-                height: 1.4,
+                color: palette.mutedText,
+                fontSize: 11.5,
+                height: 1.45,
               ),
             ),
             GestureDetector(
               onTap: () => _showLegalNotice(
+                palette,
                 'Nutzungsbedingungen',
-                'StoryJob™ unterstützt Menschen und Teams dabei, Potenziale, Werte und Perspektiven sichtbar zu machen — unter storyjob.de/impressum/ einsehbar.',
+                'StoryJob® unterstützt Menschen und Teams dabei, Werte, Arbeitsweise und Stimme sichtbar zu machen — unter storyjob.de/impressum/ einsehbar.',
               ),
               child: Text(
                 'Nutzungsbedingungen',
                 style: TextStyle(
-                  color: _roleAccent,
-                  fontSize: 12,
+                  color: accent,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            const Text(
+            Text(
               ' und ',
-              style: TextStyle(
-                color: StoryJobTheme.textSecondary,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: palette.mutedText, fontSize: 11.5),
             ),
             GestureDetector(
               onTap: () => _showLegalNotice(
+                palette,
                 'Datenschutz-Bestimmungen',
-                'Informationen zum Umgang mit deinen Daten findest du unter storyjob.de/datenschutz/ sowie in den App-Einstellungen.',
+                'Deine Werte und Audio-Stimmen gehören jederzeit dir. Informationen findest du unter storyjob.de/datenschutz/.',
               ),
               child: Text(
                 'Datenschutz-Bestimmungen',
                 style: TextStyle(
-                  color: _roleAccent,
-                  fontSize: 12,
+                  color: accent,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            const Text(
+            Text(
               ' zu.',
-              style: TextStyle(
-                color: StoryJobTheme.textSecondary,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: palette.mutedText, fontSize: 11.5),
             ),
           ],
         ),
@@ -724,210 +783,171 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
     );
   }
 
-  Widget _buildEmailFormView() {
-    return Container(
-      decoration: BoxDecoration(
-        color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: StoryJobTheme.cardBorder,
-          width: 1.1,
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!_isLogin) ...[
-                    _buildTextField(
-                      controller: _nameController,
-                      hintText: _isTeam
-                          ? 'Name des Teams / Vereins / Unternehmens'
-                          : 'Vollständiger Name',
-                      icon: _isTeam
-                          ? Icons.groups_outlined
-                          : Icons.person_outline_rounded,
-                      keyboardType: TextInputType.name,
-                      validator: (val) => val != null && val.trim().isEmpty
-                          ? 'Bitte Namen eingeben'
-                          : null,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  _buildTextField(
-                    controller: _emailController,
-                    hintText: 'E-Mail Adresse',
-                    icon: Icons.email_outlined,
-                    keyboardType: TextInputType.emailAddress,
-                    validator: (val) => val != null && !val.contains('@')
-                        ? 'Gültige E-Mail eingeben'
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  _buildTextField(
-                    controller: _passwordController,
-                    hintText: 'Passwort',
-                    icon: Icons.lock_outline_rounded,
-                    isPassword: true,
-                    obscureText: _obscurePassword,
-                    onToggleVisibility: () =>
-                        setState(() => _obscurePassword = !_obscurePassword),
-                    validator: (val) => val != null && val.length < 6
-                        ? 'Mindestens 6 Zeichen'
-                        : null,
-                  ),
-                  if (!_isLogin) ...[
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      controller: _confirmPasswordController,
-                      hintText: 'Passwort wiederholen',
-                      icon: Icons.lock_reset_rounded,
-                      isPassword: true,
-                      obscureText: _obscureConfirmPassword,
-                      onToggleVisibility: () => setState(
-                        () => _obscureConfirmPassword = !_obscureConfirmPassword,
-                      ),
-                      validator: (val) {
-                        if (val == null || val.isEmpty) {
-                          return 'Bitte Passwort wiederholen';
-                        }
-                        if (val != _passwordController.text) {
-                          return 'Passwörter stimmen nicht überein';
-                        }
-                        return null;
-                      },
-                    ),
-                  ],
-                  if (_isLogin)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: _resetPassword,
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 6,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          'Passwort vergessen?',
-                          style: TextStyle(
-                            color: StoryJobTheme.textSecondary
-                                .withValues(alpha: 0.85),
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 18),
-                  Container(
-                    height: 52,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: LinearGradient(
-                        colors: _isTeam
-                            ? [
-                                StoryJobTheme.primaryViolet,
-                                const Color(0xFF9D4EDD),
-                              ]
-                            : [
-                                StoryJobTheme.cyanAccent,
-                                const Color(0xFF00B4D8),
-                              ],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _roleAccent.withValues(alpha: 0.3),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _submitAuth,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        foregroundColor: _isTeam
-                            ? Colors.white
-                            : StoryJobTheme.backgroundBase,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: _isLoading
-                          ? SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                color: _isTeam
-                                    ? Colors.white
-                                    : StoryJobTheme.backgroundBase,
-                                strokeWidth: 2.2,
-                              ),
-                            )
-                          : Text(
-                              _isLogin
-                                  ? (_isTeam
-                                      ? 'Als Team anmelden'
-                                      : 'StoryJob™ öffnen')
-                                  : (_isTeam
-                                      ? 'StoryJob™ Teams starten'
-                                      : 'StoryJob™ DNA starten'),
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _isLogin
-                            ? 'Neu bei StoryJob™? '
-                            : 'Du bist bereits registriert? ',
-                        style: const TextStyle(
-                          color: StoryJobTheme.textSecondary,
-                          fontSize: 13,
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: _isLoading
-                            ? null
-                            : () => _switchAuthMode(!_isLogin),
-                        child: Text(
-                          _isLogin ? 'Registrieren' : 'Anmelden',
-                          style: TextStyle(
-                            color: _roleAccent,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+  Widget _buildEmailFormView(StoryJobPalette palette, Color accent) {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _isLogin ? 'Mit E-Mail anmelden' : 'Konto mit E-Mail anlegen',
+            style: TextStyle(
+              color: palette.primaryText,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
             ),
           ),
-        ),
+          SizedBox(height: 6),
+          Text(
+            _isTeam ? 'Bereich: StoryJob® Teams' : 'Bereich: StoryJob® DNA',
+            style: TextStyle(
+              color: accent,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          SizedBox(height: 18),
+          _buildModeToggleTabs(palette, accent),
+          SizedBox(height: 18),
+          if (!_isLogin) ...[
+            _buildTextField(
+              palette: palette,
+              accent: accent,
+              controller: _nameController,
+              hintText: _isTeam
+                  ? 'Name des Teams oder Unternehmens'
+                  : 'Dein Name',
+              icon: _isTeam
+                  ? Icons.groups_outlined
+                  : Icons.person_outline_rounded,
+              keyboardType: TextInputType.name,
+              validator: (val) => val != null && val.trim().isEmpty
+                  ? 'Bitte Namen eingeben'
+                  : null,
+            ),
+            SizedBox(height: 12),
+          ],
+          _buildTextField(
+            palette: palette,
+            accent: accent,
+            controller: _emailController,
+            hintText: 'E-Mail-Adresse',
+            icon: Icons.email_outlined,
+            keyboardType: TextInputType.emailAddress,
+            validator: (val) => val != null && !val.contains('@')
+                ? 'Gültige E-Mail-Adresse eingeben'
+                : null,
+          ),
+          SizedBox(height: 12),
+          _buildTextField(
+            palette: palette,
+            accent: accent,
+            controller: _passwordController,
+            hintText: 'Passwort',
+            icon: Icons.lock_outline_rounded,
+            isPassword: true,
+            obscureText: _obscurePassword,
+            onToggleVisibility: () =>
+                setState(() => _obscurePassword = !_obscurePassword),
+            validator: (val) => val != null && val.length < 6
+                ? 'Mindestens 6 Zeichen'
+                : null,
+          ),
+          if (!_isLogin) ...[
+            SizedBox(height: 12),
+            _buildTextField(
+              palette: palette,
+              accent: accent,
+              controller: _confirmPasswordController,
+              hintText: 'Passwort wiederholen',
+              icon: Icons.lock_reset_rounded,
+              isPassword: true,
+              obscureText: _obscureConfirmPassword,
+              onToggleVisibility: () => setState(
+                () => _obscureConfirmPassword = !_obscureConfirmPassword,
+              ),
+              validator: (val) {
+                if (val == null || val.isEmpty) {
+                  return 'Bitte Passwort wiederholen';
+                }
+                if (val != _passwordController.text) {
+                  return 'Passwörter stimmen nicht überein';
+                }
+                return null;
+              },
+            ),
+          ],
+          if (_isLogin)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _resetPassword,
+                style: TextButton.styleFrom(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'Passwort vergessen?',
+                  style: TextStyle(
+                    color: palette.secondaryText,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          SizedBox(height: 18),
+          SizedBox(
+            height: 50,
+            child: FilledButton(
+              onPressed: _isLoading ? null : _submitAuth,
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: palette.isLightAiry
+                    ? Colors.white
+                    : StoryJobTheme.backgroundFor(context),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: _isLoading
+                  ? SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: palette.isLightAiry
+                            ? Colors.white
+                            : StoryJobTheme.backgroundFor(context),
+                        strokeWidth: 2.2,
+                      ),
+                    )
+                  : Text(
+                      _isLogin
+                          ? (_isTeam
+                              ? 'Als Team anmelden'
+                              : 'StoryJob® öffnen')
+                          : (_isTeam
+                              ? 'StoryJob® Teams starten'
+                              : 'StoryJob® DNA starten'),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildTextField({
+    required StoryJobPalette palette,
+    required Color accent,
     required TextEditingController controller,
     required String hintText,
     required IconData icon,
@@ -941,45 +961,45 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
       controller: controller,
       obscureText: isPassword ? obscureText : false,
       keyboardType: keyboardType,
-      style: const TextStyle(color: StoryJobTheme.textPrimary, fontSize: 14),
+      style: TextStyle(color: palette.primaryText, fontSize: 14),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle:
-            const TextStyle(color: StoryJobTheme.textSecondary, fontSize: 13.5),
-        prefixIcon: Icon(icon, color: StoryJobTheme.textSecondary, size: 20),
+        hintStyle: TextStyle(color: palette.mutedText, fontSize: 13.5),
+        prefixIcon: Icon(icon, color: palette.secondaryText, size: 19),
         suffixIcon: isPassword
             ? IconButton(
                 icon: Icon(
                   obscureText
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
-                  color: StoryJobTheme.textSecondary,
-                  size: 20,
+                  color: palette.secondaryText,
+                  size: 19,
                 ),
                 onPressed: onToggleVisibility,
               )
             : null,
         filled: true,
-        fillColor: StoryJobTheme.backgroundBase.withValues(alpha: 0.65),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+        fillColor: palette.surfaceElevated,
+        contentPadding: EdgeInsets.symmetric(vertical: 15),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: StoryJobTheme.cardBorder),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: palette.borderSubtle),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: _roleAccent, width: 1.4),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: accent, width: 0.8),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: StoryJobTheme.pinkMagenta),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Color(0xFFDC2626)),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: StoryJobTheme.pinkMagenta),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Color(0xFFDC2626)),
         ),
       ),
       validator: validator,
     );
   }
 }
+

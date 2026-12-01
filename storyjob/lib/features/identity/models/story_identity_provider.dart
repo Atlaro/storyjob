@@ -1,4 +1,4 @@
-// lib/features/identity/models/story_identity.dart
+// lib/features/identity/models/story_identity_provider.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class StoryIdentity {
@@ -36,19 +36,19 @@ class StoryIdentity {
       workstyle.isEmpty &&
       communities.isEmpty &&
       learningInterests.isEmpty &&
-      impactVision.isEmpty;
+      impactVision.trim().isEmpty;
 
   bool get isNotEmpty => !isEmpty;
 
-  /// Ermittelt den Entfaltungsgrad der StoryJob DNA™ (0 bis 100 %)
+  /// Ermittelt den Entfaltungsgrad der StoryJob DNA (0 bis 100 %)
   int get completenessPercent {
     int score = 0;
-    if (values.isNotEmpty) score += 25; // Kernwerte definiert
-    if (interests.isNotEmpty || strengths.isNotEmpty) score += 20; // Haltung & Interessen
-    if (workstyle.isNotEmpty || motivators.isNotEmpty) score += 20; // Arbeitsweise & Antrieb
-    if (communities.isNotEmpty) score += 15; // Engagement / Vereine
-    if (learningInterests.isNotEmpty) score += 10; // Wachstumsfokus
-    if (impactVision.trim().isNotEmpty) score += 10; // Vision / Wirkung
+    if (values.isNotEmpty) score += 25;
+    if (interests.isNotEmpty || strengths.isNotEmpty) score += 20;
+    if (workstyle.isNotEmpty || motivators.isNotEmpty) score += 20;
+    if (communities.isNotEmpty) score += 15;
+    if (learningInterests.isNotEmpty) score += 10;
+    if (impactVision.trim().isNotEmpty) score += 10;
     return score.clamp(0, 100);
   }
 
@@ -62,7 +62,8 @@ class StoryIdentity {
 
   /// Ermittelt gemeinsame Interessen, Engagements oder Communities
   List<String> findSharedCommunities(StoryIdentity other) {
-    final otherSet = other.communities.map((c) => c.trim().toLowerCase()).toSet();
+    final otherSet =
+        other.communities.map((c) => c.trim().toLowerCase()).toSet();
     return communities
         .where((c) => otherSet.contains(c.trim().toLowerCase()))
         .toList();
@@ -112,14 +113,18 @@ class StoryIdentity {
 
   static List<String> _parseList(dynamic list) {
     if (list is List) {
-      return list.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+      return list
+          .where((e) => e != null)
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
     }
     return const [];
   }
 
   factory StoryIdentity.fromMap(Map<String, dynamic> map, {String? id}) {
     return StoryIdentity(
-      userId: id ?? map['userId'] ?? '',
+      userId: (id ?? map['userId'] ?? '').toString(),
       values: _parseList(map['values']),
       interests: _parseList(map['interests']),
       strengths: _parseList(map['strengths']),
@@ -128,13 +133,14 @@ class StoryIdentity {
       workstyle: _parseList(map['workstyle']),
       communities: _parseList(map['communities']),
       learningInterests: _parseList(map['learningInterests']),
-      impactVision: map['impactVision'] as String? ?? '',
+      impactVision: (map['impactVision'] as String?) ?? '',
     );
   }
 
   factory StoryIdentity.fromFirestore(DocumentSnapshot doc) {
     final rawData = doc.data();
-    final Map<String, dynamic> data = (rawData is Map<String, dynamic>) ? rawData : {};
+    final Map<String, dynamic> data =
+        (rawData is Map<String, dynamic>) ? rawData : <String, dynamic>{};
     return StoryIdentity.fromMap(data, id: doc.id);
   }
 
@@ -149,5 +155,6 @@ class StoryIdentity {
           communities.length == other.communities.length;
 
   @override
-  int get hashCode => userId.hashCode ^ impactVision.hashCode ^ values.length.hashCode;
+  int get hashCode =>
+      userId.hashCode ^ impactVision.hashCode ^ values.length.hashCode;
 }

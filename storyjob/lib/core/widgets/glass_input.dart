@@ -73,31 +73,31 @@ class GlassInput extends StatelessWidget {
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: StoryJobTheme.cardBorder, width: 1.0),
+              borderSide: const BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: StoryJobTheme.cardBorder, width: 1.0),
+              borderSide: const BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
               borderSide: BorderSide(
                 color: StoryJobTheme.cyanAccent.withValues(alpha: 0.60),
-                width: 1.2,
+                width: 0.8,
               ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
               borderSide: BorderSide(
                 color: const Color(0xFFEF4444).withValues(alpha: 0.60),
-                width: 1.0,
+                width: 0.8,
               ),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
               borderSide: const BorderSide(
                 color: Color(0xFFEF4444),
-                width: 1.2,
+                width: 0.8,
               ),
             ),
           ),

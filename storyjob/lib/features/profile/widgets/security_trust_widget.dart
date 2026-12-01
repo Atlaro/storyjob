@@ -18,21 +18,21 @@ class SecurityTrustWidget extends StatelessWidget {
         child: Center(
           child: Container(
             width: MediaQuery.of(context).size.width * 0.90,
-            constraints: const BoxConstraints(maxWidth: 420),
-            margin: const EdgeInsets.symmetric(horizontal: 20),
-            padding: const EdgeInsets.all(24),
+            constraints: BoxConstraints(maxWidth: 420),
+            margin: EdgeInsets.symmetric(horizontal: 20),
+            padding: EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: StoryJobTheme.cardSurfaceElevated,
+              color: StoryJobTheme.surfaceFor(context, elevated: true),
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
-                width: 1.1,
+                color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.35),
+                width: 0.8,
               ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.6),
                   blurRadius: 30,
-                  offset: const Offset(0, 10),
+                  offset: Offset(0, 10),
                 ),
               ],
             ),
@@ -49,13 +49,13 @@ class SecurityTrustWidget extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: StoryJobTheme.cardSurface,
+                          color: StoryJobTheme.surfaceFor(context),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
+                            color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.35),
                           ),
                         ),
-                        child: const Center(
+                        child: Center(
                           child: ShaderMask(
                             shaderCallback: _gradientShader,
                             child: Icon(
@@ -66,12 +66,12 @@ class SecurityTrustWidget extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      const Expanded(
+                      SizedBox(width: 14),
+                      Expanded(
                         child: Text(
                           'Vertraulicher Raum',
                           style: TextStyle(
-                            color: StoryJobTheme.textPrimary,
+                            color: StoryJobTheme.textPrimaryFor(context),
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                           ),
@@ -79,34 +79,34 @@ class SecurityTrustWidget extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
 
                   // Einleitungstext
-                  const Text(
+                  Text(
                     'Bei StoryJob stehen Menschlichkeit und Datensouveränität an erster Stelle. '
                     'Deine Sprachaufnahmen, Werte und persönlichen Dialoge bleiben strikt geschützt '
                     'und dienen einzig dem Kennenlernen auf Augenhöhe.',
                     style: TextStyle(
-                      color: StoryJobTheme.textSecondary,
+                      color: StoryJobTheme.textSecondaryFor(context),
                       fontSize: 13,
                       height: 1.45,
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18),
 
-                  const Divider(color: StoryJobTheme.cardBorder, height: 1),
-                  const SizedBox(height: 16),
+                  Divider(color: StoryJobTheme.borderFor(context), height: 1),
+                  SizedBox(height: 16),
 
                   // Die beiden Sicherheits-Kacheln
-                  const SecurityTrustWidget(),
-                  const SizedBox(height: 22),
+                  SecurityTrustWidget(),
+                  SizedBox(height: 22),
 
                   // Pill Button
                   SizedBox(
                     height: 46,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: StoryJobTheme.primaryViolet,
+                        backgroundColor: StoryJobTheme.accentPrimaryFor(context),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -117,7 +117,7 @@ class SecurityTrustWidget extends StatelessWidget {
                         HapticFeedback.selectionClick();
                         Navigator.of(context).pop();
                       },
-                      child: const Text(
+                      child: Text(
                         'Verstanden & Sicher fühlen ✨',
                         style: TextStyle(
                           fontSize: 13.5,
@@ -136,7 +136,7 @@ class SecurityTrustWidget extends StatelessWidget {
   }
 
   static Shader _gradientShader(Rect bounds) {
-    return const LinearGradient(
+    return LinearGradient(
       colors: [StoryJobTheme.cyanAccent, StoryJobTheme.primaryViolet],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -150,15 +150,17 @@ class SecurityTrustWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildFeatureCard(
+        context: context,
           icon: Icons.lock_outline_rounded,
           iconColor: StoryJobTheme.emeraldGreen,
           title: 'Geprüfte Datensicherheit',
           subtitle: 'End-to-End verschlüsselte Voice- und Dialogkanäle',
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         _buildFeatureCard(
+        context: context,
           icon: Icons.shield_outlined,
-          iconColor: StoryJobTheme.cyanAccent,
+          iconColor: StoryJobTheme.accentSecondaryFor(context),
           title: 'DSGVO & Vertraulichkeit',
           subtitle: 'Keine Profilweitergabe ohne dein Einverständnis',
         ),
@@ -166,7 +168,7 @@ class SecurityTrustWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildFeatureCard({
+  Widget _buildFeatureCard({ required BuildContext context,
     required IconData icon,
     required Color iconColor,
     required String title,
@@ -174,42 +176,42 @@ class SecurityTrustWidget extends StatelessWidget {
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: StoryJobTheme.cardSurface,
+        color: StoryJobTheme.surfaceFor(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: StoryJobTheme.cardBorder,
+          color: StoryJobTheme.borderFor(context),
         ),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(7),
+            padding: EdgeInsets.all(7),
             decoration: BoxDecoration(
               color: iconColor.withValues(alpha: 0.14),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: iconColor, size: 18),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: StoryJobTheme.textPrimary,
+                  style: TextStyle(
+                    color: StoryJobTheme.textPrimaryFor(context),
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    color: StoryJobTheme.textSecondary,
+                  style: TextStyle(
+                    color: StoryJobTheme.textSecondaryFor(context),
                     fontSize: 11.5,
                   ),
                 ),
@@ -221,3 +223,9 @@ class SecurityTrustWidget extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+

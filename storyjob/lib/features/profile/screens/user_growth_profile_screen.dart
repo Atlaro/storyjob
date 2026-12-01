@@ -1,9 +1,14 @@
-// lib/features/profile/screens/user_growth_profile_screen.dart
+﻿// lib/features/profile/screens/user_growth_profile_screen.dart
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'package:storyjob/core/matching/dna_canon_integration.dart';
+import 'package:storyjob/core/matching/dna_signal_model.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 import 'package:storyjob/core/widgets/glass_card.dart';
+import 'package:storyjob/core/widgets/subtle_confetti_burst.dart';
 import 'package:storyjob/features/identity/models/story_identity.dart';
 
 class UserGrowthProfileScreen extends StatefulWidget {
@@ -17,29 +22,47 @@ class UserGrowthProfileScreen extends StatefulWidget {
   });
 
   @override
-  State<UserGrowthProfileScreen> createState() => _UserGrowthProfileScreenState();
+  State<UserGrowthProfileScreen> createState() =>
+      _UserGrowthProfileScreenState();
 }
 
 class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
+  final SubtleConfettiController _confettiController = SubtleConfettiController();
   bool _isSaving = false;
 
-  // Praktische Kern-Fähigkeiten
   double _skillHandwerk = 0.85;
   double _skillGestaltung = 0.70;
   double _skillProblemloesung = 0.90;
   double _skillPraktisch = 0.78;
 
-  // Bestehende Entwicklungsbereiche
   late Map<String, double> _growthAreas;
 
-  // Bestehende Meilensteine (Korrigiert mit vollständiger Typangabe)
-  final List<Map<String, dynamic>> _milestones = [
-
-    {'title': 'Erste Audio-Story geteilt', 'done': true, 'icon': Icons.mic_rounded},
-    {'title': 'StoryJob DNA aktiviert', 'done': true, 'icon': Icons.fingerprint_rounded},
-    {'title': 'Erstes Werte-Match entdeckt', 'done': true, 'icon': Icons.auto_awesome_rounded},
-    {'title': 'Erster StoryDialog auf Augenhöhe', 'done': true, 'icon': Icons.forum_rounded},
-    {'title': 'Persönliches Kennenlernen vereinbart', 'done': true, 'icon': Icons.event_available_rounded},
+  final List<Map<String, Object>> _milestones = const [
+    {
+      'title': 'Erste Audio-Story geteilt',
+      'done': true,
+      'icon': Icons.mic_none_rounded,
+    },
+    {
+      'title': 'Stärken-DNA aktiviert',
+      'done': true,
+      'icon': Icons.fingerprint_rounded,
+    },
+    {
+      'title': 'Erste Werte-Passung entdeckt',
+      'done': true,
+      'icon': Icons.auto_awesome_rounded,
+    },
+    {
+      'title': 'Erster Dialog auf Augenhöhe',
+      'done': true,
+      'icon': Icons.forum_outlined,
+    },
+    {
+      'title': 'Persönliches Kennenlernen vereinbart',
+      'done': true,
+      'icon': Icons.event_available_rounded,
+    },
   ];
 
   @override
@@ -53,14 +76,133 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
       'Agiles Gestalten & Führung': 0.78,
       'Fachliche Tatkraft': 0.92,
     };
+    _loadSavedSkills();
+  }
+
+  Future<void> _loadSavedSkills() async {
+    if (widget.userId.isEmpty || widget.userId == 'guest_user') return;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.userId)
+          .get();
+      final data = doc.data();
+      final skills = data?['practicalSkills'];
+      if (skills is Map && mounted) {
+        setState(() {
+          _skillHandwerk =
+              ((skills['handwerklichesGeschick'] as num?) ?? _skillHandwerk)
+                  .toDouble()
+                  .clamp(0.05, 1.0);
+          _skillGestaltung =
+              ((skills['kreativeGestaltung'] as num?) ?? _skillGestaltung)
+                  .toDouble()
+                  .clamp(0.05, 1.0);
+          _skillProblemloesung =
+              ((skills['problemloesung'] as num?) ?? _skillProblemloesung)
+                  .toDouble()
+                  .clamp(0.05, 1.0);
+          _skillPraktisch =
+              ((skills['praktischesTalent'] as num?) ?? _skillPraktisch)
+                  .toDouble()
+                  .clamp(0.05, 1.0);
+        });
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _confettiController.dispose();
+    super.dispose();
+  }
+
+  void _triggerSubtleCompletion(String message) {
+    if (!mounted) return;
+    final palette = StoryJobPalette.resolve(context);
+    _confettiController.celebrate(haptic: true);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(
+                Icons.check_circle_outline_rounded,
+                size: 16,
+                color: palette.cyanAccent,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: palette.cardSurfaceElevated,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(milliseconds: 2200),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: palette.cardBorder,
+              width: 0.8,
+            ),
+          ),
+        ),
+      );
+  }
+
+  DnaSystemInterpretation _buildCurrentInterpretation() {
+    final openForNewPaths = widget.identity.learningInterests.isNotEmpty ||
+        widget.identity.goals.isNotEmpty;
+
+    final declaration = PartyDnaDeclaration(
+      role: DnaPartyRole.talent,
+      rawCoreValues: widget.identity.values.isNotEmpty
+          ? widget.identity.values
+          : const ['Verantwortung', 'Augenhöhe', 'Teamgeist'],
+      workStyleSignals: const [
+        WorkStyleCondition.handsOnImplementation,
+        WorkStyleCondition.exploratoryProblemSolving,
+      ],
+      paceStructureAxis:
+          ((_skillHandwerk + _skillPraktisch) / 2.0).clamp(0.0, 1.0),
+      autonomyAxis: _skillProblemloesung.clamp(0.0, 1.0),
+      collaborationFocusAxis: _skillGestaltung.clamp(0.0, 1.0),
+      learningPreferences: const [
+        LearningPreference.handsOnPraxis,
+        LearningPreference.peerExchange,
+      ],
+      lateralEntryInterest: openForNewPaths,
+      signalProvenances: [
+        SignalProvenance(
+          origin: SignalOriginType.selfDeclaration,
+          capturedAt: DateTime.now(),
+          sourceReferenceId: widget.userId.isNotEmpty ? widget.userId : null,
+        ),
+      ],
+    );
+
+    return DnaCanonIntegration.interpretWithCanon(declaration: declaration);
   }
 
   Future<void> _saveGrowthData() async {
-    HapticFeedback.mediumImpact();
+    HapticFeedback.selectionClick();
     setState(() => _isSaving = true);
+    final palette = StoryJobPalette.resolve(context);
 
     try {
-      await FirebaseFirestore.instance.collection('users').doc(widget.userId).set({
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.userId)
+          .set({
         'practicalSkills': {
           'handwerklichesGeschick': _skillHandwerk,
           'kreativeGestaltung': _skillGestaltung,
@@ -73,27 +215,15 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
       }, SetOptions(merge: true));
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Fähigkeiten & Entwicklungsreise erfolgreich aktualisiert ✨',
-            style: TextStyle(color: StoryJobTheme.textPrimary, fontWeight: FontWeight.w500),
-          ),
-          backgroundColor: StoryJobTheme.cardSurfaceElevated,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: StoryJobTheme.cardBorder),
-          ),
-        ),
+      _triggerSubtleCompletion(
+        'Fähigkeiten & Entwicklungsreise erfolgreich aktualisiert.',
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Fehler beim Speichern: $e'),
-          backgroundColor: StoryJobTheme.cardSurfaceElevated,
+          backgroundColor: palette.cardSurfaceElevated,
         ),
       );
     } finally {
@@ -102,57 +232,64 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
   }
 
   void _showProfileOptions(BuildContext context) {
-    HapticFeedback.lightImpact();
+    HapticFeedback.selectionClick();
+    final palette = StoryJobPalette.resolve(context);
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.75),
+      barrierColor: Colors.black.withValues(alpha: 0.65),
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
         decoration: BoxDecoration(
-          color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.96),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: StoryJobTheme.cyanAccent.withValues(alpha: 0.3)),
+          color: palette.cardSurfaceElevated,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border.all(
+            color: palette.cardBorder,
+            width: 0.8,
+          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 38,
-              height: 4,
+              width: 36,
+              height: 3.5,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: palette.textMuted.withValues(alpha: 0.35),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const SizedBox(height: 20),
-            const Text(
-              'DNA & Profil Optionen',
+            const SizedBox(height: 18),
+            Text(
+              'DNA & Profil-Optionen',
               style: TextStyle(
-                color: StoryJobTheme.textPrimary,
+                color: palette.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 16),
             _buildOptionTile(
-              icon: Icons.share_rounded,
-              color: StoryJobTheme.cyanAccent,
+              icon: Icons.share_outlined,
+              color: palette.cyanAccent,
+              palette: palette,
               title: 'Profil & DNA teilen',
-              subtitle: 'Einen Link zu deinen Skills generieren',
+              subtitle: 'Einen Link zu deinen Fähigkeiten bereitstellen',
               onTap: () {
                 Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Profil-Link in die Zwischenablage kopiert ✨')),
+                _triggerSubtleCompletion(
+                  'Profil-Link bereit – dein aktueller Stand ist gesichert.',
                 );
               },
             ),
             const SizedBox(height: 10),
             _buildOptionTile(
               icon: Icons.refresh_rounded,
-              color: StoryJobTheme.amberEnergy,
+              color: palette.amberEnergy,
+              palette: palette,
               title: 'Werte neu gewichten',
-              subtitle: 'Die Skill-Regler auf Standard zurücksetzen',
+              subtitle: 'Die Skill-Regler auf eine ausgeglichene Basis setzen',
               onTap: () {
                 Navigator.pop(ctx);
                 setState(() {
@@ -161,8 +298,8 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
                   _skillProblemloesung = 0.8;
                   _skillPraktisch = 0.8;
                 });
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Skills wurden zurückgesetzt.')),
+                _triggerSubtleCompletion(
+                  'Fähigkeiten wurden auf eine ausgeglichene Basis gesetzt.',
                 );
               },
             ),
@@ -175,6 +312,7 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
   Widget _buildOptionTile({
     required IconData icon,
     required Color color,
+    required StoryJobPalette palette,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
@@ -185,16 +323,19 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: StoryJobTheme.cardSurface,
+          color: palette.cardSurface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: StoryJobTheme.cardBorder),
+          border: Border.all(
+            color: palette.cardBorder,
+            width: 0.8,
+          ),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
+                color: color.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: color, size: 20),
@@ -204,13 +345,30 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(color: StoryJobTheme.textPrimary, fontWeight: FontWeight.w600, fontSize: 14)),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: palette.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: const TextStyle(color: StoryJobTheme.textSecondary, fontSize: 12)),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: palette.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios_rounded, color: StoryJobTheme.textMuted, size: 14),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: palette.textMuted,
+              size: 14,
+            ),
           ],
         ),
       ),
@@ -219,355 +377,402 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text(
-          'Praktisches Talent & Skills',
-          style: TextStyle(
-            color: StoryJobTheme.textPrimary,
-            fontWeight: FontWeight.w700,
-            fontSize: 17,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          Semantics(
-            label: 'Profil-Optionen öffnen',
-            button: true,
-            child: IconButton(
-              icon: const Icon(Icons.more_horiz_rounded, color: StoryJobTheme.textSecondary),
-              onPressed: () => _showProfileOptions(context),
+    final palette = StoryJobPalette.resolve(context);
+    final interpretation = _buildCurrentInterpretation();
+    final confidencePercent = (interpretation.signalConfidence * 100).round();
+
+    return SubtleConfettiOverlay(
+      controller: _confettiController,
+      child: Scaffold(
+        backgroundColor: palette.workspaceBackground,
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: Text(
+            'Praktisches Talent & Fähigkeiten',
+            style: TextStyle(
+              color: palette.textPrimary,
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
             ),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(18.0, 10.0, 18.0, 110.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ===============================================================
-              // 1. TITELBEREICH
-              // ===============================================================
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4.0),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: true,
+          actions: [
+            Semantics(
+              label: 'Profil-Optionen öffnen',
+              button: true,
+              child: IconButton(
+                icon: Icon(
+                  Icons.more_horiz_rounded,
+                  color: palette.textSecondary,
+                ),
+                onPressed: () => _showProfileOptions(context),
+              ),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(18.0, 10.0, 18.0, 110.0),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 840),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Deine Skills',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: StoryJobTheme.textPrimary,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    SizedBox(height: 3),
-                    Text(
-                      'Zeige, was du wirklich kannst – jenseits von Schulnoten',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: StoryJobTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // ===============================================================
-              // 2. SKILL-REIHEN (Schieberegler mit Neon-Ringen)
-              // ===============================================================
-              GlassCard(
-                borderRadius: 22,
-                borderGradient: StoryJobTheme.dnaCardBorder,
-                hasNeonGlow: true,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-                child: Column(
-                  children: [
-                    _buildSkillRow(
-                      title: 'Handwerkliches Geschick',
-                      value: _skillHandwerk,
-                      colorA: StoryJobTheme.cyanAccent,
-                      colorB: const Color(0xFF3B82F6),
-                      onChanged: (val) => setState(() => _skillHandwerk = val),
-                    ),
-                    const SizedBox(height: 20),
-                    _buildSkillRow(
-                      title: 'Kreative Gestaltung',
-                      value: _skillGestaltung,
-                      colorA: StoryJobTheme.mintSuccess,
-                      colorB: const Color(0xFF10B981),
-                      onChanged: (val) => setState(() => _skillGestaltung = val),
-                    ),
-                    const SizedBox(height: 20),
-                    _buildSkillRow(
-                      title: 'Problemlösung',
-                      value: _skillProblemloesung,
-                      colorA: StoryJobTheme.pinkMagenta,
-                      colorB: const Color(0xFFFB7185),
-                      onChanged: (val) => setState(() => _skillProblemloesung = val),
-                    ),
-                    const SizedBox(height: 20),
-                    _buildSkillRow(
-                      title: 'Praktisches Talent',
-                      value: _skillPraktisch,
-                      colorA: StoryJobTheme.primaryViolet,
-                      colorB: StoryJobTheme.cyanAccent,
-                      onChanged: (val) => setState(() => _skillPraktisch = val),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              // ===============================================================
-              // 3. PRAXIS-PROJEKTE GRID
-              // ===============================================================
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4.0),
-                child: Text(
-                  'Praxis-Nachweise & Projekte',
-                  style: TextStyle(
-                    color: StoryJobTheme.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: GlassCard(
-                      borderRadius: 20,
-                      padding: const EdgeInsets.all(14),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4.0),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _buildBadgeIcon(Icons.carpenter_rounded, const Color(0xFFB45309)),
-                              const SizedBox(width: 8),
-                              _buildBadgeIcon(Icons.design_services_rounded, StoryJobTheme.pinkMagenta),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Design & Konzept',
-                            textAlign: TextAlign.center,
+                          Text(
+                            'Deine Fähigkeiten',
                             style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: StoryJobTheme.textPrimary,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              color: palette.textPrimary,
+                              letterSpacing: -0.5,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          _buildMiniAudioWave(StoryJobTheme.pinkMagenta),
-                          const SizedBox(height: 12),
-                          _buildTagPill('Kreativität'),
-                          const SizedBox(height: 6),
-                          _buildTagPill('Zuverlässigkeit'),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Zeige, was du im Alltag wirklich kannst – als Einzelperson',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: palette.textSecondary,
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GlassCard(
-                      borderRadius: 20,
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _buildBadgeIcon(Icons.lightbulb_rounded, StoryJobTheme.amberEnergy),
-                              const SizedBox(width: 8),
-                              _buildBadgeIcon(Icons.work_outline_rounded, StoryJobTheme.cyanAccent),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Projektleitung',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: StoryJobTheme.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          _buildMiniAudioWave(StoryJobTheme.cyanAccent),
-                          const SizedBox(height: 12),
-                          _buildTagPill('Zuverlässigkeit'),
-                          const SizedBox(height: 6),
-                          _buildTagPill('Hands-on Macher'),
-                        ],
+                    const SizedBox(height: 12),
+                    GlassCard(
+                      borderRadius: 18,
+                      hasNeonGlow: false,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
                       ),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 22),
-
-              // ===============================================================
-              // 4. VISION & HALTUNG
-              // ===============================================================
-              const Padding(
-                padding: EdgeInsets.only(left: 4.0),
-                child: Text(
-                  'IMPACT & VISION',
-                  style: TextStyle(
-                    color: StoryJobTheme.cyanAccent,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              GlassCard(
-                borderRadius: 20,
-                padding: const EdgeInsets.all(18),
-                child: Text(
-                  widget.identity.impactVision.isNotEmpty
-                      ? widget.identity.impactVision
-                      : 'Ich möchte mit meiner Erfahrung und Haltung sinnstiftende Projekte mit echten Menschen voranbringen.',
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    color: StoryJobTheme.textPrimary,
-                    height: 1.45,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 22),
-
-              // ===============================================================
-              // 5. MEILENSTEINE AUF AUGENHÖHE
-              // ===============================================================
-              const Padding(
-                padding: EdgeInsets.only(left: 4.0),
-                child: Text(
-                  'MEILENSTEINE AUF AUGENHÖHE',
-                  style: TextStyle(
-                    color: StoryJobTheme.cyanAccent,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              GlassCard(
-                borderRadius: 22,
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  children: _milestones.map((milestone) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 7.0),
                       child: Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: StoryJobTheme.mintSuccess.withValues(alpha: 0.14),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              milestone['icon'] as IconData,
-                              color: StoryJobTheme.mintSuccess,
-                              size: 16,
-                            ),
+                          Icon(
+                            Icons.auto_awesome_rounded,
+                            color: palette.cyanAccent,
+                            size: 18,
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              milestone['title'] as String,
-                              style: const TextStyle(
-                                color: StoryJobTheme.textPrimary,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w500,
+                              'KI-DNA-Einordnung ($confidencePercent % Signal-Belastbarkeit): Deine Angaben beschreiben Präferenzen und Arbeitsweise – korrigierbar und ohne Leistungsurteil.',
+                              style: TextStyle(
+                                color: palette.textSecondary,
+                                fontSize: 11.5,
+                                height: 1.35,
                               ),
                             ),
                           ),
-                          const Icon(
-                            Icons.check_circle_rounded,
-                            color: StoryJobTheme.mintSuccess,
-                            size: 18,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    GlassCard(
+                      borderRadius: 22,
+                      borderGradient: StoryJobTheme.dnaCardBorder,
+                      hasNeonGlow: false,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 20,
+                      ),
+                      child: Column(
+                        children: [
+                          _buildSkillRow(
+                            title: 'Handwerkliches Geschick',
+                            value: _skillHandwerk,
+                            palette: palette,
+                            colorA: palette.cyanAccent,
+                            colorB: const Color(0xFF3B82F6),
+                            onChanged: (val) =>
+                                setState(() => _skillHandwerk = val),
+                          ),
+                          const SizedBox(height: 20),
+                          _buildSkillRow(
+                            title: 'Kreative Gestaltung',
+                            value: _skillGestaltung,
+                            palette: palette,
+                            colorA: palette.mintSuccess,
+                            colorB: const Color(0xFF10B981),
+                            onChanged: (val) =>
+                                setState(() => _skillGestaltung = val),
+                          ),
+                          const SizedBox(height: 20),
+                          _buildSkillRow(
+                            title: 'Problemlösung',
+                            value: _skillProblemloesung,
+                            palette: palette,
+                            colorA: palette.pinkMagenta,
+                            colorB: const Color(0xFFFB7185),
+                            onChanged: (val) =>
+                                setState(() => _skillProblemloesung = val),
+                          ),
+                          const SizedBox(height: 20),
+                          _buildSkillRow(
+                            title: 'Praktisches Talent',
+                            value: _skillPraktisch,
+                            palette: palette,
+                            colorA: palette.primaryViolet,
+                            colorB: palette.cyanAccent,
+                            onChanged: (val) =>
+                                setState(() => _skillPraktisch = val),
                           ),
                         ],
                       ),
-                    );
-                  }).toList(),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // ===============================================================
-              // 6. SPEICHERN BUTTON MIT BARRIEREFREIHEIT
-              // ===============================================================
-              Semantics(
-                label: 'Fähigkeiten und Profil in Firebase speichern',
-                button: true,
-                child: SizedBox(
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: StoryJobTheme.primaryViolet,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
+                    ),
+                    const SizedBox(height: 18),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                      child: Text(
+                        'Praxis-Nachweise & Projekte',
+                        style: TextStyle(
+                          color: palette.textSecondary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                    onPressed: _isSaving ? null : _saveGrowthData,
-                    child: _isSaving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Text(
-                            'Fähigkeiten & Profil speichern ✨',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: GlassCard(
+                            borderRadius: 20,
+                            hasNeonGlow: false,
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _buildBadgeIcon(
+                                      Icons.carpenter_outlined,
+                                      palette.amberEnergy,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    _buildBadgeIcon(
+                                      Icons.design_services_outlined,
+                                      palette.pinkMagenta,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Design & Konzept',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                _buildMiniAudioWave(
+                                  palette.pinkMagenta,
+                                  palette,
+                                ),
+                                const SizedBox(height: 12),
+                                _buildTagPill('Kreativität', palette),
+                                const SizedBox(height: 6),
+                                _buildTagPill('Zuverlässigkeit', palette),
+                              ],
                             ),
                           ),
-                  ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: GlassCard(
+                            borderRadius: 20,
+                            hasNeonGlow: false,
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _buildBadgeIcon(
+                                      Icons.lightbulb_outline_rounded,
+                                      palette.amberEnergy,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    _buildBadgeIcon(
+                                      Icons.work_outline_rounded,
+                                      palette.cyanAccent,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Projektleitung',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                _buildMiniAudioWave(
+                                  palette.cyanAccent,
+                                  palette,
+                                ),
+                                const SizedBox(height: 12),
+                                _buildTagPill('Zuverlässigkeit', palette),
+                                const SizedBox(height: 6),
+                                _buildTagPill('Praxisnahe Wirkung', palette),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4.0),
+                      child: Text(
+                        'WIRKUNG & VISION',
+                        style: TextStyle(
+                          color: palette.cyanAccent,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    GlassCard(
+                      borderRadius: 20,
+                      hasNeonGlow: false,
+                      padding: const EdgeInsets.all(18),
+                      child: Text(
+                        widget.identity.impactVision.isNotEmpty
+                            ? widget.identity.impactVision
+                            : 'Ich möchte mit meiner Erfahrung und Haltung sinnstiftende Projekte mit anderen Menschen voranbringen.',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: palette.textPrimary,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4.0),
+                      child: Text(
+                        'MEILENSTEINE AUF AUGENHÖHE',
+                        style: TextStyle(
+                          color: palette.cyanAccent,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    GlassCard(
+                      borderRadius: 22,
+                      hasNeonGlow: false,
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        children: _milestones.map((milestone) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 7.0),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: palette.mintSuccess
+                                        .withValues(alpha: 0.14),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    milestone['icon'] as IconData,
+                                    color: palette.mintSuccess,
+                                    size: 16,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    milestone['title'] as String,
+                                    style: TextStyle(
+                                      color: palette.textPrimary,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.check_circle_outline_rounded,
+                                  color: palette.mintSuccess,
+                                  size: 18,
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Semantics(
+                      label: 'Fähigkeiten und Profil speichern',
+                      button: true,
+                      child: SizedBox(
+                        height: 48,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: palette.primaryViolet,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                          ),
+                          onPressed: _isSaving ? null : _saveGrowthData,
+                          child: _isSaving
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Fähigkeiten & Profil speichern',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  // ===========================================================================
-  // HILFS-WIDGETS FÜR DIE SKILL-REIHEN
-  // ===========================================================================
-
   Widget _buildSkillRow({
     required String title,
     required double value,
+    required StoryJobPalette palette,
     required Color colorA,
     required Color colorB,
     required ValueChanged<double> onChanged,
@@ -580,17 +785,17 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 36,
-            height: 36,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: SweepGradient(colors: [colorA, colorB, colorA]),
             ),
             child: Padding(
               padding: const EdgeInsets.all(3.5),
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: StoryJobTheme.cardSurface,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.cardSurface,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -601,41 +806,62 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: StoryJobTheme.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: palette.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '$percentage %',
+                      style: TextStyle(
+                        color: colorB,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 LayoutBuilder(
                   builder: (context, constraints) {
+                    void updateFromLocalX(double localX) {
+                      final double totalWidth = constraints.maxWidth;
+                      if (totalWidth <= 0) return;
+                      final double clamped =
+                          (localX / totalWidth).clamp(0.05, 1.0);
+                      HapticFeedback.selectionClick();
+                      onChanged(clamped);
+                    }
+
                     return GestureDetector(
-                      onHorizontalDragUpdate: (details) {
-                        final double totalWidth = constraints.maxWidth;
-                        final double clamped = (details.localPosition.dx / totalWidth).clamp(0.0, 1.0);
-                        HapticFeedback.selectionClick();
-                        onChanged(clamped);
-                      },
+                      onTapDown: (details) =>
+                          updateFromLocalX(details.localPosition.dx),
+                      onHorizontalDragUpdate: (details) =>
+                          updateFromLocalX(details.localPosition.dx),
                       child: Stack(
                         alignment: Alignment.centerLeft,
                         children: [
                           Container(
-                            height: 5,
+                            height: 6,
                             width: double.infinity,
                             decoration: BoxDecoration(
-                              color: Colors.white12,
+                              color: palette.cardBorder,
                               borderRadius: BorderRadius.circular(3),
                             ),
                           ),
                           FractionallySizedBox(
                             widthFactor: value.clamp(0.05, 1.0),
                             child: Container(
-                              height: 5,
+                              height: 6,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(colors: [colorA, colorB]),
+                                gradient:
+                                    LinearGradient(colors: [colorA, colorB]),
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             ),
@@ -643,18 +869,15 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
                           Align(
                             alignment: Alignment(value * 2 - 1, 0),
                             child: Container(
-                              width: 13,
-                              height: 13,
+                              width: 14,
+                              height: 14,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Colors.white,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: colorB.withValues(alpha: 0.8),
-                                    blurRadius: 8,
-                                    spreadRadius: 2,
-                                  ),
-                                ],
+                                color: palette.cardSurfaceElevated,
+                                border: Border.all(
+                                  color: colorB,
+                                  width: 2,
+                                ),
                               ),
                             ),
                           ),
@@ -675,30 +898,48 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(7),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
+        border: Border.all(
+          color: color.withValues(alpha: 0.35),
+          width: 0.8,
+        ),
       ),
       child: Icon(icon, color: color, size: 16),
     );
   }
 
-  Widget _buildMiniAudioWave(Color waveColor) {
+  Widget _buildMiniAudioWave(Color waveColor, StoryJobPalette palette) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: StoryJobTheme.cardSurfaceElevated,
+        color: palette.cardSurfaceElevated,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: List.generate(14, (i) {
-          final heights = [4, 8, 14, 10, 18, 12, 6, 16, 10, 14, 8, 12, 6, 10];
+          const heights = [
+            4,
+            8,
+            14,
+            10,
+            18,
+            12,
+            6,
+            16,
+            10,
+            14,
+            8,
+            12,
+            6,
+            10,
+          ];
           return Container(
             width: 2.5,
             height: heights[i % heights.length].toDouble(),
             decoration: BoxDecoration(
-              color: waveColor.withValues(alpha: 0.85),
+              color: waveColor.withValues(alpha: 0.80),
               borderRadius: BorderRadius.circular(2),
             ),
           );
@@ -707,20 +948,23 @@ class _UserGrowthProfileScreenState extends State<UserGrowthProfileScreen> {
     );
   }
 
-  Widget _buildTagPill(String label) {
+  Widget _buildTagPill(String label, StoryJobPalette palette) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
-        color: StoryJobTheme.cardSurfaceElevated,
+        color: palette.cardSurfaceElevated,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: StoryJobTheme.cardBorder),
+        border: Border.all(
+          color: palette.cardBorder,
+          width: 0.8,
+        ),
       ),
       child: Text(
         label,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: StoryJobTheme.textSecondary,
+        style: TextStyle(
+          color: palette.textSecondary,
           fontSize: 11,
           fontWeight: FontWeight.w500,
         ),

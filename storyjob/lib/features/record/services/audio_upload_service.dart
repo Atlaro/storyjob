@@ -98,7 +98,7 @@ class AudioUploadService {
       final handle = userData['handle'] ?? '@talent';
       final avatarUrl = userData['photoURL'] ?? userData['avatarUrl'];
 
-      final defaultTitle = title ?? 'StoryJob DNA™ Audio-Story';
+      final defaultTitle = title ?? 'StoryJob DNA® Audio-Story';
       final resolvedTags = tags ?? ['Haltung', 'Werte', 'Miteinander'];
 
       final batch = _firestore.batch();

@@ -45,6 +45,9 @@ class StoryFeedCard extends StatefulWidget {
 class _StoryFeedCardState extends State<StoryFeedCard> {
   bool _isPlaying = false;
 
+  bool get _hasAudio =>
+      widget.audioUrl != null && widget.audioUrl!.trim().isNotEmpty;
+
   @override
   void dispose() {
     if (_isPlaying) {
@@ -54,41 +57,63 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
   }
 
   Future<void> _toggleAudio() async {
-    HapticFeedback.lightImpact();
+    HapticFeedback.selectionClick();
     if (_isPlaying) {
       await AudioService.stopAudio();
       if (mounted) setState(() => _isPlaying = false);
-    } else {
-      if (widget.audioUrl != null && widget.audioUrl!.isNotEmpty) {
-        await AudioService.playAudio(widget.audioUrl!);
-        if (mounted) setState(() => _isPlaying = true);
-      } else {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Audio-Vorschau für ${widget.name} wird geladen...',
-              style: const TextStyle(
-                color: StoryJobTheme.textPrimary,
-                fontSize: 12.5,
-              ),
-            ),
-            backgroundColor: StoryJobTheme.cardSurfaceElevated,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: StoryJobTheme.cardBorder),
+      return;
+    }
+
+    if (!_hasAudio) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Für ${widget.name} liegt aktuell keine Audio-Spur vor.',
+            style: const TextStyle(
+              color: StoryJobTheme.textPrimary,
+              fontSize: 12.5,
             ),
           ),
-        );
-      }
+          backgroundColor: StoryJobTheme.cardSurfaceElevated,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
+          ),
+        ),
+      );
+      return;
+    }
+
+    try {
+      await AudioService.playAudio(widget.audioUrl!.trim());
+      if (mounted) setState(() => _isPlaying = true);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Audio konnte gerade nicht gestartet werden.',
+            style: TextStyle(
+              color: StoryJobTheme.textPrimary,
+              fontSize: 12.5,
+            ),
+          ),
+          backgroundColor: StoryJobTheme.cardSurfaceElevated,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final badgeColor =
-        widget.isTeamStory ? StoryJobTheme.primaryViolet : StoryJobTheme.cyanAccent;
+    final badgeColor = widget.isTeamStory
+        ? StoryJobTheme.primaryViolet
+        : StoryJobTheme.cyanAccent;
     final badgeLabel = widget.isTeamStory ? 'TEAM' : 'Talent';
 
     return GlassCard(
@@ -96,29 +121,22 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
       padding: const EdgeInsets.all(18),
       borderRadius: 22,
       borderGradient: StoryJobTheme.dnaCardBorder,
-      hasNeonGlow: _isPlaying,
+      hasNeonGlow: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Profil-Header: Avatar, Name, Talent/TEAM-Badge & Impulse
           Row(
             children: [
               Container(
-                width: 46,
-                height: 46,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: widget.avatarColor.withValues(alpha: 0.16),
+                  color: widget.avatarColor.withValues(alpha: 0.14),
                   border: Border.all(
-                    color: widget.avatarColor.withValues(alpha: 0.55),
-                    width: 1.4,
+                    color: widget.avatarColor.withValues(alpha: 0.45),
+                    width: 0.9,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: widget.avatarColor.withValues(alpha: 0.20),
-                      blurRadius: 10,
-                    ),
-                  ],
                 ),
                 child: widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty
                     ? ClipOval(
@@ -141,7 +159,7 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
                           child: Text(
                             widget.name,
                             style: const TextStyle(
-                              fontSize: 16,
+                              fontSize: 15.5,
                               fontWeight: FontWeight.w700,
                               color: StoryJobTheme.textPrimary,
                               letterSpacing: -0.2,
@@ -157,17 +175,18 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: badgeColor.withValues(alpha: 0.14),
+                            color: badgeColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: badgeColor.withValues(alpha: 0.40),
+                              color: badgeColor.withValues(alpha: 0.35),
+                              width: 0.8,
                             ),
                           ),
                           child: Text(
                             badgeLabel,
                             style: TextStyle(
                               fontSize: 10,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: badgeColor,
                               letterSpacing: 0.3,
                             ),
@@ -178,10 +197,12 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
                     const SizedBox(height: 2),
                     Text(
                       widget.roleContext,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         color: badgeColor,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -190,20 +211,24 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
               const SizedBox(width: 6),
               GestureDetector(
                 onTap: () {
-                  HapticFeedback.lightImpact();
+                  HapticFeedback.selectionClick();
                   widget.onImpulseTap?.call();
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: widget.isImpulsed
-                        ? StoryJobTheme.champagneGold.withValues(alpha: 0.18)
-                        : StoryJobTheme.cyanAccent.withValues(alpha: 0.12),
+                        ? StoryJobTheme.champagneGold.withValues(alpha: 0.15)
+                        : StoryJobTheme.cyanAccent.withValues(alpha: 0.11),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: widget.isImpulsed
-                          ? StoryJobTheme.champagneGold.withValues(alpha: 0.55)
-                          : StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
+                          ? StoryJobTheme.champagneGold.withValues(alpha: 0.45)
+                          : StoryJobTheme.cyanAccent.withValues(alpha: 0.30),
+                      width: 0.8,
                     ),
                   ),
                   child: Row(
@@ -228,7 +253,7 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
                           color: widget.isImpulsed
                               ? StoryJobTheme.champagneGold
                               : StoryJobTheme.cyanAccent,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -239,7 +264,6 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
           ),
           const SizedBox(height: 14),
 
-          // Audio-Story Kapsel mit Soundwave
           InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: _toggleAudio,
@@ -247,31 +271,35 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
                 color: _isPlaying
-                    ? StoryJobTheme.cyanAccent.withValues(alpha: 0.12)
+                    ? StoryJobTheme.cyanAccent.withValues(alpha: 0.11)
                     : StoryJobTheme.cardSurfaceElevated,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: _isPlaying
-                      ? StoryJobTheme.cyanAccent.withValues(alpha: 0.55)
+                      ? StoryJobTheme.cyanAccent.withValues(alpha: 0.45)
                       : StoryJobTheme.cardBorder,
-                  width: 1.0,
+                  width: 0.8,
                 ),
               ),
               child: Row(
                 children: [
                   Container(
-                    width: 36,
-                    height: 36,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: _isPlaying
                           ? StoryJobTheme.cyanAccent
-                          : StoryJobTheme.cyanAccent.withValues(alpha: 0.18),
+                          : StoryJobTheme.cyanAccent.withValues(alpha: 0.16),
                     ),
                     child: Icon(
-                      _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: _isPlaying ? Colors.black : StoryJobTheme.cyanAccent,
-                      size: 22,
+                      _isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      color: _isPlaying
+                          ? const Color(0xFF0A0B10)
+                          : StoryJobTheme.cyanAccent,
+                      size: 20,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -283,11 +311,29 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: List.generate(18, (index) {
                           const heights = [
-                            8, 14, 22, 12, 26, 18, 10, 24, 16, 20, 12, 18, 24, 14, 10, 16, 12, 8
+                            8,
+                            14,
+                            22,
+                            12,
+                            26,
+                            18,
+                            10,
+                            24,
+                            16,
+                            20,
+                            12,
+                            18,
+                            24,
+                            14,
+                            10,
+                            16,
+                            12,
+                            8
                           ];
                           final double h = _isPlaying
                               ? heights[index % heights.length].toDouble()
-                              : (heights[index % heights.length] * 0.65).toDouble();
+                              : (heights[index % heights.length] * 0.65)
+                                  .toDouble();
                           return Container(
                             width: 2.5,
                             height: h,
@@ -317,19 +363,22 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
           ),
           const SizedBox(height: 12),
 
-          // Werte-Highlights / Tags
           if (widget.highlights.isNotEmpty) ...[
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: widget.highlights.map((highlight) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: StoryJobTheme.cardSurfaceElevated,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: StoryJobTheme.primaryViolet.withValues(alpha: 0.30),
+                      color: StoryJobTheme.primaryViolet.withValues(alpha: 0.28),
+                      width: 0.8,
                     ),
                   ),
                   child: Text(
@@ -346,13 +395,12 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
             const SizedBox(height: 14),
           ],
 
-          // Dialog-Aktion (Pill-Button)
           SizedBox(
             width: double.infinity,
             height: 44,
             child: ElevatedButton.icon(
               onPressed: () {
-                HapticFeedback.mediumImpact();
+                HapticFeedback.selectionClick();
                 widget.onResonanceTap();
               },
               icon: const Icon(
@@ -360,9 +408,11 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
                 size: 15,
                 color: Colors.white,
               ),
-              label: const Text(
-                'Story vertiefen & Dialog starten ✨',
-                style: TextStyle(
+              label: Text(
+                widget.isTeamStory
+                    ? 'Team-Einblick vertiefen & Dialog starten'
+                    : 'Story vertiefen & Dialog starten',
+                style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
@@ -389,7 +439,7 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
         widget.name.isNotEmpty ? widget.name.substring(0, 1).toUpperCase() : 'S',
         style: TextStyle(
           color: widget.avatarColor,
-          fontSize: 18,
+          fontSize: 17,
           fontWeight: FontWeight.w700,
         ),
       ),

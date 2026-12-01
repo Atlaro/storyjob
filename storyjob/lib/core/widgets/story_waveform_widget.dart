@@ -7,7 +7,7 @@ import 'package:storyjob/core/theme/storyjob_theme.dart';
 class StoryWaveformWidget extends StatefulWidget {
   final bool isRecording;
   final bool isPlaying;
-  final double progress; // 0.0 bis 1.0 beim Abhören
+  final double progress;
   final bool interactiveSeek;
   final ValueChanged<double>? onSeek;
   final int barCount;
@@ -129,8 +129,8 @@ class _StoryWaveformWidgetState extends State<StoryWaveformWidget>
 
                   final barRatio =
                       widget.barCount > 1 ? index / (widget.barCount - 1) : 0.0;
-                  final isReached =
-                      widget.isRecording || barRatio <= widget.progress.clamp(0.0, 1.0);
+                  final isReached = widget.isRecording ||
+                      barRatio <= widget.progress.clamp(0.0, 1.0);
 
                   return AnimatedContainer(
                     duration: const Duration(milliseconds: 90),

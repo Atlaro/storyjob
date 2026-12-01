@@ -45,7 +45,7 @@ extension StoryTypeExtension on StoryType {
       case StoryType.teamPitch:
         return 'Team-Einblick';
       case StoryType.communityProject:
-        return 'Projekt & Verein';
+        return 'Projekt & Gemeinschaft';
     }
   }
 }
@@ -61,10 +61,10 @@ class StoryModel {
   final DateTime? createdAt;
   final int playsCount;
   final int likesCount;
-  final List<String> tags; // Engagement, Aktivitäten, Interessen
-  final List<String> values; // Kernwerte für den menschlichen Werte-Passung-Fit (z. B. Verlässlichkeit, Hands-on)
-  final String? organizationName; // Name von Team, Verein, Initiative oder Betrieb
-  final String? promptQuestion; // z. B. Daily Spark Frage: "Worauf legst du im Team Wert?"
+  final List<String> tags;
+  final List<String> values;
+  final String? organizationName;
+  final String? promptQuestion;
   final StoryType type;
 
   const StoryModel({
@@ -85,10 +85,15 @@ class StoryModel {
     this.type = StoryType.personalStory,
   });
 
-  /// Gibt die Dauer im Format 'mm:ss' zurück (z. B. 00:30)
+  bool get isTeamContribution =>
+      (organizationName != null && organizationName!.trim().isNotEmpty) ||
+      type == StoryType.teamPitch ||
+      type == StoryType.communityProject;
+
   String get formattedDuration {
-    final minutes = (durationSeconds ~/ 60).toString().padLeft(2, '0');
-    final seconds = (durationSeconds % 60).toString().padLeft(2, '0');
+    final safeSeconds = durationSeconds < 0 ? 0 : durationSeconds;
+    final minutes = (safeSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (safeSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
   }
 
@@ -128,29 +133,54 @@ class StoryModel {
     );
   }
 
+  static List<String> _parseStringList(dynamic value) {
+    if (value is List) {
+      return value
+          .where((item) => item != null)
+          .map((item) => item.toString().trim())
+          .where((item) => item.isNotEmpty)
+          .toList();
+    }
+    return const [];
+  }
+
   factory StoryModel.fromFirestore(DocumentSnapshot doc) {
     final rawData = doc.data();
-    final Map<String, dynamic> data = (rawData is Map<String, dynamic>) ? rawData : {};
+    final Map<String, dynamic> data =
+        (rawData is Map<String, dynamic>) ? rawData : <String, dynamic>{};
+
+    final parsedTags = data['tags'] != null
+        ? _parseStringList(data['tags'])
+        : _parseStringList(data['engagement']);
+
+    final rawOrg = (data['organizationName'] ?? data['teamName']) as String?;
+    final cleanOrg =
+        (rawOrg != null && rawOrg.trim().isNotEmpty) ? rawOrg.trim() : null;
 
     return StoryModel(
-      id: data['id'] ?? doc.id,
-      userId: data['userId'] ?? '',
-      userName: data['userName'] ?? data['fullName'] ?? 'StoryJob Stimme',
-      userAvatarUrl: data['userAvatarUrl'] ?? '',
-      category: data['category'] ?? 'Werte & Miteinander',
-      audioUrl: data['audioUrl'] ?? '',
+      id: (data['id'] as String?)?.trim().isNotEmpty == true
+          ? (data['id'] as String).trim()
+          : doc.id,
+      userId: (data['userId'] as String?) ?? '',
+      userName: ((data['userName'] ?? data['fullName']) as String?)
+                  ?.trim()
+                  .isNotEmpty ==
+              true
+          ? ((data['userName'] ?? data['fullName']) as String).trim()
+          : 'StoryJob Stimme',
+      userAvatarUrl: (data['userAvatarUrl'] as String?) ?? '',
+      category: (data['category'] as String?)?.trim().isNotEmpty == true
+          ? (data['category'] as String).trim()
+          : 'Werte & Miteinander',
+      audioUrl: (data['audioUrl'] as String?) ?? '',
       durationSeconds: (data['durationSeconds'] as num?)?.toInt() ?? 0,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       playsCount: (data['playsCount'] as num?)?.toInt() ?? 0,
       likesCount: (data['likesCount'] as num?)?.toInt() ?? 0,
-      tags: (data['tags'] is List)
-          ? List<String>.from(data['tags'])
-          : (data['engagement'] is List ? List<String>.from(data['engagement']) : const []),
-      values: (data['values'] is List)
-          ? List<String>.from(data['values'])
-          : const [],
-      organizationName: (data['organizationName'] ?? data['teamName']) as String?,
-      promptQuestion: data['promptQuestion'] as String?,
+      tags: parsedTags,
+      values: _parseStringList(data['values']),
+      organizationName: cleanOrg,
+      promptQuestion: (data['promptQuestion'] as String?)?.trim(),
       type: StoryTypeExtension.fromKey(data['type'] as String?),
     );
   }
@@ -164,7 +194,9 @@ class StoryModel {
       'category': category,
       'audioUrl': audioUrl,
       'durationSeconds': durationSeconds,
-      'createdAt': createdAt != null ? Timestamp.fromDate(createdAt!) : FieldValue.serverTimestamp(),
+      'createdAt': createdAt != null
+          ? Timestamp.fromDate(createdAt!)
+          : FieldValue.serverTimestamp(),
       'playsCount': playsCount,
       'likesCount': likesCount,
       'tags': tags,

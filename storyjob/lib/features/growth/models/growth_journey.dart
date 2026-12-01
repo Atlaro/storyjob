@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
 
 enum GrowthCategory {
-  storyDna,       // StoryJob DNA™ Entfaltung
+  storyDna,       // StoryJob DNA® Entfaltung
   voiceStory,     // Eigene Stimme & Audio-Impulse
   coreValues,     // Werte, Haltung & Miteinander (virdrun 'values')
   community,      // Ehrenamt, Vereine & Initiativen
@@ -47,7 +47,7 @@ extension GrowthCategoryExtension on GrowthCategory {
   String get label {
     switch (this) {
       case GrowthCategory.storyDna:
-        return 'StoryJob DNA™';
+        return 'StoryJob DNA®';
       case GrowthCategory.voiceStory:
         return 'Stimme & Story';
       case GrowthCategory.coreValues:

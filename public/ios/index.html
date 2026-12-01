@@ -1,0 +1,71 @@
+﻿<!DOCTYPE html>
+<html lang="de" data-theme="dark" data-theme-choice="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StoryJob™ für iOS – DNA &amp; Teams auf iPhone &amp; iPad | StoryJob™</title>
+  <meta name="description" content="StoryJob™ auf iOS: Deine DNA und Unternehmens-Vita auf iPhone und iPad, abgestimmt auf die Web- und Storyboard-Struktur." />
+  <link rel="icon" type="image/png" href="/assets/images/splash/branding.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/css/base.css" />
+  <style>
+    .platform-hero { padding: 48px 0 36px; border-bottom: 1px solid var(--border); }
+    .platform-hero h1 { font-size: clamp(32px, 4.4vw, 48px); margin: 8px 0 14px; }
+    .platform-lead { color: var(--muted); max-width: 640px; }
+    .platform-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+    .platform-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
+    @media (max-width: 860px) { .platform-cards { grid-template-columns: 1fr; } }
+    .platform-card {
+      border-radius: 24px;
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+    .platform-card h2 { font-size: 20px; margin-bottom: 8px; }
+    .platform-card p { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="platform-hero">
+      <div class="container">
+        <div class="eyebrow">Plattform · iOS</div>
+        <h1>StoryJob™ auf iOS</h1>
+        <p class="platform-lead">
+          Erlebe StoryJob DNA und StoryJob Teams auf iPhone und iPad – aufgeräumt, persönlich und im selben Gestaltungssystem wie im Web.
+        </p>
+        <div class="platform-actions">
+          <a class="pill-btn pill-talente" href="/dna/">StoryJob DNA ansehen</a>
+          <a class="pill-btn pill-teams" href="/teams/">StoryJob Teams ansehen</a>
+          <a class="pill-btn" href="/storyboard/">Storyboard im Browser öffnen</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="container" style="padding-top: 8px; padding-bottom: 56px;">
+      <div class="platform-cards">
+        <article class="platform-card">
+          <h2>Ruhige Bedienung</h2>
+          <p>Klare Schritte für Entwürfe, Stimme und Bausteine – ohne Überfrachtung auf dem Smartphone oder Tablet.</p>
+        </article>
+        <article class="platform-card">
+          <h2>Volle Selbstbestimmung</h2>
+          <p>Entwürfe lassen sich in Ruhe prüfen und anpassen, bevor Inhalte freigegeben werden.</p>
+        </article>
+        <article class="platform-card">
+          <h2>Direkte Verbindung</h2>
+          <p>Verknüpft eure Angaben mit den Bereichen DNA, Teams und Gemeinsamkeiten auf einen Blick.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="/assets/js/layout.js"></script>
+</body>
+</html>

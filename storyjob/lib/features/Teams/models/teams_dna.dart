@@ -1,6 +1,21 @@
 // lib/features/Teams/models/teams_dna.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:storyjob/core/values/story_values_canon.dart';
 import 'package:storyjob/features/identity/models/story_identity.dart';
+
+class SymbiosisInsight {
+  final List<String> sharedValues;
+  final String teamContribution;
+  final String talentContribution;
+  final String headline;
+
+  const SymbiosisInsight({
+    required this.sharedValues,
+    required this.teamContribution,
+    required this.talentContribution,
+    required this.headline,
+  });
+}
 
 class TeamDna {
   final String teamId;
@@ -14,6 +29,7 @@ class TeamDna {
   final List<String> values;
   final List<String> workstyle;
   final List<String> communities;
+  final List<String> learningSpaces;
   final List<String> benefits;
   final bool welcomesCareerChangers;
   final String careerChangerBridgeText;
@@ -35,6 +51,7 @@ class TeamDna {
     this.values = const [],
     this.workstyle = const [],
     this.communities = const [],
+    this.learningSpaces = const [],
     this.benefits = const [],
     this.welcomesCareerChangers = true,
     this.careerChangerBridgeText = '',
@@ -54,59 +71,150 @@ class TeamDna {
   bool get hasMediaStory => hasIntroVideo || hasAudioStory;
 
   List<String> sharedValuesWith(StoryIdentity identity) {
-    final teamSet = values.map((e) => e.trim().toLowerCase()).toSet();
-    return identity.values
-        .where((v) => teamSet.contains(v.trim().toLowerCase()))
-        .toList();
+    final teamKeys = StoryValuesCanon.toKeySet(values);
+    final seen = <String>{};
+    final result = <String>[];
+
+    for (final raw in identity.values) {
+      final key = StoryValuesCanon.toKey(raw);
+      if (key.isEmpty || !teamKeys.contains(key)) continue;
+      if (seen.add(key)) {
+        result.add(StoryValuesCanon.toLabel(raw));
+      }
+    }
+    return result;
   }
 
   List<String> sharedCommunitiesWith(StoryIdentity identity) {
-    final teamSet = communities.map((e) => e.trim().toLowerCase()).toSet();
+    final teamSet = communities
+        .map((e) => e.trim().toLowerCase())
+        .where((e) => e.isNotEmpty)
+        .toSet();
     return identity.communities
         .where((c) => teamSet.contains(c.trim().toLowerCase()))
         .toList();
   }
 
   List<String> sharedWorkstyleWith(StoryIdentity identity) {
-    final teamSet = workstyle.map((e) => e.trim().toLowerCase()).toSet();
-    return identity.workstyle
-        .where((w) => teamSet.contains(w.trim().toLowerCase()))
-        .toList();
+    final teamKeys = StoryValuesCanon.toKeySet(workstyle);
+    final teamRaw = workstyle
+        .map((e) => e.trim().toLowerCase())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+
+    return identity.workstyle.where((w) {
+      final lower = w.trim().toLowerCase();
+      if (lower.isEmpty) return false;
+      final key = StoryValuesCanon.toKey(w);
+      return teamRaw.contains(lower) ||
+          (key.isNotEmpty && teamKeys.contains(key));
+    }).toList();
   }
 
   int resonanceScoreWith(StoryIdentity identity) {
-    final sharedVals = sharedValuesWith(identity).length;
+    final teamKeys = StoryValuesCanon.toKeySet(values);
+    final talentKeys = StoryValuesCanon.toKeySet(identity.values);
+    final sharedKeys = teamKeys.intersection(talentKeys);
+
+    double matchedWeight = 0.0;
+    double totalPossibleWeight = 0.0;
+
+    for (final key in teamKeys) {
+      final w = StoryValuesCanon.weightOf(key);
+      totalPossibleWeight += w;
+      if (sharedKeys.contains(key)) {
+        matchedWeight += w;
+      }
+    }
+
     final sharedComms = sharedCommunitiesWith(identity).length;
     final sharedWork = sharedWorkstyleWith(identity).length;
-    final orientationBonus =
-        (welcomesCareerChangers && identity.isOpenForNewPaths) ? 1 : 0;
+    final totalSecondary = communities.length + workstyle.length;
 
-    final totalAnchors =
-        (values.length + communities.length + workstyle.length).clamp(1, 24);
-    final weightedHits =
-        (sharedVals * 2.0) + sharedComms + sharedWork + orientationBonus;
+    if (totalPossibleWeight <= 0 && totalSecondary <= 0) {
+      return 50;
+    }
 
-    final rawScore = 50 + ((weightedHits / totalAnchors) * 49).round();
+    final valueRatio =
+        totalPossibleWeight > 0 ? (matchedWeight / totalPossibleWeight) : 0.0;
+    final secondaryRatio =
+        totalSecondary > 0 ? ((sharedComms + sharedWork) / totalSecondary) : 0.0;
+
+    final combinedRatio = (totalPossibleWeight > 0 && totalSecondary > 0)
+        ? ((valueRatio * 0.75) + (secondaryRatio * 0.25))
+        : (totalPossibleWeight > 0 ? valueRatio : secondaryRatio);
+
+    final rawScore = 50 + (combinedRatio * 49).round();
     return rawScore.clamp(50, 99);
+  }
+
+  StoryBridgeAssessment bridgeAssessmentFor(StoryIdentity identity) {
+    return StoryValuesCanon.evaluateBridge(
+      teamWelcomesCareerChangers: welcomesCareerChangers,
+      talentValues: identity.values,
+      talentExplicitlyOpenForChange: identity.isOpenForNewPaths,
+      customBridgeNote: careerChangerBridgeText,
+    );
   }
 
   String bridgeSummaryFor(StoryIdentity identity) {
     final sharedVals = sharedValuesWith(identity);
+    final bridge = bridgeAssessmentFor(identity);
+
     if (sharedVals.isNotEmpty) {
       final joined = sharedVals.take(3).join(' • ');
-      if (welcomesCareerChangers) {
-        return 'Gemeinsame Werte: $joined – offen für Quereinstieg & echte Haltung.';
+      if (bridge.isActive) {
+        return 'Gemeinsame Werte: $joined – ${bridge.reason}';
       }
       return 'Gemeinsame Werte: $joined – starke Basis für Zusammenarbeit.';
     }
-    if (welcomesCareerChangers) {
-      return careerChangerBridgeText.trim().isNotEmpty
-          ? careerChangerBridgeText.trim()
-          : 'Offen für Quereinsteiger & Neuorientierung – Haltung zählt vor Papier.';
+
+    if (bridge.isActive) {
+      return bridge.reason;
     }
+
     return missionQuote.trim().isNotEmpty
         ? missionQuote.trim()
         : 'Kultur & Zusammenarbeit auf Augenhöhe.';
+  }
+
+  SymbiosisInsight symbiosisSummaryFor({
+    required List<String> talentValues,
+    List<String> talentStrengths = const [],
+  }) {
+    final teamKeys = StoryValuesCanon.toKeySet(values);
+    final seenShared = <String>{};
+    final shared = <String>[];
+
+    for (final raw in talentValues) {
+      final key = StoryValuesCanon.toKey(raw);
+      if (key.isEmpty || !teamKeys.contains(key)) continue;
+      if (seenShared.add(key)) {
+        shared.add(StoryValuesCanon.toLabel(raw));
+      }
+    }
+
+    final teamPart = learningSpaces.isNotEmpty
+        ? learningSpaces.take(2).join(', ')
+        : (careerChangerBridgeText.trim().isNotEmpty
+            ? careerChangerBridgeText.trim()
+            : 'Praxis & Begleitung im Alltag');
+
+    final talentPart = talentStrengths.isNotEmpty
+        ? talentStrengths.take(2).join(', ')
+        : 'Haltung & eigene Impulse';
+
+    final sharedText = shared.isNotEmpty
+        ? 'Teilt: ${shared.take(3).join(', ')}'
+        : 'Werte-Abgleich offen';
+
+    return SymbiosisInsight(
+      sharedValues: shared,
+      teamContribution: 'Team-Raum: $teamPart',
+      talentContribution: 'Macher-Beitrag: $talentPart',
+      headline:
+          '$sharedText · Team-Raum: $teamPart · Macher-Beitrag: $talentPart',
+    );
   }
 
   TeamDna copyWith({
@@ -121,6 +229,7 @@ class TeamDna {
     List<String>? values,
     List<String>? workstyle,
     List<String>? communities,
+    List<String>? learningSpaces,
     List<String>? benefits,
     bool? welcomesCareerChangers,
     String? careerChangerBridgeText,
@@ -142,6 +251,7 @@ class TeamDna {
       values: values ?? this.values,
       workstyle: workstyle ?? this.workstyle,
       communities: communities ?? this.communities,
+      learningSpaces: learningSpaces ?? this.learningSpaces,
       benefits: benefits ?? this.benefits,
       welcomesCareerChangers:
           welcomesCareerChangers ?? this.welcomesCareerChangers,
@@ -155,6 +265,17 @@ class TeamDna {
     );
   }
 
+  static String _parseString(dynamic raw, {String fallback = ''}) {
+    if (raw is String) return raw;
+    if (raw == null) return fallback;
+    return raw.toString();
+  }
+
+  static String? _parseNullableString(dynamic raw) {
+    if (raw is String && raw.trim().isNotEmpty) return raw;
+    return null;
+  }
+
   static List<String> _parseList(dynamic raw) {
     if (raw is List) {
       return raw
@@ -166,26 +287,32 @@ class TeamDna {
   }
 
   factory TeamDna.fromMap(Map<String, dynamic> map, String id) {
+    final parsedValues = _parseList(map['values']);
+    final fallbackValues =
+        parsedValues.isNotEmpty ? parsedValues : _parseList(map['cultureTags']);
+    final normalizedValues = StoryValuesCanon.normalizeLabelList(fallbackValues);
+
     return TeamDna(
       teamId: id,
-      name: map['name'] ?? '',
-      website: map['website'] ?? '',
-      industry: map['industry'] ?? '',
-      location: map['location'] ?? '',
-      missionQuote: map['missionQuote'] ?? '',
-      purposeVision: map['purposeVision'] ?? '',
-      teamSpiritQuote: map['teamSpiritQuote'] ?? '',
-      values: _parseList(map['values']),
+      name: _parseString(map['name']),
+      website: _parseString(map['website']),
+      industry: _parseString(map['industry']),
+      location: _parseString(map['location']),
+      missionQuote: _parseString(map['missionQuote']),
+      purposeVision: _parseString(map['purposeVision']),
+      teamSpiritQuote: _parseString(map['teamSpiritQuote']),
+      values: normalizedValues,
       workstyle: _parseList(map['workstyle']),
       communities: _parseList(map['communities']),
+      learningSpaces: _parseList(map['learningSpaces']),
       benefits: _parseList(map['benefits']),
-      welcomesCareerChangers: map['welcomesCareerChangers'] ?? true,
-      careerChangerBridgeText: map['careerChangerBridgeText'] ?? '',
-      introVideoTitle: map['introVideoTitle'] ?? '',
-      logoUrl: map['logoUrl'],
-      videoStoryUrl: map['videoStoryUrl'],
-      audioStoryUrl: map['audioStoryUrl'],
-      isVerified: map['isVerified'] ?? false,
+      welcomesCareerChangers: map['welcomesCareerChangers'] as bool? ?? true,
+      careerChangerBridgeText: _parseString(map['careerChangerBridgeText']),
+      introVideoTitle: _parseString(map['introVideoTitle']),
+      logoUrl: _parseNullableString(map['logoUrl']),
+      videoStoryUrl: _parseNullableString(map['videoStoryUrl']),
+      audioStoryUrl: _parseNullableString(map['audioStoryUrl']),
+      isVerified: map['isVerified'] as bool? ?? false,
     );
   }
 
@@ -206,8 +333,10 @@ class TeamDna {
       'purposeVision': purposeVision,
       'teamSpiritQuote': teamSpiritQuote,
       'values': values,
+      'valueKeys': StoryValuesCanon.toKeySet(values).toList(),
       'workstyle': workstyle,
       'communities': communities,
+      'learningSpaces': learningSpaces,
       'benefits': benefits,
       'welcomesCareerChangers': welcomesCareerChangers,
       'careerChangerBridgeText': careerChangerBridgeText,

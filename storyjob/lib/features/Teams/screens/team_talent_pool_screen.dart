@@ -1,281 +1,803 @@
-// lib/features/Teams/screens/team_talent_pool_screen.dart
-import 'dart:math';
+﻿// lib/features/Teams/screens/team_talent_pool_screen.dart
+import 'dart:math' as math;
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:storyjob/core/theme/storyjob_theme.dart';
-import 'package:storyjob/core/widgets/glass_card.dart';
+import 'package:storyjob/core/matching/dna_canon_integration.dart';
+import 'package:storyjob/core/matching/dna_signal_model.dart';
+import 'package:storyjob/core/matching/explainable_resonance_card.dart';
+import 'package:storyjob/core/matching/matching_blackbox.dart';
 import 'package:storyjob/core/services/audio_service.dart';
+import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/values/story_values_canon.dart';
+import 'package:storyjob/core/widgets/glass_card.dart';
+import 'package:storyjob/core/widgets/subtle_confetti_burst.dart';
+import 'package:storyjob/features/Teams/models/teams_dna.dart';
+import 'package:storyjob/features/identity/models/story_identity.dart';
 import 'package:storyjob/features/messages/screens/story_dialog_screen.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 
 class TeamTalentPoolScreen extends StatefulWidget {
-  const TeamTalentPoolScreen({super.key});
+  final String? teamId;
+
+  const TeamTalentPoolScreen({
+    super.key,
+    this.teamId,
+  });
 
   @override
   State<TeamTalentPoolScreen> createState() => _TeamTalentPoolScreenState();
 }
 
 class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
-  int _selectedFilterIndex = 0;
+  String? _selectedValueKey;
+  bool _onlyHighResonance = false;
+  bool _onlyBridgeOrEngagement = false;
 
-  final List<String> _filters = const [
-    'Alle Macher (18)',
-    '🚒 Einsatzwesen & Ehrenamt',
-    '✨ Höchstes Werte-Match (90%+)',
-    '⚡ Macher & Haltung',
-    '🌱 Nachhaltigkeit & Impact',
-  ];
+  final SubtleConfettiController _confettiController = SubtleConfettiController();
+  bool _hasCelebratedPoolEncounter = false;
 
-  final List<Map<String, dynamic>> _talents = [
-    {
-      'name': 'Alex Mustermann',
-      'handle': 'alex',
-      'roleFocus': 'Vertriebsleitung & Projektentwicklung',
-      'matchScore': '95%',
-      'scoreValue': 95,
-      'isProtected': false,
-      'matchReason':
-          'Bringt bewiesene Krisenfestigkeit & Führungserfahrung aus dem Ehrenamt (Ehrenamt & Einsatzdienst) mit. Sucht echte Werte vor starren Hierarchien.',
-      'pillars': ['Krisenfestigkeit', 'Ehrenamt', 'Hands-on', 'Führung'],
-      'engagement': ['🚒 Feuerwehr', '🚑 Katastrophenschutz & Ehrenamt'],
-      'values': ['Verantwortung', 'Verlässlichkeit', 'Innovation'],
-      'audioDuration': '01:43 Min.',
-      'audioUrl': 'https://storyjob.de/demo_audio_peter.aac',
-      'audioPitchSnippet':
-          '„Warum für mich Verlässlichkeit und echter Teameinsatz an erster Stelle stehen...“',
-      'location': 'München • Hybrid / Remote',
-      'category': 'ehrenamt',
-      'accentColor': StoryJobTheme.cyanAccent,
-    },
-    {
-      'name': 'Sarah Lindner',
-      'handle': 'sarah_l',
-      'roleFocus': 'Scrum Master & Agile Coach',
-      'matchScore': '91%',
-      'scoreValue': 91,
-      'isProtected': true,
-      'matchReason':
-          'Hohe Empathie und Moderationsstärke. Engagiert in regionalen Bildungsinitiativen und Mentoring.',
-      'pillars': ['Teamfit', 'Kommunikation', 'Agilität'],
-      'engagement': ['🌱 Bildungs-Initiative', '📚 Mentoring'],
-      'values': ['Offenheit', 'Lernbereitschaft', 'Empathie'],
-      'audioDuration': '01:12 Min.',
-      'audioUrl': 'https://storyjob.de/demo_audio_sarah.aac',
-      'audioPitchSnippet':
-          '„Wie wir Teams befähigen, eigenständig Verantwortung zu übernehmen...“',
-      'location': 'München • Remote',
-      'category': 'macher',
-      'accentColor': StoryJobTheme.primaryViolet,
-    },
-    {
-      'name': 'Michael Gruber',
-      'handle': 'mgruber',
-      'roleFocus': 'GreenTech Ingenieur & Energieberater',
-      'matchScore': '88%',
-      'scoreValue': 88,
-      'isProtected': false,
-      'matchReason':
-          'Spezialisiert auf Photovoltaik-Großprojekte und Energiespeicher. Sucht Teams mit echtem Nachhaltigkeits-Fokus.',
-      'pillars': ['GreenTech', 'Pragmatismus', 'Umsetzung'],
-      'engagement': ['🌱 Bürgerenergie', '🔋 Solar-Netzwerk'],
-      'values': ['Nachhaltigkeit', 'Qualität', 'Zukunft'],
-      'audioDuration': '01:25 Min.',
-      'audioUrl': 'https://storyjob.de/demo_audio_michael.aac',
-      'audioPitchSnippet':
-          '„Projekte müssen nicht nur auf dem Papier grün sein, sondern in der Praxis funktionieren...“',
-      'location': 'München / Nürnberg • Hybrid',
-      'category': 'nachhaltig',
-      'accentColor': StoryJobTheme.mintSuccess,
-    },
-  ];
+  String get _effectiveTeamId {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (uid.isNotEmpty) return uid;
+    return widget.teamId?.trim() ?? '';
+  }
 
   @override
   void dispose() {
+    _confettiController.dispose();
     AudioService.stopAudio();
     super.dispose();
   }
 
-  List<Map<String, dynamic>> _getFilteredTalents() {
-    if (_selectedFilterIndex == 1) {
-      return _talents.where((t) => t['category'] == 'ehrenamt').toList();
-    } else if (_selectedFilterIndex == 2) {
-      return _talents.where((t) => (t['scoreValue'] as int) >= 90).toList();
-    } else if (_selectedFilterIndex == 3) {
-      return _talents.where((t) {
-        final pillarsList = t['pillars'];
-        if (pillarsList is List<dynamic>) {
-          return pillarsList.contains('Führung');
-        }
-        return t['category'] == 'macher';
-      }).toList();
-    } else if (_selectedFilterIndex == 4) {
-      return _talents.where((t) => t['category'] == 'nachhaltig').toList();
+  void _showSubtleFeedback(String message) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    final palette = StoryJobPalette.resolve(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: palette.cardSurfaceElevated,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(milliseconds: 2200),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: palette.cardBorder,
+              width: 0.8,
+            ),
+          ),
+          content: Row(
+            children: [
+              Icon(
+                Icons.auto_awesome_rounded,
+                size: 16,
+                color: palette.cyanAccent,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+  }
+
+  void _triggerSuccessPulse(String message) {
+    _confettiController.celebrate(haptic: true);
+    _showSubtleFeedback(message);
+  }
+
+  List<String> _extractStringList(dynamic raw) {
+    if (raw is! List) return const [];
+    return raw
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
+  PartyDnaDeclaration _buildTeamDeclaration({
+    required TeamDna? currentTeam,
+    required List<String> fallbackValues,
+  }) {
+    final rawValues = fallbackValues.isNotEmpty
+        ? fallbackValues
+        : const ['AugenhÃ¶he', 'Teamgeist', 'Verantwortung'];
+
+    return PartyDnaDeclaration(
+      role: DnaPartyRole.team,
+      rawCoreValues: rawValues,
+      workStyleSignals: const [
+        WorkStyleCondition.collaborativeAlignment,
+        WorkStyleCondition.handsOnImplementation,
+      ],
+      paceStructureAxis: 0.60,
+      autonomyAxis: 0.72,
+      collaborationFocusAxis: 0.68,
+      learningPreferences: const [
+        LearningPreference.handsOnPraxis,
+        LearningPreference.peerExchange,
+      ],
+      lateralEntryInterest: true,
+      signalProvenances: [
+        SignalProvenance(
+          origin: SignalOriginType.teamContextDefinition,
+          capturedAt: DateTime.now(),
+          sourceReferenceId: currentTeam?.toString(),
+        ),
+      ],
+    );
+  }
+
+  PartyDnaDeclaration _buildTalentDeclaration({
+    required StoryIdentity identity,
+    required List<String> normalizedValues,
+    required bool hasBridgeOrEngagement,
+  }) {
+    final valuesForDna = normalizedValues.isNotEmpty
+        ? normalizedValues
+        : _extractStringList(identity.values);
+
+    return PartyDnaDeclaration(
+      role: DnaPartyRole.talent,
+      rawCoreValues: valuesForDna,
+      workStyleSignals: const [
+        WorkStyleCondition.handsOnImplementation,
+        WorkStyleCondition.exploratoryProblemSolving,
+      ],
+      paceStructureAxis: 0.62,
+      autonomyAxis: 0.75,
+      collaborationFocusAxis: 0.66,
+      learningPreferences: const [
+        LearningPreference.handsOnPraxis,
+        LearningPreference.directFeedback,
+      ],
+      lateralEntryInterest: hasBridgeOrEngagement || identity.isOpenForNewPaths,
+      signalProvenances: [
+        SignalProvenance(
+          origin: SignalOriginType.selfDeclaration,
+          capturedAt: DateTime.now(),
+        ),
+      ],
+    );
+  }
+
+  Map<String, dynamic> _buildTalentEntry({
+    required DocumentSnapshot doc,
+    required TeamDna? currentTeam,
+    required StoryJobPalette palette,
+  }) {
+    final rawData = doc.data();
+    final data = rawData is Map
+        ? Map<String, dynamic>.from(rawData)
+        : <String, dynamic>{};
+    final identity = StoryIdentity.fromMap(data);
+
+    final rawName = data['name'] ?? data['displayName'];
+    final name = (rawName is String && rawName.trim().isNotEmpty)
+        ? rawName.trim()
+        : 'StoryJobÂ® Macher';
+    final rawHandle = data['handle'];
+    final handle = (rawHandle is String && rawHandle.trim().isNotEmpty)
+        ? rawHandle.trim()
+        : doc.id;
+
+    final rawRole = data['roleFocus'] ?? data['headline'];
+    final roleFocus =
+        (rawRole is String && rawRole.trim().isNotEmpty) ? rawRole.trim() : '';
+
+    final location = data['location'] as String? ?? '';
+    final isProtected = data['isProtected'] as bool? ?? false;
+
+    final rawValues = _extractStringList(
+      data['values'] ?? data['cultureValues'] ?? identity.values,
+    );
+    final normalizedValues = StoryValuesCanon.normalizeLabelList(rawValues);
+    final valueKeys = StoryValuesCanon.toKeySet(normalizedValues);
+
+    final engagement = _extractStringList(
+      data['engagement'] ?? identity.communities,
+    );
+    final strengths = _extractStringList(
+      data['pillars'] ?? data['strengths'] ?? identity.workstyle,
+    );
+
+    final sharedValues = currentTeam != null
+        ? currentTeam.sharedValuesWith(identity)
+        : <String>[];
+    final sharedValueKeys = StoryValuesCanon.toKeySet(sharedValues);
+
+    final rawScore = data['matchScoreValue'] ?? data['matchScore'];
+    final int scoreValue = currentTeam != null
+        ? currentTeam.resonanceScoreWith(identity)
+        : ((rawScore is num) ? rawScore.toInt().clamp(0, 100) : 0);
+
+    final String matchScoreLabel =
+        scoreValue > 0 ? '$scoreValue%' : 'Werte-Check';
+
+    final SymbiosisInsight? symbiosis = currentTeam?.symbiosisSummaryFor(
+      talentValues: normalizedValues,
+      talentStrengths: strengths,
+    );
+
+    final bool hasBridgeOrEngagement =
+        identity.isOpenForNewPaths || engagement.isNotEmpty;
+
+    final ExplainableMatchSnapshot resonanceSnapshot =
+        DnaCanonIntegration.evaluateWithCanon(
+      doc: doc,
+      talent: _buildTalentDeclaration(
+        identity: identity,
+        normalizedValues: normalizedValues,
+        hasBridgeOrEngagement: hasBridgeOrEngagement,
+      ),
+      team: _buildTeamDeclaration(
+        currentTeam: currentTeam,
+        fallbackValues: sharedValues,
+      ),
+    );
+
+    final explicitReason = data['matchReason'] as String? ?? '';
+    final String matchReason = explicitReason.trim().isNotEmpty
+        ? explicitReason.trim()
+        : (resonanceSnapshot.explainableSummary.isNotEmpty
+            ? resonanceSnapshot.explainableSummary
+            : (symbiosis?.headline ?? ''));
+
+    final audioDuration = data['audioDuration'] as String? ?? '';
+    final audioPitchSnippet = data['audioPitchSnippet'] as String? ?? '';
+    final rawAudioUrl = data['audioUrl'] ?? data['audioStoryUrl'];
+    final audioUrl = (rawAudioUrl is String && rawAudioUrl.trim().isNotEmpty)
+        ? rawAudioUrl.trim()
+        : null;
+
+    Color accentColor = palette.cyanAccent;
+    if (sharedValues.isNotEmpty) {
+      accentColor = palette.primaryViolet;
+    } else if (hasBridgeOrEngagement) {
+      accentColor = palette.mintSuccess;
     }
-    return _talents;
+
+    return {
+      'uid': doc.id,
+      'name': name,
+      'handle': handle,
+      'roleFocus': roleFocus,
+      'location': location,
+      'isProtected': isProtected,
+      'values': normalizedValues,
+      'valueKeys': valueKeys,
+      'sharedValues': sharedValues,
+      'sharedValueKeys': sharedValueKeys,
+      'engagement': engagement,
+      'pillars': strengths,
+      'scoreValue': scoreValue,
+      'matchScore': matchScoreLabel,
+      'matchReason': matchReason,
+      'resonanceSnapshot': resonanceSnapshot,
+      'teamContribution': symbiosis?.teamContribution ?? '',
+      'talentContribution': symbiosis?.talentContribution ?? '',
+      'audioDuration': audioDuration,
+      'audioPitchSnippet': audioPitchSnippet,
+      'audioUrl': audioUrl,
+      'hasBridgeOrEngagement': hasBridgeOrEngagement,
+      'accentColor': accentColor,
+    };
+  }
+
+  List _collectDynamicValueFilters(List talents) {
+    final seenKeys = <String>{};
+    final filters = [];
+
+    for (final talent in talents) {
+      if (talent is! Map) continue;
+      final rawValues = talent['values'];
+      if (rawValues is! List) continue;
+      for (final item in rawValues) {
+        final rawVal = item.toString();
+        final key = StoryValuesCanon.toKey(rawVal);
+        if (key.isEmpty || !seenKeys.add(key)) continue;
+        filters.add({
+          'key': key,
+          'label': StoryValuesCanon.toLabel(rawVal),
+        });
+      }
+    }
+
+    filters.sort(
+      (a, b) =>
+          (a['label'] ?? '').toString().compareTo((b['label'] ?? '').toString()),
+    );
+    return filters;
+  }
+
+  List _applyFilters(List talents) {
+    final result = [];
+    for (final item in talents) {
+      if (item is! Map) continue;
+      if (_onlyHighResonance) {
+        final score = item['scoreValue'] as int? ?? 0;
+        if (score < 85) continue;
+      }
+
+      if (_onlyBridgeOrEngagement) {
+        final hasFlag = item['hasBridgeOrEngagement'] as bool? ?? false;
+        if (!hasFlag) continue;
+      }
+
+      final selectedKey = _selectedValueKey;
+      if (selectedKey != null && selectedKey.isNotEmpty) {
+        final rawKeys = item['valueKeys'];
+        final hasKey = rawKeys is Set && rawKeys.contains(selectedKey);
+        if (!hasKey) continue;
+      }
+
+      result.add(item);
+    }
+    return result;
+  }
+
+  void _maybeCelebrateEncounter(List filteredTalents) {
+    if (_hasCelebratedPoolEncounter || filteredTalents.isEmpty) return;
+    final firstItem = filteredTalents.first;
+    final topSnapshot = firstItem is Map
+        ? firstItem['resonanceSnapshot'] as ExplainableMatchSnapshot?
+        : null;
+    if (topSnapshot != null && topSnapshot.encounterMoment.triggerSubtleConfetti) {
+      _hasCelebratedPoolEncounter = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _confettiController.celebrate(haptic: true);
+        _showSubtleFeedback(topSnapshot.encounterMoment.feedbackToast);
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final filteredTalents = _getFilteredTalents();
+    final palette = StoryJobPalette.resolve(context);
     final topInset = MediaQuery.of(context).padding.top + kToolbarHeight + 8;
+    final teamId = _effectiveTeamId;
 
-    return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(20.0, topInset, 20.0, 8.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: StoryJobTheme.cardSurfaceElevated,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: StoryJobTheme.cardBorder),
-                  ),
-                  child: Row(
-                    children: const [
-                      Icon(Icons.shield_outlined,
-                          color: StoryJobTheme.cyanAccent, size: 16),
-                      SizedBox(width: 6),
-                      Text(
-                        'Anonymitäts-Schutz aktiv',
-                        style: TextStyle(
-                          color: StoryJobTheme.textPrimary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+    return SubtleConfettiOverlay(
+      controller: _confettiController,
+      child: ColoredBox(
+        color: palette.backgroundBase,
+        child: StreamBuilder(
+          stream: teamId.isNotEmpty
+              ? FirebaseFirestore.instance
+                  .collection('companies')
+                  .doc(teamId)
+                  .snapshots()
+              : null,
+          builder: (context, teamSnapshot) {
+            final rawTeamSnap = teamSnapshot.data;
+            final DocumentSnapshot? teamDoc =
+                rawTeamSnap is DocumentSnapshot ? rawTeamSnap : null;
+            final rawTeamData = (teamDoc != null && teamDoc.exists)
+                ? teamDoc.data()
+                : null;
+            final safeTeamMap = rawTeamData is Map
+                ? Map<String, dynamic>.from(rawTeamData)
+                : null;
+            final TeamDna? currentTeam = (teamDoc != null &&
+                    safeTeamMap != null &&
+                    safeTeamMap.isNotEmpty)
+                ? TeamDna.fromMap(safeTeamMap, teamDoc.id)
+                : null;
+
+            return StreamBuilder(
+              stream: FirebaseFirestore.instance
+                  .collection('story_identities')
+                  .snapshots(),
+              builder: (context, snapshot) {
+                final rawSnap = snapshot.data;
+                final QuerySnapshot? querySnap =
+                    rawSnap is QuerySnapshot ? rawSnap : null;
+                final rawDocs = querySnap?.docs;
+                final allTalents = rawDocs != null
+                    ? rawDocs
+                        .map(
+                          (doc) => _buildTalentEntry(
+                            doc: doc,
+                            currentTeam: currentTeam,
+                            palette: palette,
+                          ),
+                        )
+                        .toList()
+                    : const [];
+
+                final dynamicValueFilters =
+                    _collectDynamicValueFilters(allTalents);
+                final filteredTalents = _applyFilters(allTalents);
+                _maybeCelebrateEncounter(filteredTalents);
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(20.0, topInset, 20.0, 8.0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.cardSurfaceElevated,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: palette.cardBorder,
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.shield_outlined,
+                                  color: palette.cyanAccent,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'AnonymitÃ¤ts-Schutz aktiv',
+                                  style: TextStyle(
+                                    color: palette.textPrimary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.primaryViolet.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: palette.primaryViolet.withValues(alpha: 0.35),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              'Werte-Symbiose',
+                              style: TextStyle(
+                                color: palette.textPrimary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding:
+                          const EdgeInsets.fromLTRB(20.0, 8.0, 20.0, 10.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'TALENT-POOL â€¢ WERTE-RESONANZ',
+                            style: TextStyle(
+                              color: palette.cyanAccent,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            allTalents.isEmpty
+                                ? 'Macher entdecken'
+                                : 'Macher entdecken (${filteredTalents.length})',
+                            style: TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              color: palette.textPrimary,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20.0,
+                        vertical: 4.0,
+                      ),
+                      child: SizedBox(
+                        height: 38,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const ClampingScrollPhysics(),
+                          children: [
+                            ChoiceChip(
+                              label: const Text('Alle'),
+                              selected: !_onlyHighResonance &&
+                                  !_onlyBridgeOrEngagement &&
+                                  _selectedValueKey == null,
+                              onSelected: (selected) {
+                                if (selected) {
+                                  HapticFeedback.selectionClick();
+                                  setState(() {
+                                    _onlyHighResonance = false;
+                                    _onlyBridgeOrEngagement = false;
+                                    _selectedValueKey = null;
+                                  });
+                                }
+                              },
+                              selectedColor: palette.primaryViolet,
+                              backgroundColor: palette.cardSurfaceElevated,
+                              labelStyle: TextStyle(
+                                color: (!_onlyHighResonance &&
+                                        !_onlyBridgeOrEngagement &&
+                                        _selectedValueKey == null)
+                                    ? Colors.white
+                                    : palette.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(
+                                  color: (!_onlyHighResonance &&
+                                          !_onlyBridgeOrEngagement &&
+                                          _selectedValueKey == null)
+                                      ? palette.primaryViolet
+                                      : palette.cardBorder,
+                                  width: 0.8,
+                                ),
+                              ),
+                              showCheckmark: false,
+                            ),
+                            const SizedBox(width: 8),
+                            ChoiceChip(
+                              label: const Text('Starke Resonanz (85%+)'),
+                              selected: _onlyHighResonance,
+                              onSelected: (selected) {
+                                HapticFeedback.selectionClick();
+                                setState(() => _onlyHighResonance = selected);
+                              },
+                              selectedColor: palette.primaryViolet,
+                              backgroundColor: palette.cardSurfaceElevated,
+                              labelStyle: TextStyle(
+                                color: _onlyHighResonance
+                                    ? Colors.white
+                                    : palette.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(
+                                  color: _onlyHighResonance
+                                      ? palette.primaryViolet
+                                      : palette.cardBorder,
+                                  width: 0.8,
+                                ),
+                              ),
+                              showCheckmark: false,
+                            ),
+                            const SizedBox(width: 8),
+                            ChoiceChip(
+                              label: const Text('Wandel & Engagement'),
+                              selected: _onlyBridgeOrEngagement,
+                              onSelected: (selected) {
+                                HapticFeedback.selectionClick();
+                                setState(
+                                  () => _onlyBridgeOrEngagement = selected,
+                                );
+                              },
+                              selectedColor: palette.primaryViolet,
+                              backgroundColor: palette.cardSurfaceElevated,
+                              labelStyle: TextStyle(
+                                color: _onlyBridgeOrEngagement
+                                    ? Colors.white
+                                    : palette.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(
+                                  color: _onlyBridgeOrEngagement
+                                      ? palette.primaryViolet
+                                      : palette.cardBorder,
+                                  width: 0.8,
+                                ),
+                              ),
+                              showCheckmark: false,
+                            ),
+                            for (final filterMap in dynamicValueFilters) ...[
+                              const SizedBox(width: 8),
+                              Builder(
+                                builder: (context) {
+                                  final filterKey =
+                                      filterMap['key']?.toString() ?? '';
+                                  final filterLabel =
+                                      filterMap['label']?.toString() ?? '';
+                                  return ChoiceChip(
+                                    label: Text(filterLabel),
+                                    selected: _selectedValueKey == filterKey,
+                                    onSelected: (selected) {
+                                      HapticFeedback.selectionClick();
+                                      setState(() {
+                                        _selectedValueKey =
+                                            selected ? filterKey : null;
+                                      });
+                                    },
+                                    selectedColor: palette.primaryViolet,
+                                    backgroundColor: palette.cardSurfaceElevated,
+                                    labelStyle: TextStyle(
+                                      color: _selectedValueKey == filterKey
+                                          ? Colors.white
+                                          : palette.textSecondary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                      side: BorderSide(
+                                        color: _selectedValueKey == filterKey
+                                            ? palette.primaryViolet
+                                            : palette.cardBorder,
+                                        width: 0.8,
+                                      ),
+                                    ),
+                                    showCheckmark: false,
+                                  );
+                                },
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: StoryJobTheme.primaryViolet.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                        color:
-                            StoryJobTheme.primaryViolet.withValues(alpha: 0.35)),
-                  ),
-                  child: const Text(
-                    'Werte-Geprüft ✨',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
                     ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20.0, 8.0, 20.0, 10.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text(
-                  'TALENT-POOL • WERTE-MATCHING',
-                  style: TextStyle(
-                    color: StoryJobTheme.cyanAccent,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Echte Macher entdecken',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    color: StoryJobTheme.textPrimary,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
-            child: SizedBox(
-              height: 38,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _filters.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final isSelected = _selectedFilterIndex == index;
-                  return ChoiceChip(
-                    label: Text(_filters[index]),
-                    selected: isSelected,
-                    onSelected: (selected) {
-                      if (selected) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _selectedFilterIndex = index);
-                      }
-                    },
-                    selectedColor: StoryJobTheme.primaryViolet,
-                    backgroundColor: StoryJobTheme.cardSurfaceElevated,
-                    labelStyle: TextStyle(
-                      color: isSelected
-                          ? Colors.white
-                          : StoryJobTheme.textSecondary,
-                      fontSize: 12,
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.w500,
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: _buildPoolBody(snapshot, filteredTalents, palette),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(
-                        color: isSelected
-                            ? StoryJobTheme.primaryViolet
-                            : StoryJobTheme.cardBorder,
-                      ),
-                    ),
-                    showCheckmark: false,
-                  );
-                },
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: filteredTalents.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Keine Macher für diese Auswahl gefunden.',
-                      style: TextStyle(
-                          color: StoryJobTheme.textSecondary, fontSize: 13),
-                    ),
-                  )
-                : ListView.separated(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20.0, 8.0, 20.0, 110.0),
-                    itemCount: filteredTalents.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 16),
-                    itemBuilder: (context, index) {
-                      return TeamTalentCard(talentData: filteredTalents[index]);
-                    },
-                  ),
-          ),
-        ],
+                  ],
+                );
+              },
+            );
+          },
+        ),
       ),
+    );
+  }
+
+  Widget _buildPoolBody(
+    AsyncSnapshot snapshot,
+    List filteredTalents,
+    StoryJobPalette palette,
+  ) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return Center(
+        child: CircularProgressIndicator(
+          color: palette.cyanAccent,
+          strokeWidth: 2,
+        ),
+      );
+    }
+
+    if (snapshot.hasError) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Text(
+            'Macher-Profile konnten aktuell nicht geladen werden.',
+            style: TextStyle(
+              color: palette.textSecondary,
+              fontSize: 13,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    if (filteredTalents.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Text(
+            'Noch keine passenden Macher-Profile fÃ¼r die aktuelle Auswahl vorhanden.',
+            style: TextStyle(
+              color: palette.textSecondary,
+              fontSize: 13,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    final topEntry = filteredTalents.first;
+    final topSnapshot = topEntry is Map
+        ? topEntry['resonanceSnapshot'] as ExplainableMatchSnapshot?
+        : null;
+    final topName = topEntry is Map
+        ? (topEntry['name'] as String? ?? 'StoryJobÂ® Macher')
+        : 'StoryJobÂ® Macher';
+    final topUidOrHandle =
+        topEntry is Map ? (topEntry['uid'] ?? topEntry['handle'] ?? '') : '';
+    final topRole =
+        topEntry is Map ? (topEntry['roleFocus'] as String? ?? '') : '';
+    final topScore =
+        topEntry is Map ? (topEntry['matchScore'] as String? ?? '') : '';
+    final hasFeaturedCard = topSnapshot != null;
+
+    return ListView.separated(
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20.0, 8.0, 20.0, 110.0),
+      itemCount: filteredTalents.length + (hasFeaturedCard ? 1 : 0),
+      separatorBuilder: (_, sepIndex) => const SizedBox(height: 16),
+      itemBuilder: (context, index) {
+        if (hasFeaturedCard && index == 0) {
+          return ExplainableResonanceCard(
+            snapshot: topSnapshot,
+            partyDisplayName: topName,
+            onUseMessageStarter: (starterText) {
+              _triggerSuccessPulse(
+                'GesprÃ¤chsimpuls fÃ¼r $topName Ã¼bernommen â€“ Dialog startet.',
+              );
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => StoryDialogScreen(
+                    chatId: 'chat_$topUidOrHandle',
+                    targetName: topName,
+                    roleContext: topRole,
+                    matchScore: topScore,
+                  ),
+                ),
+              );
+            },
+          );
+        }
+
+        final talentIndex = hasFeaturedCard ? index - 1 : index;
+        final rawEntry = filteredTalents[talentIndex];
+        final entryMap = rawEntry is Map
+            ? Map<String, dynamic>.from(rawEntry)
+            : <String, dynamic>{};
+        return TeamTalentCard(
+          talentData: entryMap,
+          onCompletedAction: _triggerSuccessPulse,
+        );
+      },
     );
   }
 }
 
 class TeamTalentCard extends StatefulWidget {
   final Map<String, dynamic> talentData;
+  final ValueChanged<String>? onCompletedAction;
 
-  const TeamTalentCard({super.key, required this.talentData});
+  const TeamTalentCard({
+    super.key,
+    required this.talentData,
+    this.onCompletedAction,
+  });
 
   @override
   State<TeamTalentCard> createState() => _TeamTalentCardState();
@@ -286,13 +808,15 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
   bool _isBookmarked = false;
 
   Future<void> _toggleAudio(String? audioUrl) async {
-    HapticFeedback.lightImpact();
+    HapticFeedback.selectionClick();
     if (_isPlaying) {
       await AudioService.stopAudio();
+      if (!mounted) return;
       setState(() => _isPlaying = false);
     } else {
       if (audioUrl != null && audioUrl.isNotEmpty) {
         await AudioService.playAudio(audioUrl);
+        if (!mounted) return;
         setState(() => _isPlaying = true);
       }
     }
@@ -300,29 +824,43 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isProtected = widget.talentData['isProtected'] ?? false;
-    final name =
-        isProtected ? 'Geschütztes Profil' : widget.talentData['name'] as String;
-    final handle =
-        isProtected ? 'anonym' : widget.talentData['handle'] as String;
-    final roleFocus = widget.talentData['roleFocus'] as String;
-    final matchScore = widget.talentData['matchScore'] as String;
-    final double numericScore =
-        (widget.talentData['scoreValue'] as int).toDouble();
-    final matchReason = widget.talentData['matchReason'] as String;
-    final pillars = List<String>.from(widget.talentData['pillars'] ?? []);
-    final engagement = List<String>.from(widget.talentData['engagement'] ?? []);
-    final values = List<String>.from(widget.talentData['values'] ?? []);
-    final audioDuration = widget.talentData['audioDuration'] as String;
-    final audioPitchSnippet = widget.talentData['audioPitchSnippet'] as String;
-    final String? audioUrl = widget.talentData['audioUrl'] as String?;
-    final location = widget.talentData['location'] as String;
-    final Color accentColor = widget.talentData['accentColor'] as Color;
+    final palette = StoryJobPalette.resolve(context);
+    final bool isProtected = widget.talentData['isProtected'] as bool? ?? false;
+    final name = isProtected
+        ? 'GeschÃ¼tztes Profil'
+        : (widget.talentData['name'] as String? ?? 'StoryJobÂ® Macher');
+    final handle = isProtected
+        ? 'anonym'
+        : (widget.talentData['handle'] as String? ?? '');
+    final roleFocus = widget.talentData['roleFocus'] as String? ?? '';
+    final matchScore = widget.talentData['matchScore'] as String? ?? '';
+    final int numericScore = widget.talentData['scoreValue'] as int? ?? 0;
+    final matchReason = widget.talentData['matchReason'] as String? ?? '';
+    final rawPillars = widget.talentData['pillars'];
+    final pillars = rawPillars is List
+        ? rawPillars.map((e) => e.toString()).toList()
+        : <String>[];
+    final rawEngagement = widget.talentData['engagement'];
+    final engagement = rawEngagement is List
+        ? rawEngagement.map((e) => e.toString()).toList()
+        : <String>[];
+    final rawValues = widget.talentData['values'];
+    final values = rawValues is List
+        ? rawValues.map((e) => e.toString()).toList()
+        : <String>[];
+    final rawSharedKeys = widget.talentData['sharedValueKeys'];
+    final audioDuration = widget.talentData['audioDuration'] as String? ?? '';
+    final audioPitchSnippet =
+        widget.talentData['audioPitchSnippet'] as String? ?? '';
+    final audioUrl = widget.talentData['audioUrl'] as String?;
+    final location = widget.talentData['location'] as String? ?? '';
+    final accentColor =
+        widget.talentData['accentColor'] as Color? ?? palette.cyanAccent;
 
     return GlassCard(
       borderRadius: 22,
       borderGradient: isProtected ? null : StoryJobTheme.dnaCardBorder,
-      hasNeonGlow: !isProtected,
+      hasNeonGlow: false,
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,18 +874,17 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isProtected
-                      ? StoryJobTheme.cardSurfaceElevated
-                      : accentColor.withValues(alpha: 0.2),
+                      ? palette.cardSurfaceElevated
+                      : accentColor.withValues(alpha: 0.16),
                   border: Border.all(
-                    color: isProtected ? StoryJobTheme.cyanAccent : accentColor,
-                    width: 1.5,
+                    color: isProtected ? palette.cyanAccent : accentColor,
+                    width: 0.8,
                   ),
                 ),
                 child: Center(
                   child: Icon(
                     isProtected ? Icons.shield_rounded : Icons.person_rounded,
-                    color:
-                        isProtected ? StoryJobTheme.cyanAccent : Colors.white,
+                    color: isProtected ? palette.cyanAccent : accentColor,
                     size: 22,
                   ),
                 ),
@@ -359,63 +896,88 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          name,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: StoryJobTheme.textPrimary,
+                        Flexible(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: palette.textPrimary,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '@$handle',
-                          style: const TextStyle(
-                              fontSize: 12, color: StoryJobTheme.textSecondary),
-                        ),
+                        if (handle.isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            '@$handle',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      roleFocus,
-                      style: const TextStyle(
+                    if (roleFocus.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        roleFocus,
+                        style: TextStyle(
                           fontSize: 13,
-                          color: StoryJobTheme.cyanAccent,
-                          fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(location,
-                        style: const TextStyle(
-                            fontSize: 11.5, color: StoryJobTheme.textSecondary)),
+                          color: palette.cyanAccent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    if (location.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        location,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-              Column(
-                children: [
-                  SizedBox(
-                    width: 48,
-                    height: 26,
-                    child: CustomPaint(
-                      painter:
-                          _MiniCardArcPainter(progress: numericScore / 100.0),
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Text(
-                          matchScore,
-                          style: const TextStyle(
+              if (numericScore > 0)
+                Column(
+                  children: [
+                    SizedBox(
+                      width: 48,
+                      height: 26,
+                      child: CustomPaint(
+                        painter: _MiniCardArcPainter(
+                          progress: numericScore / 100.0,
+                          trackColor: palette.cardBorder,
+                        ),
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Text(
+                            matchScore,
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white),
+                              color: palette.textPrimary,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text('Team-Fit',
+                    const SizedBox(height: 2),
+                    Text(
+                      'Team-Fit',
                       style: TextStyle(
-                          fontSize: 9, color: StoryJobTheme.textSecondary)),
-                ],
-              ),
+                        fontSize: 9,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               IconButton(
                 padding: const EdgeInsets.only(left: 6),
                 constraints: const BoxConstraints(),
@@ -424,155 +986,221 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded,
                   color: _isBookmarked
-                      ? StoryJobTheme.amberEnergy
-                      : StoryJobTheme.textSecondary,
+                      ? palette.amberEnergy
+                      : palette.textSecondary,
                   size: 22,
                 ),
                 onPressed: () {
-                  HapticFeedback.lightImpact();
-                  setState(() => _isBookmarked = !_isBookmarked);
+                  final nextSaved = !_isBookmarked;
+                  setState(() => _isBookmarked = nextSaved);
+                  if (nextSaved) {
+                    widget.onCompletedAction?.call(
+                      '$name gemerkt â€“ Resonanz-Impuls gespeichert.',
+                    );
+                  } else {
+                    HapticFeedback.selectionClick();
+                  }
                 },
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: StoryJobTheme.primaryViolet.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                  color: StoryJobTheme.primaryViolet.withValues(alpha: 0.30)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: const [
-                    Icon(Icons.auto_awesome_rounded,
-                        color: StoryJobTheme.cyanAccent, size: 14),
-                    SizedBox(width: 6),
-                    Text(
-                      'Werte-Match für euer Team',
-                      style: TextStyle(
+          if (matchReason.isNotEmpty || pillars.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: palette.primaryViolet.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: palette.primaryViolet.withValues(alpha: 0.30),
+                  width: 0.8,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        color: palette.cyanAccent,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Werte-Symbiose fÃ¼r euer Team',
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: StoryJobTheme.cyanAccent),
+                          color: palette.cyanAccent,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (matchReason.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      matchReason,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: palette.textPrimary,
+                        height: 1.4,
+                      ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 4),
-                Text(matchReason,
-                    style: const TextStyle(
-                        fontSize: 12.5,
-                        color: StoryJobTheme.textPrimary,
-                        height: 1.4)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: pillars.map((pillar) {
-                    return Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.check_rounded,
-                            size: 12, color: StoryJobTheme.cyanAccent),
-                        const SizedBox(width: 3),
-                        Text(pillar,
-                            style: const TextStyle(
-                                color: StoryJobTheme.cyanAccent,
+                  if (pillars.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: pillars.map((pillar) {
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_rounded,
+                              size: 12,
+                              color: palette.cyanAccent,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              pillar,
+                              style: TextStyle(
+                                color: palette.cyanAccent,
                                 fontSize: 11,
-                                fontWeight: FontWeight.w600)),
-                        const SizedBox(width: 6),
-                      ],
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => _toggleAudio(audioUrl),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: StoryJobTheme.cardSurfaceElevated,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                    color: _isPlaying
-                        ? StoryJobTheme.cyanAccent
-                        : StoryJobTheme.cardBorder),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    _isPlaying
-                        ? Icons.pause_circle_filled_rounded
-                        : Icons.play_circle_fill_rounded,
-                    color: StoryJobTheme.cyanAccent,
-                    size: 26,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      audioPitchSnippet,
-                      style: const TextStyle(
-                          color: StoryJobTheme.textPrimary,
-                          fontSize: 12,
-                          fontStyle: FontStyle.italic),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                        );
+                      }).toList(),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(audioDuration,
-                      style: const TextStyle(
-                          color: StoryJobTheme.textSecondary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600)),
+                  ],
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              ...engagement.map((eng) => Container(
+          ],
+          if (audioUrl != null && audioUrl.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _toggleAudio(audioUrl),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: palette.cardSurfaceElevated,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _isPlaying
+                        ? palette.cyanAccent
+                        : palette.cardBorder,
+                    width: 0.8,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _isPlaying
+                          ? Icons.pause_circle_filled_rounded
+                          : Icons.play_circle_fill_rounded,
+                      color: palette.cyanAccent,
+                      size: 26,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        audioPitchSnippet.isNotEmpty
+                            ? audioPitchSnippet
+                            : 'Audio-Story anhÃ¶ren',
+                        style: TextStyle(
+                          color: palette.textPrimary,
+                          fontSize: 12,
+                          fontStyle: FontStyle.italic,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (audioDuration.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        audioDuration,
+                        style: TextStyle(
+                          color: palette.textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+          if (engagement.isNotEmpty || values.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                ...engagement.map(
+                  (eng) => Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(
-                      color: StoryJobTheme.mintSuccess.withValues(alpha: 0.14),
+                      color: palette.mintSuccess.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                          color:
-                              StoryJobTheme.mintSuccess.withValues(alpha: 0.35)),
+                        color: palette.mintSuccess.withValues(alpha: 0.35),
+                        width: 0.8,
+                      ),
                     ),
-                    child: Text(eng,
-                        style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: StoryJobTheme.mintSuccess)),
-                  )),
-              ...values.map((val) => Container(
+                    child: Text(
+                      eng,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: palette.mintSuccess,
+                      ),
+                    ),
+                  ),
+                ),
+                ...values.map((valText) {
+                  final bool isShared = rawSharedKeys is Set &&
+                      rawSharedKeys.contains(StoryValuesCanon.toKey(valText));
+                  return Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(
-                      color: StoryJobTheme.cardSurfaceElevated,
+                      color: isShared
+                          ? palette.cyanAccent.withValues(alpha: 0.16)
+                          : palette.cardSurfaceElevated,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: StoryJobTheme.cardBorder),
+                      border: Border.all(
+                        color: isShared
+                            ? palette.cyanAccent.withValues(alpha: 0.55)
+                            : palette.cardBorder,
+                        width: 0.8,
+                      ),
                     ),
-                    child: Text(val,
-                        style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: StoryJobTheme.textSecondary)),
-                  )),
-            ],
-          ),
+                    child: Text(
+                      isShared ? 'âœ“ $valText' : valText,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight:
+                            isShared ? FontWeight.w700 : FontWeight.w500,
+                        color: isShared
+                            ? palette.cyanAccent
+                            : palette.textSecondary,
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           if (isProtected)
             SizedBox(
@@ -580,26 +1208,26 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
               height: 42,
               child: ElevatedButton.icon(
                 onPressed: () {
-                  HapticFeedback.mediumImpact();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text(
-                          'Freigabe-Anfrage an das Talent gesendet ✨'),
-                      backgroundColor: StoryJobTheme.cardSurfaceElevated,
-                    ),
+                  widget.onCompletedAction?.call(
+                    'Freigabe-Anfrage gesendet â€“ nÃ¤chster Schritt fÃ¼r den Austausch gesetzt.',
                   );
                 },
                 icon: const Icon(Icons.lock_open_rounded, size: 16),
-                label: const Text('Profil-Freigabe anfragen',
-                    style:
-                        TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                label: const Text(
+                  'Profil-Freigabe anfragen',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      StoryJobTheme.cyanAccent.withValues(alpha: 0.18),
-                  foregroundColor: StoryJobTheme.cyanAccent,
-                  side: const BorderSide(color: StoryJobTheme.cyanAccent),
+                  backgroundColor: palette.cyanAccent.withValues(alpha: 0.18),
+                  foregroundColor: palette.cyanAccent,
+                  elevation: 0,
+                  side: BorderSide(
+                    color: palette.cyanAccent,
+                    width: 0.8,
+                  ),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20)),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                 ),
               ),
             )
@@ -609,11 +1237,14 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      HapticFeedback.mediumImpact();
+                      final uidOrHandle = widget.talentData['uid'] ?? handle;
+                      widget.onCompletedAction?.call(
+                        'Dialog mit $name gestartet â€“ Impuls bereit.',
+                      );
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => StoryDialogScreen(
-                            chatId: 'chat_$handle',
+                            chatId: 'chat_$uidOrHandle',
                             targetName: name,
                             roleContext: roleFocus,
                             matchScore: matchScore,
@@ -622,14 +1253,18 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                       );
                     },
                     icon: const Icon(Icons.forum_rounded, size: 15),
-                    label: const Text('Dialog auf Augenhöhe ✨',
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600)),
+                    label: const Text(
+                      'Dialog auf AugenhÃ¶he',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: StoryJobTheme.primaryViolet,
+                      backgroundColor: palette.primaryViolet,
                       foregroundColor: Colors.white,
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20)),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 10),
                     ),
                   ),
@@ -644,25 +1279,35 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
 
 class _MiniCardArcPainter extends CustomPainter {
   final double progress;
-  _MiniCardArcPainter({required this.progress});
+  final Color trackColor;
+
+  _MiniCardArcPainter({
+    required this.progress,
+    required this.trackColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height);
     final radius = size.width / 2 - 3;
-    const strokeWidth = 3.5;
+    const strokeWidth = 3.0;
 
     final bgPaint = Paint()
-      ..color = Colors.white12
+      ..color = trackColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
 
     canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius), pi, pi, false, bgPaint);
+      Rect.fromCircle(center: center, radius: radius),
+      math.pi,
+      math.pi,
+      false,
+      bgPaint,
+    );
 
-    final sweepGradient = const SweepGradient(
-      startAngle: pi,
-      endAngle: 2 * pi,
+    const sweepGradient = SweepGradient(
+      startAngle: math.pi,
+      endAngle: 2 * math.pi,
       colors: [StoryJobTheme.cyanAccent, StoryJobTheme.primaryViolet],
     );
 
@@ -673,11 +1318,16 @@ class _MiniCardArcPainter extends CustomPainter {
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
 
-    canvas.drawArc(Rect.fromCircle(center: center, radius: radius), pi,
-        pi * progress, false, activePaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      math.pi,
+      math.pi * progress,
+      false,
+      activePaint,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _MiniCardArcPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress || oldDelegate.trackColor != trackColor;
 }

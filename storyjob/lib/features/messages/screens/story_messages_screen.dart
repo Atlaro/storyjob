@@ -144,7 +144,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen> {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: StoryJobTheme.cardBorder,
-                        width: 1,
+                        width: 0.8,
                       ),
                     ),
                     child: Row(

@@ -62,7 +62,7 @@ class GlassBottomSheet extends StatelessWidget {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border.all(
               color: StoryJobTheme.cardBorder,
-              width: 1.0,
+              width: 0.8,
             ),
             boxShadow: [
               BoxShadow(
@@ -121,7 +121,7 @@ class GlassBottomSheet extends StatelessWidget {
                     const SizedBox(height: 12),
                     const Divider(
                       height: 1,
-                      thickness: 1,
+                      thickness: 0.8,
                       color: StoryJobTheme.cardBorder,
                     ),
                     const SizedBox(height: 16),

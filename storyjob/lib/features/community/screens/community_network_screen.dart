@@ -162,7 +162,7 @@ class _CommunityNetworkScreenState extends State<CommunityNetworkScreen> {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: const Text(
-          'Werte-Passung-Kreise™',
+          'Werte-Passung-Kreise®',
           style: TextStyle(
             color: StoryJobTheme.textPrimary,
             fontWeight: FontWeight.bold,

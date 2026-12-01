@@ -1,0 +1,5 @@
+﻿User-agent: *
+Allow: /
+Disallow: /storyboard/
+
+Sitemap: https://storyjob.de/sitemap.xml

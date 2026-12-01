@@ -1,6 +1,7 @@
-// lib/features/profile/widgets/story_dna_card.dart
+﻿// lib/features/profile/widgets/story_dna_card.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'package:storyjob/core/theme/storyjob_theme.dart';
 import 'package:storyjob/core/widgets/glass_card.dart';
 import 'package:storyjob/features/identity/screens/story_dna_circles_screen.dart';
@@ -10,8 +11,11 @@ class StoryDnaCard extends StatelessWidget {
   final String audioDuration;
   final int matchesCount;
   final VoidCallback? onTap;
-  final bool isProtected; // Optional: Zwei-Stufen-Sichtbarkeit
+  final bool isProtected;
   final VoidCallback? onUnlock;
+  final bool isteam;
+  final bool isPlayingAudio;
+  final VoidCallback? onToggleAudio;
 
   const StoryDnaCard({
     super.key,
@@ -21,23 +25,49 @@ class StoryDnaCard extends StatelessWidget {
     this.onTap,
     this.isProtected = false,
     this.onUnlock,
+    this.isteam = false,
+    this.isPlayingAudio = false,
+    this.onToggleAudio,
   });
 
   @override
   Widget build(BuildContext context) {
+    final accent = isteam
+        ? StoryJobTheme.primaryViolet
+        : StoryJobTheme.accentSecondaryFor(context);
+    final primaryAccent = StoryJobTheme.accentPrimaryFor(context);
+
+    final badgeLabel = isProtected
+        ? (isteam ? 'GESCHÜTZTE TEAM-DNA' : 'GESCHÜTZTE STÄRKEN-DNA')
+        : (isteam ? 'TEAM-DNA' : 'STÄRKEN-DNA');
+
+    final titleText = isProtected
+        ? (isteam ? 'Team-Profil geschützt' : 'Einzelprofil geschützt')
+        : (isteam
+            ? 'Teamkultur, Werte & Zusammenarbeit'
+            : 'Persönliche Werte, Stärken & Wirkung');
+
+    final subtitleText = isProtected
+        ? (isteam
+            ? 'Eure Team-DNA wirkt im Hintergrund. Freigabe erfolgt erst gezielt.'
+            : 'Deine DNA wirkt im Hintergrund. Freigabe erfolgt erst nach deinem Impuls.')
+        : (isteam
+            ? 'Zeigt, wie euer Team arbeitet, welche Haltung zählt und wer zu euch passt.'
+            : 'Zeigt, wie du denkst, anpackst und mit passenden Teams zusammenwirkst.');
+
     return GlassCard(
       borderRadius: 22,
       borderGradient: StoryJobTheme.dnaCardBorder,
-      hasNeonGlow: true,
+      hasNeonGlow: false,
       padding: const EdgeInsets.all(18),
       onTap: () {
-        HapticFeedback.lightImpact();
+        HapticFeedback.selectionClick();
         if (onTap != null) {
           onTap!();
         } else {
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (context) => const StoryDnaCirclesScreen(),
+              builder: (_) => const StoryDnaCirclesScreen(),
             ),
           );
         }
@@ -45,58 +75,70 @@ class StoryDnaCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header-Zeile mit DNA-Badge & Status
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(6),
+                    padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: StoryJobTheme.cyanAccent.withValues(alpha: 0.16),
+                      gradient: LinearGradient(
+                        colors: [
+                          accent.withValues(alpha: 0.24),
+                          primaryAccent.withValues(alpha: 0.14),
+                        ],
+                      ),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: accent.withValues(alpha: 0.38),
+                        width: 0.8,
+                      ),
                     ),
                     child: Icon(
-                      isProtected ? Icons.shield_rounded : Icons.fingerprint_rounded,
-                      color: StoryJobTheme.cyanAccent,
+                      isProtected
+                          ? Icons.shield_outlined
+                          : Icons.fingerprint_rounded,
+                      color: accent,
                       size: 16,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    isProtected ? 'GESCHÜTZTE STORYJOB DNA' : 'STORYJOB DNA',
-                    style: const TextStyle(
-                      color: StoryJobTheme.cyanAccent,
+                    badgeLabel,
+                    style: TextStyle(
+                      color: accent,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
+                      letterSpacing: 1.0,
                     ),
                   ),
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: StoryJobTheme.primaryViolet.withValues(alpha: 0.16),
+                  color: primaryAccent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: StoryJobTheme.primaryViolet.withValues(alpha: 0.35),
+                    color: primaryAccent.withValues(alpha: 0.35),
+                    width: 0.8,
                   ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.auto_awesome_rounded,
-                      color: StoryJobTheme.primaryViolet,
+                      color: primaryAccent,
                       size: 11,
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '$matchesCount Werte-Passungen',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      '$matchesCount Resonanzen',
+                      style: TextStyle(
+                        color: StoryJobTheme.textPrimaryFor(context),
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -106,100 +148,120 @@ class StoryDnaCard extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: 12),
-
-          // Hauptüberschrift & Beschreibung
           Text(
-            isProtected ? 'Profil vor fremden Blicken geschützt' : 'Werte-Passung-Ebenen & Werte-Kreise',
-            style: const TextStyle(
-              color: StoryJobTheme.textPrimary,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
+            titleText,
+            style: TextStyle(
+              color: StoryJobTheme.textPrimaryFor(context),
+              fontSize: 16.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            isProtected
-              ? 'Werte & Talente schwingen im Hintergrund. Volle Identität nur nach Freigabe.'
-              : 'Verbindet dich über Haltung, Fähigkeiten und Interessen mit passenden Teams.',
-            style: const TextStyle(
-              color: StoryJobTheme.textSecondary,
+            subtitleText,
+            style: TextStyle(
+              color: StoryJobTheme.textSecondaryFor(context),
               fontSize: 12,
               height: 1.35,
             ),
           ),
-
           const SizedBox(height: 14),
-
-          // Integrierte Neon-Audiowelle
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: StoryJobTheme.cardSurfaceElevated,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: StoryJobTheme.cardBorder),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.graphic_eq_rounded,
-                  color: StoryJobTheme.cyanAccent,
-                  size: 20,
+          InkWell(
+            onTap: onToggleAudio != null
+                ? () {
+                    HapticFeedback.selectionClick();
+                    onToggleAudio!();
+                  }
+                : null,
+            borderRadius: BorderRadius.circular(15),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: isPlayingAudio
+                    ? accent.withValues(alpha: 0.12)
+                    : StoryJobTheme.surfaceFor(context, elevated: true),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(
+                  color: isPlayingAudio
+                      ? accent.withValues(alpha: 0.45)
+                      : accent.withValues(alpha: 0.25),
+                  width: 0.9,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ShaderMask(
-                    shaderCallback: (bounds) => StoryJobTheme.soundWaveGradient.createShader(bounds),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: List.generate(24, (index) {
-                        const heights = [8, 14, 20, 12, 22, 16, 10, 24, 18, 12, 16, 20, 10, 14, 22, 16, 12, 8, 18, 14, 10, 16, 8, 12];
-                        return Container(
-                          width: 2.5,
-                          height: heights[index % heights.length].toDouble(),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        );
-                      }),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    onToggleAudio != null
+                        ? (isPlayingAudio
+                            ? Icons.pause_circle_filled_rounded
+                            : Icons.play_circle_fill_rounded)
+                        : Icons.graphic_eq_rounded,
+                    color: accent,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ShaderMask(
+                      shaderCallback: (bounds) =>
+                          StoryJobTheme.soundWaveGradient.createShader(bounds),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: List.generate(24, (index) {
+                          const heights = [
+                            8, 14, 20, 12, 22, 16, 10, 24, 18, 12, 16, 20,
+                            10, 14, 22, 16, 12, 8, 18, 14, 10, 16, 8, 12,
+                          ];
+                          return Container(
+                            width: 2.5,
+                            height: heights[index % heights.length].toDouble(),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          );
+                        }),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  audioDuration,
-                  style: const TextStyle(
-                    color: StoryJobTheme.textSecondary,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(width: 10),
+                  Text(
+                    audioDuration,
+                    style: TextStyle(
+                      color: StoryJobTheme.textSecondaryFor(context),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: StoryJobTheme.cyanAccent,
-                  size: 13,
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: accent,
+                    size: 13,
+                  ),
+                ],
+              ),
             ),
           ),
-
-          // Entsperren-Button bei geschütztem Modus
-          if (isProtected) ...[
+          if (isProtected && onUnlock != null) ...[
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               height: 40,
-              child: ElevatedButton.icon(
-                onPressed: onUnlock,
-                icon: const Icon(Icons.lock_open_rounded, size: 16),
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  onUnlock!();
+                },
+                icon: const Icon(Icons.lock_open_rounded, size: 15),
                 label: const Text('Profil freigeben'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: StoryJobTheme.cyanAccent.withValues(alpha: 0.15),
-                  foregroundColor: StoryJobTheme.cyanAccent,
-                  side: const BorderSide(color: StoryJobTheme.cyanAccent),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: accent,
+                  side: BorderSide(
+                    color: accent.withValues(alpha: 0.45),
+                    width: 0.9,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

@@ -57,14 +57,14 @@ class StoryProfileHeader extends StatelessWidget {
         StoryJobTheme.cardSurfaceElevated,
         StoryJobTheme.backgroundBase,
       ],
-      stops: const [0.0, 0.55, 1.0],
+      stops: [0.0, 0.55, 1.0],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    const double avatarRadius = 48.0;
-    const double overlap = 40.0;
+    double avatarRadius = 48.0;
+    double overlap = 40.0;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -74,9 +74,9 @@ class StoryProfileHeader extends StatelessWidget {
         Container(
           width: double.infinity,
           height: bannerHeight,
-          margin: const EdgeInsets.only(bottom: overlap),
+          margin: EdgeInsets.only(bottom: overlap),
           decoration: BoxDecoration(
-            color: StoryJobTheme.cardSurfaceElevated,
+            color: StoryJobTheme.surfaceFor(context, elevated: true),
             gradient: bannerImageUrl == null ? _defaultAuraGradient : null,
           ),
           child: Stack(
@@ -102,10 +102,10 @@ class StoryProfileHeader extends StatelessWidget {
                       colors: [
                         Colors.black.withValues(alpha: 0.40), // Oben für Status-Icons
                         Colors.transparent,                   // Mitte klar
-                        StoryJobTheme.backgroundBase.withValues(alpha: 0.75),
-                        StoryJobTheme.backgroundBase,         // Unten 100% Slate Dark
+                        StoryJobTheme.backgroundFor(context).withValues(alpha: 0.75),
+                        StoryJobTheme.backgroundFor(context),         // Unten 100% Slate Dark
                       ],
-                      stops: const [0.0, 0.35, 0.75, 1.0],
+                      stops: [0.0, 0.35, 0.75, 1.0],
                     ),
                   ),
                 ),
@@ -145,7 +145,7 @@ class StoryProfileHeader extends StatelessWidget {
                           color: Colors.black.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: StoryJobTheme.cardBorder,
+                            color: StoryJobTheme.borderFor(context),
                           ),
                         ),
                         child: Material(
@@ -155,7 +155,7 @@ class StoryProfileHeader extends StatelessWidget {
                               HapticFeedback.lightImpact();
                               onEditBanner?.call();
                             },
-                            child: const Padding(
+                            child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -193,20 +193,20 @@ class StoryProfileHeader extends StatelessWidget {
               Container(
                 width: avatarRadius * 2,
                 height: avatarRadius * 2,
-                padding: const EdgeInsets.all(3.5),
+                padding: EdgeInsets.all(3.5),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: StoryJobTheme.backgroundBase,
+                  color: StoryJobTheme.backgroundFor(context),
                   boxShadow: [
                     BoxShadow(
                       color: tierColor.withValues(alpha: 0.35),
                       blurRadius: 18,
-                      offset: const Offset(0, 4),
+                      offset: Offset(0, 4),
                     ),
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.55),
                       blurRadius: 12,
-                      offset: const Offset(0, 2),
+                      offset: Offset(0, 2),
                     ),
                   ],
                 ),
@@ -223,9 +223,9 @@ class StoryProfileHeader extends StatelessWidget {
                         ? Image.network(
                             avatarImageUrl!,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _buildInitials(),
+                            errorBuilder: (_, __, ___) => _buildInitials(context),
                           )
-                        : _buildInitials(),
+                        : _buildInitials(context),
                   ),
                 ),
               ),
@@ -244,16 +244,16 @@ class StoryProfileHeader extends StatelessWidget {
                       width: 30,
                       height: 30,
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.cardSurfaceElevated,
+                        color: StoryJobTheme.surfaceFor(context, elevated: true),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: StoryJobTheme.cardBorder,
-                          width: 1.5,
+                          color: StoryJobTheme.borderFor(context),
+                          width: 0.8,
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.edit_rounded,
-                        color: StoryJobTheme.textPrimary,
+                        color: StoryJobTheme.textPrimaryFor(context),
                         size: 15,
                       ),
                     ),
@@ -266,14 +266,14 @@ class StoryProfileHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildInitials() {
+  Widget _buildInitials(BuildContext context) {
     return Container(
-      color: StoryJobTheme.cardSurfaceElevated,
+      color: StoryJobTheme.surfaceFor(context, elevated: true),
       alignment: Alignment.center,
       child: Text(
         initials,
-        style: const TextStyle(
-          color: StoryJobTheme.textPrimary,
+        style: TextStyle(
+          color: StoryJobTheme.textPrimaryFor(context),
           fontSize: 22,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.0,
@@ -282,3 +282,10 @@ class StoryProfileHeader extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+
+
