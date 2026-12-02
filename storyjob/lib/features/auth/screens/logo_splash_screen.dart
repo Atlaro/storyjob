@@ -190,11 +190,11 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
   Widget _buildCinemaLogo(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final assetPath = isDark
-        ? 'assets/images/splash/branding_dark.png'
-        : 'assets/images/splash/branding.png';
-    final fallbackPath = isDark
         ? 'assets/images/splash/branding.png'
         : 'assets/images/splash/branding_dark.png';
+    final fallbackPath = isDark
+        ? 'assets/images/splash/branding_dark.png'
+        : 'assets/images/splash/branding.png';
     final primaryAccent = StoryJobTheme.accentPrimaryFor(context);
     final secondaryAccent = StoryJobTheme.accentSecondaryFor(context);
 

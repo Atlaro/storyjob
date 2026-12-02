@@ -14,11 +14,11 @@ class RoleSelectionScreen extends StatelessWidget {
   Widget _buildBrandLogo(StoryJobPalette palette) {
     final isDark = !palette.isLightAiry;
     final primaryAsset = isDark
-        ? 'assets/images/splash/branding_dark.png'
-        : 'assets/images/splash/branding.png';
-    final fallbackAsset = isDark
         ? 'assets/images/splash/branding.png'
         : 'assets/images/splash/branding_dark.png';
+    final fallbackAsset = isDark
+        ? 'assets/images/splash/branding_dark.png'
+        : 'assets/images/splash/branding.png';
 
     return SizedBox(
       height: 44,
@@ -29,7 +29,7 @@ class RoleSelectionScreen extends StatelessWidget {
           fallbackAsset,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => Text(
-            'StoryJob®',
+            'StoryJob\u2122',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 26,
@@ -123,7 +123,7 @@ class RoleSelectionScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'Stimme, Werte und Arbeitsweise auf Augenhöhe.',
+                                  'Stimme, Werte und Arbeitsweise – damit sichtbar wird, was euch verbindet.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 14,
@@ -134,14 +134,14 @@ class RoleSelectionScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 26),
 
-                                // 1. StoryJob® DNA
+                                // 1. StoryJob™ DNA
                                 _RoleCard(
                                   palette: palette,
-                                  badge: 'StoryJob® DNA',
+                                  badge: 'StoryJob\u2122 DNA',
                                   title: 'Wer bin ich?',
                                   ctaLabel: 'DNA starten',
                                   subtitle:
-                                      'Werte, Stärken und Arbeitsweise für passende Gespräche sichtbar machen.',
+                                      'Werte, Stärken und Arbeitsweise in eigenen Worten sichtbar machen.',
                                   assetPath: 'assets/images/Auth/DNA.png',
                                   fallbackIcon: Icons.fingerprint_rounded,
                                   accentColor: talentAccent,
@@ -150,14 +150,14 @@ class RoleSelectionScreen extends StatelessWidget {
 
                                 const SizedBox(height: 16),
 
-                                // 2. StoryJob® Teams
+                                // 2. StoryJob™ Teams
                                 _RoleCard(
                                   palette: palette,
-                                  badge: 'StoryJob® Teams',
+                                  badge: 'StoryJob\u2122 Teams',
                                   title: 'Wer sind wir?',
                                   ctaLabel: 'Teams öffnen',
                                   subtitle:
-                                      'Zusammenarbeit, Lernräume und Unternehmens-Vita offen teilen.',
+                                      'Wie ihr zusammenarbeitet, was euch trägt und wie euer Alltag wirklich klingt.',
                                   assetPath: 'assets/images/Auth/Team.png',
                                   fallbackIcon: Icons.groups_rounded,
                                   accentColor: teamAccent,

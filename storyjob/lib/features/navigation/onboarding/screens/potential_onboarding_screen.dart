@@ -176,7 +176,7 @@ class _ModernOnboardingScreenState extends State<ModernOnboardingScreen> {
                               ),
                               const SizedBox(width: 9),
                               Text(
-                                'StoryJob® · Schritt ${_currentPage + 1} von 4',
+                                'StoryJob\u2122 · Schritt ${_currentPage + 1} von 4',
                                 style: TextStyle(
                                   color: palette.primaryText,
                                   fontSize: 13.5,
@@ -314,7 +314,9 @@ class _ModernOnboardingScreenState extends State<ModernOnboardingScreen> {
                               size: 18,
                             ),
                             label: Text(
-                              _currentPage == 3 ? 'StoryJob® öffnen' : 'Weiter',
+                              _currentPage == 3
+                                  ? 'StoryJob\u2122 öffnen'
+                                  : 'Weiter',
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -456,22 +458,22 @@ class _ModernOnboardingScreenState extends State<ModernOnboardingScreen> {
       palette: palette,
       accent: accent,
       eyebrow: '01 · PERSPEKTIVE & HALTUNG',
-      title: 'Menschen sind mehr als Stationen im Lebenslauf.',
+      title: 'Potenzial sichtbar machen.',
       subtitle:
-          'Wähle, aus welcher Perspektive du startest. Du kannst später jederzeit zwischen deinem DNA-Profil und der Team-Ansicht wechseln.',
+          'Wähle, wie du startest: DNA (Wer bin ich?) oder Teams (Wer sind wir?) – damit im Match sichtbar wird, was euch verbindet. Ein Wechsel ist jederzeit möglich.',
       body: Column(
         children: [
           roleOption(
             value: 'talent',
-            title: 'StoryJob® DNA (Für Menschen & Talente)',
+            title: 'StoryJob\u2122 DNA · Wer bin ich?',
             desc:
-                'Haltung, Stärken, Quereinstieg und deine Stimme im eigenen Tempo sichtbar machen – ohne Bewertungs-Scores.',
+                'Haltung, Stärken, Quereinstieg und deine Stimme im eigenen Tempo sichtbar machen – ohne Lebenslauf-Schubladen.',
             icon: Icons.fingerprint_rounded,
           ),
           const SizedBox(height: 12),
           roleOption(
             value: 'team',
-            title: 'StoryJob® Teams (Für Teams & Organisationen)',
+            title: 'StoryJob\u2122 Teams · Wer sind wir?',
             desc:
                 'Gelebten Arbeitsalltag, Entscheidungswege und Miteinander zeigen und Gespräche auf Augenhöhe beginnen.',
             icon: Icons.groups_rounded,
@@ -490,7 +492,7 @@ class _ModernOnboardingScreenState extends State<ModernOnboardingScreen> {
           ? 'Was trägt euer Team im Alltag?'
           : 'Was trägt dich im Arbeitsalltag?',
       subtitle:
-          'Wähle 3 bis 5 Werte aus, die für dich wirklich zählen. Daraus entstehen später nachvollziehbare Gesprächsanker.',
+          'Wähle deine wichtigsten Werte aus (empfohlen: 3 bis 5). Daraus entstehen später echte Gesprächsanlässe – was uns verbindet.',
       body: Wrap(
         spacing: 10,
         runSpacing: 10,
@@ -644,7 +646,7 @@ class _ModernOnboardingScreenState extends State<ModernOnboardingScreen> {
       eyebrow: '03 · ARBEITSWEISE & EHRLICHKEIT',
       title: 'Offenes darf „noch unbekannt“ bleiben.',
       subtitle:
-          'Statt Lücken mit Floskeln zu füllen, markiert StoryJob® offene Punkte transparent als Gesprächsanlass.',
+          'Statt Lücken mit Floskeln zu füllen, markiert StoryJob\u2122 offene Punkte transparent als Gesprächsanlass.',
       body: Column(
         children: [
           dimensionCard(
@@ -681,7 +683,7 @@ class _ModernOnboardingScreenState extends State<ModernOnboardingScreen> {
     return _buildStepShell(
       palette: palette,
       accent: accent,
-      eyebrow: '04 · 60-SEKUNDEN-STIMME & RESONANZ',
+      eyebrow: '04 · 60-SEKUNDEN-STIMME & MATCH',
       title: 'Deine Basis steht – bereit für deine Stimme.',
       subtitle:
           'Du kannst direkt eine 60-Sekunden-Audio-Story im Studio aufnehmen oder sofort in die App starten.',
@@ -717,7 +719,7 @@ class _ModernOnboardingScreenState extends State<ModernOnboardingScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Keine geheimen Prozent-Scores: Du siehst bei jedem Team und Talent transparent, was verbindet, wo ihr euch ergänzt und welche Fragen offen sind.',
+                  'Was verbindet uns? Statt starrer Scores zeigen wir dir transparent, was euch verbindet, wo ihr euch ergänzt und welche Fragen offen sind.',
                   style: TextStyle(
                     color: palette.secondaryText,
                     fontSize: 13,

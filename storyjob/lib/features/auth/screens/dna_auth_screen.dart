@@ -115,7 +115,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
     );
   }
 
-  Future<void> _ensureUserBackbone(User user, {String? customName}) async {
+  Future<String> _ensureUserBackbone(User user, {String? customName}) async {
     final userRef =
         FirebaseFirestore.instance.collection('users').doc(user.uid);
     final snapshot = await userRef.get();
@@ -127,7 +127,9 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             user.displayName ??
             (user.isAnonymous
                 ? 'Gast-Entdecker'
-                : (_isTeam ? 'Neues StoryJob® Team' : 'StoryJob® Mitglied')),
+                : (_isTeam
+                    ? 'Neues StoryJob\u2122 Team'
+                    : 'StoryJob\u2122 Mitglied')),
         'email': user.email ?? '',
         'role': widget.selectedRole,
         'isGuest': user.isAnonymous,
@@ -136,37 +138,37 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
-    } else {
-      final existingRole = snapshot.data()?['role'] as String?;
-      final effectiveRole =
-          (_isLogin && existingRole != null && existingRole.isNotEmpty)
-              ? existingRole
-              : widget.selectedRole;
-
-      await userRef.set({
-        'uid': user.uid,
-        'role': effectiveRole,
-        'isGuest': user.isAnonymous,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      return widget.selectedRole;
     }
+
+    final existingRole = snapshot.data()?['role'] as String?;
+    final effectiveRole =
+        (_isLogin && existingRole != null && existingRole.isNotEmpty)
+            ? existingRole
+            : widget.selectedRole;
+
+    await userRef.set({
+      'uid': user.uid,
+      'role': effectiveRole,
+      'isGuest': user.isAnonymous,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    return effectiveRole;
   }
 
   Future<void> _navigateByRole(User user) async {
-    await _ensureUserBackbone(user);
+    final targetRole = await _ensureUserBackbone(user);
     if (!mounted) return;
 
-    if (_isTeam) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => TeamNavigationScreen()),
-        (route) => false,
-      );
-    } else {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => TalentNavigationScreen()),
-        (route) => false,
-      );
-    }
+    final openTeam = targetRole == 'team';
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) =>
+            openTeam ? const TeamNavigationScreen() : const TalentNavigationScreen(),
+      ),
+      (route) => false,
+    );
   }
 
   Future<void> _continueAsGuest() async {
@@ -377,7 +379,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
       case 'email-already-in-use':
         return 'Diese E-Mail-Adresse ist bereits registriert.';
       case 'weak-password':
-        return 'Bitte wähle ein stärkeres Passwort (mind. 6 Zeichen).';
+        return 'Bitte wähle ein stärkeres Passwort (mind. 8 Zeichen).';
       case 'network-request-failed':
         return 'Keine Internetverbindung verfügbar.';
       default:
@@ -400,11 +402,11 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
   Widget _buildHeaderLogo(BuildContext context, StoryJobPalette palette) {
     final isDark = !palette.isLightAiry;
     final primaryAsset = isDark
-        ? 'assets/images/splash/branding_dark.png'
-        : 'assets/images/splash/branding.png';
-    final fallbackAsset = isDark
         ? 'assets/images/splash/branding.png'
         : 'assets/images/splash/branding_dark.png';
+    final fallbackAsset = isDark
+        ? 'assets/images/splash/branding_dark.png'
+        : 'assets/images/splash/branding.png';
 
     return SizedBox(
       height: 30,
@@ -415,7 +417,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
           fallbackAsset,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => Text(
-            'StoryJob®',
+            'StoryJob\u2122',
             style: TextStyle(
               color: palette.primaryText,
               fontWeight: FontWeight.w800,
@@ -577,7 +579,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  _isTeam ? 'STORYJOB® TEAMS' : 'STORYJOB® DNA',
+                  _isTeam ? 'STORYJOB\u2122 TEAMS' : 'STORYJOB\u2122 DNA',
                   style: TextStyle(
                     color: accent,
                     fontSize: 11,
@@ -610,7 +612,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
         const SizedBox(height: 10),
         Text(
           _isLogin
-              ? 'Melde dich an, um Resonanzen und Gespräche auf Augenhöhe fortzuführen.'
+              ? 'Melde dich an, um Begegnungen und Gespräche auf Augenhöhe fortzuführen.'
               : (_isTeam
                   ? 'Zeigt euren Arbeitsalltag und lernt passende Menschen kennen.'
                   : 'Kein Lebenslauf-Upload nötig – starte mit deiner Haltung in wenigen Schritten.'),
@@ -722,12 +724,12 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                   child: Container(height: 1, color: palette.borderSubtle)),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           TextButton(
             onPressed: _isLoading ? null : _continueAsGuest,
             style: TextButton.styleFrom(
               foregroundColor: accent,
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: const EdgeInsets.symmetric(vertical: 10),
             ),
             child: const Text(
               'Als Gast fortfahren →',
@@ -735,6 +737,15 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
               ),
+            ),
+          ),
+          Text(
+            'Dein Einstieg bleibt erhalten, falls du später ein Konto anlegst.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: palette.mutedText,
+              fontSize: 11.5,
+              height: 1.4,
             ),
           ),
         ],
@@ -755,7 +766,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
               onTap: () => _showLegalNotice(
                 palette,
                 'Nutzungsbedingungen',
-                'StoryJob® unterstützt Menschen und Teams dabei, Werte, Arbeitsweise und Stimme sichtbar zu machen — unter storyjob.de/impressum/ einsehbar.',
+                'StoryJob\u2122 unterstützt Menschen und Teams dabei, Werte, Arbeitsweise und Stimme sichtbar zu machen – unter storyjob.de/impressum/ einsehbar.',
               ),
               child: Text(
                 'Nutzungsbedingungen',
@@ -812,7 +823,9 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            _isTeam ? 'Bereich: StoryJob® Teams' : 'Bereich: StoryJob® DNA',
+            _isTeam
+                ? 'Bereich: StoryJob\u2122 Teams'
+                : 'Bereich: StoryJob\u2122 DNA',
             style: TextStyle(
               color: accent,
               fontSize: 12.5,
@@ -862,7 +875,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             onToggleVisibility: () =>
                 setState(() => _obscurePassword = !_obscurePassword),
             validator: (val) =>
-                val != null && val.length < 6 ? 'Mindestens 6 Zeichen' : null,
+                val != null && val.length < 8 ? 'Mindestens 8 Zeichen' : null,
           ),
           if (!_isLogin) ...[
             const SizedBox(height: 14),
@@ -939,10 +952,12 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                     )
                   : Text(
                       _isLogin
-                          ? (_isTeam ? 'Als Team anmelden' : 'StoryJob® öffnen')
+                          ? (_isTeam
+                              ? 'Als Team anmelden'
+                              : 'StoryJob\u2122 öffnen')
                           : (_isTeam
-                              ? 'StoryJob® Teams starten'
-                              : 'StoryJob® DNA starten'),
+                              ? 'StoryJob\u2122 Teams starten'
+                              : 'StoryJob\u2122 DNA starten'),
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,

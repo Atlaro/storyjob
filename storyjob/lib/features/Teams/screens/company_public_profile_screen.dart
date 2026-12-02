@@ -415,8 +415,8 @@ class _CompanyPublicProfileScreenState
     final cleanLogo = logoUrl?.trim() ?? '';
     final isDark = !palette.isLightAiry;
     final defaultAsset = isDark
-        ? 'assets/images/splash/branding_dark.png'
-        : 'assets/images/splash/branding.png';
+        ? 'assets/images/splash/branding.png'
+        : 'assets/images/splash/branding_dark.png';
 
     if (cleanLogo.startsWith('http://') || cleanLogo.startsWith('https://')) {
       return ClipRRect(

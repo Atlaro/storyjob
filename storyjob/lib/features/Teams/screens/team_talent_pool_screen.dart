@@ -1,6 +1,4 @@
 // lib/features/Teams/screens/team_talent_pool_screen.dart
-import 'dart:math' as math;
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -36,7 +34,7 @@ class TeamTalentPoolScreen extends StatefulWidget {
 
 class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
   String? _selectedValueKey;
-  bool _onlyHighResonance = false;
+  bool _onlyStrongFit = false;
   bool _onlyBridgeOrEngagement = false;
 
   final SubtleConfettiController _confettiController =
@@ -238,8 +236,11 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
         ? currentTeam.resonanceScoreWith(identity)
         : ((rawScore is num) ? rawScore.toInt().clamp(0, 100) : 0);
 
-    final String matchScoreLabel =
-        scoreValue > 0 ? '$scoreValue%' : 'Anker-Check';
+    final String connectionLabel = sharedValues.isNotEmpty
+        ? 'Gemeinsam: ${sharedValues.take(2).join(' · ')}'
+        : (scoreValue >= 85
+            ? 'Starke Gemeinsamkeiten'
+            : 'Spannende Anknüpfungspunkte');
 
     final SymbiosisInsight? symbiosis = currentTeam?.symbiosisSummaryFor(
       talentValues: normalizedValues,
@@ -298,11 +299,9 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
       'engagement': engagement,
       'pillars': strengths,
       'scoreValue': scoreValue,
-      'matchScore': matchScoreLabel,
+      'connectionLabel': connectionLabel,
       'matchReason': matchReason,
       'resonanceSnapshot': resonanceSnapshot,
-      'teamContribution': symbiosis?.teamContribution ?? '',
-      'talentContribution': symbiosis?.talentContribution ?? '',
       'audioDuration': audioDuration,
       'audioPitchSnippet': audioPitchSnippet,
       'audioUrl': audioUrl,
@@ -340,7 +339,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
   List<Map<String, dynamic>> _applyFilters(List<Map<String, dynamic>> talents) {
     final result = <Map<String, dynamic>>[];
     for (final item in talents) {
-      if (_onlyHighResonance) {
+      if (_onlyStrongFit) {
         final score = item['scoreValue'] as int? ?? 0;
         if (score < 85) continue;
       }
@@ -377,7 +376,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
     }
   }
 
-  Widget _buildPoolRatioBar(
+  Widget _buildOverviewBar(
     StoryJobPalette palette,
     int filteredCount,
     int totalCount,
@@ -399,7 +398,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'POOL-ANSICHT',
+                'WAS VERBINDET UNS · ÜBERSICHT',
                 style: TextStyle(
                   color: palette.mutedText,
                   fontSize: 10.5,
@@ -408,7 +407,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                 ),
               ),
               Text(
-                '$filteredCount / $totalCount',
+                '$filteredCount von $totalCount',
                 style: TextStyle(
                   color: palette.cyanAccent,
                   fontSize: 11.5,
@@ -531,7 +530,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                                         ),
                                         const SizedBox(width: 6),
                                         Text(
-                                          'Anonymitätsschutz aktiv',
+                                          'Vertraulich & geschützt',
                                           style: TextStyle(
                                             color: palette.textPrimary,
                                             fontSize: 12,
@@ -557,7 +556,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                                       ),
                                     ),
                                     child: Text(
-                                      'Resonanz-Pool',
+                                      'StoryJob\u2122 Teams',
                                       style: TextStyle(
                                         color: palette.textPrimary,
                                         fontSize: 11,
@@ -575,7 +574,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'TALENT-POOL · RESONANZ',
+                                    'WER SIND WIR? · POTENZIALE BEGEGNEN',
                                     style: TextStyle(
                                       color: palette.cyanAccent,
                                       fontSize: 11,
@@ -586,8 +585,8 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     allTalents.isEmpty
-                                        ? 'Profile entdecken'
-                                        : 'Profile entdecken (${filteredTalents.length})',
+                                        ? 'Menschen entdecken'
+                                        : 'Menschen entdecken (${filteredTalents.length})',
                                     style: TextStyle(
                                       fontSize: 26,
                                       fontWeight: FontWeight.w700,
@@ -599,7 +598,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 10),
-                                  _buildPoolRatioBar(
+                                  _buildOverviewBar(
                                     palette,
                                     filteredTalents.length,
                                     allTalents.length,
@@ -620,14 +619,14 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                                   children: [
                                     ChoiceChip(
                                       label: const Text('Alle'),
-                                      selected: !_onlyHighResonance &&
+                                      selected: !_onlyStrongFit &&
                                           !_onlyBridgeOrEngagement &&
                                           _selectedValueKey == null,
                                       onSelected: (selected) {
                                         if (selected) {
                                           HapticFeedback.selectionClick();
                                           setState(() {
-                                            _onlyHighResonance = false;
+                                            _onlyStrongFit = false;
                                             _onlyBridgeOrEngagement = false;
                                             _selectedValueKey = null;
                                           });
@@ -637,7 +636,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                                       backgroundColor:
                                           palette.cardSurfaceElevated,
                                       labelStyle: TextStyle(
-                                        color: (!_onlyHighResonance &&
+                                        color: (!_onlyStrongFit &&
                                                 !_onlyBridgeOrEngagement &&
                                                 _selectedValueKey == null)
                                             ? Colors.white
@@ -648,7 +647,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(16),
                                         side: BorderSide(
-                                          color: (!_onlyHighResonance &&
+                                          color: (!_onlyStrongFit &&
                                                   !_onlyBridgeOrEngagement &&
                                                   _selectedValueKey == null)
                                               ? palette.primaryViolet
@@ -660,18 +659,17 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                                     ),
                                     const SizedBox(width: 8),
                                     ChoiceChip(
-                                      label: const Text('Hohe Resonanz (85%+)'),
-                                      selected: _onlyHighResonance,
+                                      label: const Text('Starke Passung'),
+                                      selected: _onlyStrongFit,
                                       onSelected: (selected) {
                                         HapticFeedback.selectionClick();
-                                        setState(() =>
-                                            _onlyHighResonance = selected);
+                                        setState(() => _onlyStrongFit = selected);
                                       },
                                       selectedColor: palette.primaryViolet,
                                       backgroundColor:
                                           palette.cardSurfaceElevated,
                                       labelStyle: TextStyle(
-                                        color: _onlyHighResonance
+                                        color: _onlyStrongFit
                                             ? Colors.white
                                             : palette.textSecondary,
                                         fontSize: 12,
@@ -680,7 +678,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(16),
                                         side: BorderSide(
-                                          color: _onlyHighResonance
+                                          color: _onlyStrongFit
                                               ? palette.primaryViolet
                                               : palette.cardBorder,
                                           width: 0.8,
@@ -844,7 +842,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
     final topName = (topEntry['name'] as String?) ?? 'Profil';
     final topUidOrHandle = topEntry['uid'] ?? topEntry['handle'] ?? '';
     final topRole = (topEntry['roleFocus'] as String?) ?? '';
-    final topScore = (topEntry['matchScore'] as String?) ?? '';
+    final topConnection = (topEntry['connectionLabel'] as String?) ?? '';
     final hasFeaturedCard = topSnapshot != null;
 
     return ListView.separated(
@@ -868,7 +866,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
                     chatId: 'chat_$topUidOrHandle',
                     targetName: topName,
                     roleContext: topRole,
-                    matchScore: topScore,
+                    matchScore: topConnection,
                   ),
                 ),
               );
@@ -882,6 +880,7 @@ class _TeamTalentPoolScreenState extends State<TeamTalentPoolScreen> {
           talentData: entryMap,
           onCompletedAction: _triggerSuccessPulse,
           onEnsureAuth: _ensureAuthenticatedForAction,
+          onShowFeedback: _showSubtleFeedback,
         );
       },
     );
@@ -892,12 +891,14 @@ class TeamTalentCard extends StatefulWidget {
   final Map<String, dynamic> talentData;
   final ValueChanged<String>? onCompletedAction;
   final bool Function()? onEnsureAuth;
+  final ValueChanged<String>? onShowFeedback;
 
   const TeamTalentCard({
     super.key,
     required this.talentData,
     this.onCompletedAction,
     this.onEnsureAuth,
+    this.onShowFeedback,
   });
 
   @override
@@ -908,18 +909,35 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
   bool _isPlaying = false;
   bool _isBookmarked = false;
 
+  @override
+  void dispose() {
+    if (_isPlaying) {
+      AudioService.stopAudio();
+    }
+    super.dispose();
+  }
+
   Future<void> _toggleAudio(String? audioUrl) async {
     HapticFeedback.selectionClick();
     if (_isPlaying) {
       await AudioService.stopAudio();
       if (!mounted) return;
       setState(() => _isPlaying = false);
-    } else {
-      if (audioUrl != null && audioUrl.isNotEmpty) {
-        await AudioService.playAudio(audioUrl);
-        if (!mounted) return;
-        setState(() => _isPlaying = true);
-      }
+      return;
+    }
+
+    if (audioUrl == null || audioUrl.isEmpty) return;
+
+    try {
+      await AudioService.playAudio(audioUrl);
+      if (!mounted) return;
+      setState(() => _isPlaying = true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isPlaying = false);
+      widget.onShowFeedback?.call(
+        'Audio-Stimme konnte gerade nicht abgespielt werden.',
+      );
     }
   }
 
@@ -930,23 +948,13 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
     final name = isProtected
         ? 'Geschütztes Profil'
         : (widget.talentData['name'] as String? ?? 'Profil');
-    final handle =
-        isProtected ? 'anonym' : (widget.talentData['handle'] as String? ?? '');
     final roleFocus = widget.talentData['roleFocus'] as String? ?? '';
-    final matchScore = widget.talentData['matchScore'] as String? ?? '';
-    final int numericScore = widget.talentData['scoreValue'] as int? ?? 0;
+    final connectionLabel =
+        widget.talentData['connectionLabel'] as String? ?? '';
     final matchReason = widget.talentData['matchReason'] as String? ?? '';
-    final rawPillars = widget.talentData['pillars'];
-    final pillars = rawPillars is List
-        ? rawPillars.map((e) => e.toString()).toList()
-        : <String>[];
-    final rawEngagement = widget.talentData['engagement'];
-    final engagement = rawEngagement is List
-        ? rawEngagement.map((e) => e.toString()).toList()
-        : <String>[];
     final rawValues = widget.talentData['values'];
     final values = rawValues is List
-        ? rawValues.map((e) => e.toString()).toList()
+        ? rawValues.map((e) => e.toString()).take(4).toList()
         : <String>[];
     final rawSharedKeys = widget.talentData['sharedValueKeys'];
     final audioDuration = widget.talentData['audioDuration'] as String? ?? '';
@@ -998,31 +1006,15 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: palette.textPrimary,
-                            ),
-                          ),
-                        ),
-                        if (handle.isNotEmpty) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            '@$handle',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: palette.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ],
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: palette.textPrimary,
+                      ),
                     ),
                     if (roleFocus.isNotEmpty) ...[
                       const SizedBox(height: 2),
@@ -1048,45 +1040,6 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                   ],
                 ),
               ),
-              if (numericScore > 0)
-                Column(
-                  children: [
-                    SizedBox(
-                      width: 48,
-                      height: 26,
-                      child: CustomPaint(
-                        painter: _MiniCardArcPainter(
-                          progress: numericScore / 100.0,
-                          trackColor: palette.cardBorder,
-                          startColor: palette.cyanAccent,
-                          endColor: palette.primaryViolet,
-                        ),
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: Text(
-                            matchScore,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: palette.textPrimary,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Anker',
-                      style: TextStyle(
-                        fontSize: 9,
-                        color: palette.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
               IconButton(
                 padding: const EdgeInsets.only(left: 6),
                 constraints: const BoxConstraints(),
@@ -1111,7 +1064,7 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
               ),
             ],
           ),
-          if (matchReason.isNotEmpty || pillars.isNotEmpty) ...[
+          if (matchReason.isNotEmpty || connectionLabel.isNotEmpty) ...[
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(12),
@@ -1134,12 +1087,18 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                         size: 14,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        'Ankerpunkte für das Team',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: palette.cyanAccent,
+                      Expanded(
+                        child: Text(
+                          connectionLabel.isNotEmpty
+                              ? connectionLabel
+                              : 'Was verbindet uns?',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: palette.cyanAccent,
+                          ),
                         ),
                       ),
                     ],
@@ -1148,40 +1107,13 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                     const SizedBox(height: 4),
                     Text(
                       matchReason,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12.5,
                         color: palette.textPrimary,
                         height: 1.4,
                       ),
-                    ),
-                  ],
-                  if (pillars.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: pillars.map((pillar) {
-                        return Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.check_rounded,
-                              size: 12,
-                              color: palette.cyanAccent,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              pillar,
-                              style: TextStyle(
-                                color: palette.cyanAccent,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                        );
-                      }).toList(),
                     ),
                   ],
                 ],
@@ -1218,7 +1150,7 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                       child: Text(
                         audioPitchSnippet.isNotEmpty
                             ? audioPitchSnippet
-                            : 'Audio-Story anhören',
+                            : 'Stimme anhören',
                         style: TextStyle(
                           color: palette.textPrimary,
                           fontSize: 12,
@@ -1245,66 +1177,42 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
               ),
             ),
           ],
-          if (engagement.isNotEmpty || values.isNotEmpty) ...[
+          if (values.isNotEmpty) ...[
             const SizedBox(height: 12),
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [
-                ...engagement.map(
-                  (eng) => Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: palette.mintSuccess.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: palette.mintSuccess.withValues(alpha: 0.35),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      eng,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: palette.mintSuccess,
-                      ),
+              children: values.map((valText) {
+                final bool isShared = rawSharedKeys is Set &&
+                    rawSharedKeys.contains(StoryValuesCanon.toKey(valText));
+                return Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isShared
+                        ? palette.cyanAccent.withValues(alpha: 0.16)
+                        : palette.cardSurfaceElevated,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isShared
+                          ? palette.cyanAccent.withValues(alpha: 0.55)
+                          : palette.cardBorder,
+                      width: 0.8,
                     ),
                   ),
-                ),
-                ...values.map((valText) {
-                  final bool isShared = rawSharedKeys is Set &&
-                      rawSharedKeys.contains(StoryValuesCanon.toKey(valText));
-                  return Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
+                  child: Text(
+                    isShared ? '✓ $valText' : valText,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight:
+                          isShared ? FontWeight.w700 : FontWeight.w500,
                       color: isShared
-                          ? palette.cyanAccent.withValues(alpha: 0.16)
-                          : palette.cardSurfaceElevated,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isShared
-                            ? palette.cyanAccent.withValues(alpha: 0.55)
-                            : palette.cardBorder,
-                        width: 0.8,
-                      ),
+                          ? palette.cyanAccent
+                          : palette.textSecondary,
                     ),
-                    child: Text(
-                      isShared ? '✓ $valText' : valText,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight:
-                            isShared ? FontWeight.w700 : FontWeight.w500,
-                        color: isShared
-                            ? palette.cyanAccent
-                            : palette.textSecondary,
-                      ),
-                    ),
-                  );
-                }),
-              ],
+                  ),
+                );
+              }).toList(),
             ),
           ],
           const SizedBox(height: 16),
@@ -1318,12 +1226,12 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                     return;
                   }
                   widget.onCompletedAction?.call(
-                    'Freigabe-Anfrage gesendet.',
+                    'Einblick-Anfrage gesendet.',
                   );
                 },
                 icon: const Icon(Icons.lock_open_rounded, size: 16),
                 label: const Text(
-                  'Profil-Freigabe anfragen',
+                  'Einblick anfragen',
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -1350,22 +1258,23 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
                           !widget.onEnsureAuth!()) {
                         return;
                       }
-                      final uidOrHandle = widget.talentData['uid'] ?? handle;
-                      widget.onCompletedAction?.call('Dialog mit $name.');
+                      final uidOrHandle =
+                          widget.talentData['uid'] ?? widget.talentData['handle'] ?? '';
+                      widget.onCompletedAction?.call('Gespräch mit $name gestartet.');
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => StoryDialogScreen(
                             chatId: 'chat_$uidOrHandle',
                             targetName: name,
                             roleContext: roleFocus,
-                            matchScore: matchScore,
+                            matchScore: connectionLabel,
                           ),
                         ),
                       );
                     },
                     icon: const Icon(Icons.forum_rounded, size: 15),
                     label: const Text(
-                      'Dialog starten',
+                      'Gespräch starten',
                       style:
                           TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                     ),
@@ -1386,66 +1295,4 @@ class _TeamTalentCardState extends State<TeamTalentCard> {
       ),
     );
   }
-}
-
-class _MiniCardArcPainter extends CustomPainter {
-  final double progress;
-  final Color trackColor;
-  final Color startColor;
-  final Color endColor;
-
-  _MiniCardArcPainter({
-    required this.progress,
-    required this.trackColor,
-    required this.startColor,
-    required this.endColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height);
-    final radius = size.width / 2 - 3;
-    const strokeWidth = 3.0;
-
-    final bgPaint = Paint()
-      ..color = trackColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      math.pi,
-      math.pi,
-      false,
-      bgPaint,
-    );
-
-    final sweepGradient = SweepGradient(
-      startAngle: math.pi,
-      endAngle: 2 * math.pi,
-      colors: [startColor, endColor],
-    );
-
-    final activePaint = Paint()
-      ..shader = sweepGradient
-          .createShader(Rect.fromCircle(center: center, radius: radius))
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      math.pi,
-      math.pi * progress,
-      false,
-      activePaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MiniCardArcPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
-      oldDelegate.trackColor != trackColor ||
-      oldDelegate.startColor != startColor ||
-      oldDelegate.endColor != endColor;
 }

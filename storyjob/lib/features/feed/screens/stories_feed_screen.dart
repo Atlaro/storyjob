@@ -58,7 +58,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
     if (user?.displayName != null && user!.displayName!.isNotEmpty) {
       return user.displayName!.split(' ').first;
     }
-    return widget.isteam ? 'Team & Arbeitsweise' : 'Profil';
+    return widget.isteam ? 'Unser Team' : 'Dein Profil';
   }
 
   final StoryIdentity _fallbackIdentity = const StoryIdentity(
@@ -82,25 +82,25 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
 
   final List<String> _resonanceFilters = const [
     'Alle',
-    'Neuorientierung & Halt',
+    'Neuer Weg & Praxis',
     'Handwerk & Praxis',
     'Nachhaltigkeit & Sinn',
     'Innovation & Tech',
     'Engagement & Einsatz',
-    'Haltung & Praxis',
+    'Haltung & Alltag',
   ];
 
   late AnimationController _rotationController;
   double _pullDistance = 0.0;
   bool _isLoading = false;
-  bool _autoPlayEnabled = true;
+  bool _autoPlayEnabled = false;
   static const double _refreshTriggerThreshold = 75.0;
 
   String get _pullSlogan => widget.isteam
-      ? 'Ziehen für neue Profile im Feed...'
-      : 'Ziehen für neue Teams & Stories...';
+      ? 'Ziehen für neue Menschen & Stimmen...'
+      : 'Ziehen für neue Teams & Stimmen...';
 
-  String get _refreshSlogan => 'Feed-Einträge werden aktualisiert...';
+  String get _refreshSlogan => 'Stimmen & Einblicke werden aktualisiert...';
 
   @override
   void initState() {
@@ -135,7 +135,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
       final resolved = identity ?? _fallbackIdentity;
       if (mounted) {
         setState(() {
-          _autoPlayEnabled = prefs.getBool('voice_auto_play') ?? true;
+          _autoPlayEnabled = prefs.getBool('voice_auto_play') ?? false;
           _cachedMyIdentity = resolved;
           _isOpenForNewPaths = prefs.getBool('orientation_radar_open') ??
               resolved.isOpenForNewPaths;
@@ -193,11 +193,11 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
         content: Text(
           widget.isteam
               ? (nextValue
-                  ? 'Team-Signal aktiv: Offen für Quereinstieg & Neuorientierung.'
-                  : 'Team-Signal pausiert.')
+                  ? 'Team-Offenheit aktiv: Offen für Menschen im Wandel.'
+                  : 'Team-Offenheit pausiert.')
               : (nextValue
-                  ? 'Orientierungs-Radar aktiv: Sichtbar über Werte & Stimme.'
-                  : 'Orientierungs-Radar pausiert.'),
+                  ? 'Offen für Begegnung: Sichtbar über Werte & Stimme.'
+                  : 'Auf ruhig gestellt: Tippen zum Aktivieren.'),
           style: TextStyle(
             color: palette.textPrimary,
             fontSize: 12.5,
@@ -285,9 +285,9 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
 
   String _getRoleAndContextSubtitle() {
     if (widget.isteam) {
-      return 'Team & Organisation: Profile mit gemeinsamer Haltung und Offenheit für neue Wege entdecken.';
+      return 'Wer sind wir? · Echte Stimmen und Menschen mit passender Haltung entdecken.';
     }
-    return 'Profil: Teams und Stimmen mit gemeinsamen Ankerpunkten entdecken.';
+    return 'Wer bin ich & was verbindet uns? · Teams und Stimmen hören, die zu dir passen.';
   }
 
   void _onFilterCategorySelected(String category) {
@@ -392,7 +392,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'FEED-AUSWAHL',
+              'STIMMEN-AUSWAHL',
               style: TextStyle(
                 color: palette.textMuted,
                 fontSize: 10.5,
@@ -401,7 +401,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
               ),
             ),
             Text(
-              '$filteredCount / $totalCount',
+              '$filteredCount von $totalCount',
               style: TextStyle(
                 color: palette.cyanAccent,
                 fontSize: 11.5,
@@ -435,7 +435,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
             (_pullDistance / _refreshTriggerThreshold).clamp(0.0, 1.0);
         final double bannerHeight =
             _isLoading ? 56.0 : (_pullDistance * 0.6).clamp(0.0, 56.0);
-        final activeRoleBadge = widget.isteam ? 'TEAM' : 'PROFIL';
+        final activeRoleBadge = widget.isteam ? 'TEAMS' : 'DNA';
         final activeRoleColor =
             widget.isteam ? palette.primaryViolet : palette.cyanAccent;
 
@@ -508,791 +508,714 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
                       ),
                       Expanded(
                         child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                              stream: AppServices.getStoryFeedStream(),
-                              builder: (context, snapshot) {
-                                final allStories = (snapshot.hasData &&
-                                        snapshot.data!.docs.isNotEmpty)
-                                    ? snapshot.data!.docs
-                                        .map((doc) =>
-                                            StoryModel.fromFirestore(doc))
-                                        .toList()
-                                    : <StoryModel>[];
+                          stream: AppServices.getStoryFeedStream(),
+                          builder: (context, snapshot) {
+                            final allStories = (snapshot.hasData &&
+                                    snapshot.data!.docs.isNotEmpty)
+                                ? snapshot.data!.docs
+                                    .map((doc) => StoryModel.fromFirestore(doc))
+                                    .toList()
+                                : <StoryModel>[];
 
-                                final myId =
-                                    _cachedMyIdentity ?? _fallbackIdentity;
+                            final myId =
+                                _cachedMyIdentity ?? _fallbackIdentity;
 
-                                int liveResonanceMatches = 0;
-                                int liveVoiceImpressions = 0;
+                            int sharedConnectionsCount = 0;
+                            int activeVoicesCount = allStories.length;
 
-                                for (final s in allStories) {
-                                  liveVoiceImpressions +=
-                                      (s.playsCount + s.likesCount).toInt();
-                                  final targetId = _identityForStory(s);
-                                  final res = ValuesMatchService.calculateMatch(
-                                    sourceIdentity: myId,
-                                    targetIdentity: targetId,
-                                  );
-                                  if (res.totalScore >= 0.65) {
-                                    liveResonanceMatches++;
-                                  }
-                                }
+                            for (final s in allStories) {
+                              final targetId = _identityForStory(s);
+                              final res = ValuesMatchService.calculateMatch(
+                                sourceIdentity: myId,
+                                targetIdentity: targetId,
+                              );
+                              if (res.totalScore >= 0.65) {
+                                sharedConnectionsCount++;
+                              }
+                            }
 
-                                List<StoryModel> filteredStories = allStories;
-                                if (_selectedFilterCategory ==
-                                    'Neuorientierung & Halt') {
-                                  filteredStories = allStories.where((s) {
-                                    final joined =
-                                        '${s.category} ${s.tags.join(' ')} ${s.values.join(' ')}'
-                                            .toLowerCase();
-                                    return joined.contains('neuorientierung') ||
-                                        joined.contains('quereinstieg') ||
-                                        joined.contains('halt') ||
-                                        joined.contains('praxis') ||
-                                        joined.contains('verantwortung') ||
-                                        (s.organizationName != null &&
-                                            s.organizationName!.isNotEmpty);
-                                  }).toList();
-                                } else if (_selectedFilterCategory != 'Alle') {
-                                  final catClean = _selectedFilterCategory
-                                      .replaceAll(RegExp(r'[^\w\s]'), '')
-                                      .trim()
-                                      .toLowerCase();
-                                  filteredStories = allStories.where((s) {
-                                    return s.category
-                                            .toLowerCase()
-                                            .contains(catClean) ||
-                                        s.tags.any((t) => t
-                                            .toLowerCase()
-                                            .contains(catClean)) ||
-                                        s.values.any((v) =>
-                                            v.toLowerCase().contains(catClean));
-                                  }).toList();
-                                }
+                            List<StoryModel> filteredStories = allStories;
+                            if (_selectedFilterCategory ==
+                                'Neuer Weg & Praxis') {
+                              filteredStories = allStories.where((s) {
+                                final joined =
+                                    '${s.category} ${s.tags.join(' ')} ${s.values.join(' ')}'
+                                        .toLowerCase();
+                                return joined.contains('neuorientierung') ||
+                                    joined.contains('quereinstieg') ||
+                                    joined.contains('halt') ||
+                                    joined.contains('praxis') ||
+                                    joined.contains('verantwortung') ||
+                                    (s.organizationName != null &&
+                                        s.organizationName!.isNotEmpty);
+                              }).toList();
+                            } else if (_selectedFilterCategory != 'Alle') {
+                              final catClean = _selectedFilterCategory
+                                  .replaceAll(RegExp(r'[^\w\s]'), '')
+                                  .trim()
+                                  .toLowerCase();
+                              filteredStories = allStories.where((s) {
+                                return s.category
+                                        .toLowerCase()
+                                        .contains(catClean) ||
+                                    s.tags.any((t) =>
+                                        t.toLowerCase().contains(catClean)) ||
+                                    s.values.any((v) =>
+                                        v.toLowerCase().contains(catClean));
+                              }).toList();
+                            }
 
-                                return Center(
-                                  child: ConstrainedBox(
-                                    constraints:
-                                        const BoxConstraints(maxWidth: 760),
-                                    child: ListView(
-                                      physics: const ClampingScrollPhysics(
-                                        parent: AlwaysScrollableScrollPhysics(),
-                                      ),
-                                      padding: const EdgeInsets.fromLTRB(
-                                          18.0, 6.0, 18.0, 100.0),
+                            return Center(
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 760),
+                                child: ListView(
+                                  physics: const ClampingScrollPhysics(
+                                    parent: AlwaysScrollableScrollPhysics(),
+                                  ),
+                                  padding: const EdgeInsets.fromLTRB(
+                                      18.0, 6.0, 18.0, 100.0),
+                                  children: [
+                                    Row(
                                       children: [
-                                        Row(
+                                        Text(
+                                          _getTimeBasedGreeting(),
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w400,
+                                            color: palette.textSecondary,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 3.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              colors: [
+                                                activeRoleColor.withValues(
+                                                    alpha: 0.18),
+                                                activeRoleColor.withValues(
+                                                    alpha: 0.08),
+                                              ],
+                                            ),
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: activeRoleColor
+                                                  .withValues(alpha: 0.40),
+                                              width: 0.9,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'StoryJob\u2122 · $activeRoleBadge',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: activeRoleColor,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _displayName,
+                                      style: TextStyle(
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w800,
+                                        color: palette.textPrimary,
+                                        letterSpacing: -0.6,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _getRoleAndContextSubtitle(),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: palette.cyanAccent,
+                                        fontWeight: FontWeight.w500,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    StoryPulseStatusBar(
+                                      isteam: widget.isteam,
+                                      currentUserName: _displayName,
+                                      userIdentity: myId,
+                                      selectedCategory: _selectedFilterCategory,
+                                      liveStories: allStories,
+                                    ),
+                                    const SizedBox(height: 14),
+                                    GestureDetector(
+                                      onTap: () =>
+                                          _toggleOrientationRadar(palette),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 13,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: palette.cardSurfaceElevated,
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          border: Border.all(
+                                            color: _isOpenForNewPaths
+                                                ? palette.mintSuccess
+                                                    .withValues(alpha: 0.40)
+                                                : palette.cardBorder,
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: Row(
                                           children: [
-                                            Text(
-                                              _getTimeBasedGreeting(),
-                                              style: TextStyle(
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w400,
-                                                color: palette.textSecondary,
+                                            Container(
+                                              width: 36,
+                                              height: 36,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: (_isOpenForNewPaths
+                                                        ? palette.mintSuccess
+                                                        : palette.textMuted)
+                                                    .withValues(alpha: 0.14),
+                                              ),
+                                              child: Icon(
+                                                _isOpenForNewPaths
+                                                    ? Icons.explore_rounded
+                                                    : Icons.explore_off_rounded,
+                                                color: _isOpenForNewPaths
+                                                    ? palette.mintSuccess
+                                                    : palette.textMuted,
+                                                size: 19,
                                               ),
                                             ),
-                                            const Spacer(),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    widget.isteam
+                                                        ? 'Offen für neue Wege & Begegnung'
+                                                        : 'Offen für neue Begegnungen',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: palette.textPrimary,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    widget.isteam
+                                                        ? (_isOpenForNewPaths
+                                                            ? 'Aktiv: Offen für Menschen im Wandel.'
+                                                            : 'Ruhig: Tippen zum Aktivieren.')
+                                                        : (_isOpenForNewPaths
+                                                            ? 'Aktiv: Sichtbar über Werte & Stimme.'
+                                                            : 'Ruhig: Tippen zum Aktivieren.'),
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      color:
+                                                          palette.textSecondary,
+                                                      height: 1.3,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
                                             Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 10,
-                                                vertical: 3.5,
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 9,
+                                                vertical: 4,
                                               ),
                                               decoration: BoxDecoration(
-                                                gradient: LinearGradient(
-                                                  colors: [
-                                                    activeRoleColor.withValues(
-                                                        alpha: 0.18),
-                                                    activeRoleColor.withValues(
-                                                        alpha: 0.08),
-                                                  ],
-                                                ),
+                                                color: (_isOpenForNewPaths
+                                                        ? palette.mintSuccess
+                                                        : palette.cardSurface)
+                                                    .withValues(alpha: 0.16),
                                                 borderRadius:
                                                     BorderRadius.circular(10),
-                                                border: Border.all(
-                                                  color: activeRoleColor
-                                                      .withValues(alpha: 0.40),
-                                                  width: 0.9,
-                                                ),
                                               ),
                                               child: Text(
-                                                'StoryJob® · $activeRoleBadge',
+                                                _isOpenForNewPaths
+                                                    ? 'Aktiv'
+                                                    : 'Ruhig',
                                                 style: TextStyle(
-                                                  fontSize: 10.5,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: activeRoleColor,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: _isOpenForNewPaths
+                                                      ? palette.mintSuccess
+                                                      : palette.textSecondary,
                                                 ),
                                               ),
                                             ),
                                           ],
                                         ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          _displayName,
-                                          style: TextStyle(
-                                            fontSize: 26,
-                                            fontWeight: FontWeight.w800,
-                                            color: palette.textPrimary,
-                                            letterSpacing: -0.6,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          _getRoleAndContextSubtitle(),
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: palette.cyanAccent,
-                                            fontWeight: FontWeight.w500,
-                                            height: 1.35,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 14),
-                                        StoryPulseStatusBar(
-                                          isteam: widget.isteam,
-                                          currentUserName: _displayName,
-                                          userIdentity: myId,
-                                          selectedCategory:
-                                              _selectedFilterCategory,
-                                          liveStories: allStories,
-                                        ),
-                                        const SizedBox(height: 14),
-                                        GestureDetector(
-                                          onTap: () =>
-                                              _toggleOrientationRadar(palette),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    StreamBuilder<int>(
+                                      stream: _unreadNotificationsCountStream(),
+                                      builder: (context, badgeSnap) {
+                                        final unreadCount = badgeSnap.data ?? 0;
+                                        final hasActivity = unreadCount > 0;
+
+                                        return GestureDetector(
+                                          onTap: () {
+                                            HapticFeedback.selectionClick();
+                                            widget.onNavigateToTab?.call(1);
+                                          },
                                           child: Container(
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 16,
                                               vertical: 13,
                                             ),
                                             decoration: BoxDecoration(
-                                              color:
-                                                  palette.cardSurfaceElevated,
+                                              color: palette.cardSurfaceElevated,
                                               borderRadius:
                                                   BorderRadius.circular(18),
                                               border: Border.all(
-                                                color: _isOpenForNewPaths
-                                                    ? palette.mintSuccess
-                                                        .withValues(alpha: 0.40)
+                                                color: hasActivity
+                                                    ? palette.cyanAccent
+                                                        .withValues(alpha: 0.35)
                                                     : palette.cardBorder,
                                                 width: 0.8,
                                               ),
                                             ),
                                             child: Row(
                                               children: [
-                                                Container(
-                                                  width: 36,
-                                                  height: 36,
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: (_isOpenForNewPaths
-                                                            ? palette
-                                                                .mintSuccess
-                                                            : palette.textMuted)
-                                                        .withValues(
-                                                            alpha: 0.14),
-                                                  ),
-                                                  child: Icon(
-                                                    _isOpenForNewPaths
-                                                        ? Icons.explore_rounded
-                                                        : Icons
-                                                            .explore_off_rounded,
-                                                    color: _isOpenForNewPaths
-                                                        ? palette.mintSuccess
-                                                        : palette.textMuted,
-                                                    size: 19,
-                                                  ),
+                                                Icon(
+                                                  hasActivity
+                                                      ? Icons.chat_bubble_rounded
+                                                      : Icons
+                                                          .chat_bubble_outline_rounded,
+                                                  color: hasActivity
+                                                      ? palette.cyanAccent
+                                                      : palette.textMuted,
+                                                  size: 19,
                                                 ),
                                                 const SizedBox(width: 12),
                                                 Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Text(
-                                                        widget.isteam
-                                                            ? 'Team-Offenheit für Neuorientierung'
-                                                            : 'Orientierungs-Radar',
-                                                        style: TextStyle(
-                                                          fontSize: 13,
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                          color: palette
-                                                              .textPrimary,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(height: 2),
-                                                      Text(
-                                                        widget.isteam
-                                                            ? (_isOpenForNewPaths
-                                                                ? 'Aktiv: Offen für Menschen im Wandel.'
-                                                                : 'Ruhig: Tippen zum Aktivieren.')
-                                                            : (_isOpenForNewPaths
-                                                                ? 'Aktiv: Sichtbar über Werte & Stimme.'
-                                                                : 'Ruhig: Tippen zum Aktivieren.'),
-                                                        style: TextStyle(
-                                                          fontSize: 11.5,
-                                                          color: palette
-                                                              .textSecondary,
-                                                          height: 1.3,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 9,
-                                                    vertical: 4,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: (_isOpenForNewPaths
-                                                            ? palette
-                                                                .mintSuccess
-                                                            : palette
-                                                                .cardSurface)
-                                                        .withValues(
-                                                            alpha: 0.16),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            10),
-                                                  ),
                                                   child: Text(
-                                                    _isOpenForNewPaths
-                                                        ? 'Aktiv'
-                                                        : 'Aus',
+                                                    hasActivity
+                                                        ? 'Neue Dialog-Hinweise ($unreadCount)'
+                                                        : 'Gespräche & Hinweise öffnen',
                                                     style: TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color: _isOpenForNewPaths
-                                                          ? palette.mintSuccess
-                                                          : palette
-                                                              .textSecondary,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        StreamBuilder<int>(
-                                          stream:
-                                              _unreadNotificationsCountStream(),
-                                          builder: (context, badgeSnap) {
-                                            final unreadCount =
-                                                badgeSnap.data ?? 0;
-                                            final hasActivity = unreadCount > 0;
-
-                                            return GestureDetector(
-                                              onTap: () {
-                                                HapticFeedback.selectionClick();
-                                                widget.onNavigateToTab?.call(1);
-                                              },
-                                              child: Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 16,
-                                                  vertical: 13,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: palette
-                                                      .cardSurfaceElevated,
-                                                  borderRadius:
-                                                      BorderRadius.circular(18),
-                                                  border: Border.all(
-                                                    color: hasActivity
-                                                        ? palette.cyanAccent
-                                                            .withValues(
-                                                                alpha: 0.35)
-                                                        : palette.cardBorder,
-                                                    width: 0.8,
-                                                  ),
-                                                ),
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      hasActivity
-                                                          ? Icons
-                                                              .chat_bubble_rounded
-                                                          : Icons
-                                                              .chat_bubble_outline_rounded,
-                                                      color: hasActivity
-                                                          ? palette.cyanAccent
-                                                          : palette.textMuted,
-                                                      size: 19,
-                                                    ),
-                                                    const SizedBox(width: 12),
-                                                    Expanded(
-                                                      child: Text(
-                                                        hasActivity
-                                                            ? 'Neue Dialog-Hinweise ($unreadCount)'
-                                                            : 'Dialoge & Hinweise öffnen',
-                                                        style: TextStyle(
-                                                          fontSize: 13,
-                                                          color: palette
-                                                              .textPrimary
-                                                              .withValues(
-                                                                  alpha: 0.9),
-                                                          fontWeight:
-                                                              hasActivity
-                                                                  ? FontWeight
-                                                                      .w600
-                                                                  : FontWeight
-                                                                      .w400,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    Icon(
-                                                      Icons
-                                                          .arrow_forward_ios_rounded,
-                                                      color: palette.textMuted,
-                                                      size: 12,
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                        const SizedBox(height: 12),
-                                        GestureDetector(
-                                          onTap: () {
-                                            HapticFeedback.selectionClick();
-                                            widget.onNavigateToTab?.call(2);
-                                          },
-                                          child: GlassCard(
-                                            borderRadius: 20,
-                                            borderGradient:
-                                                StoryJobTheme.dnaCardBorder,
-                                            padding: const EdgeInsets.all(16),
-                                            child: Row(
-                                              children: [
-                                                Container(
-                                                  width: 42,
-                                                  height: 42,
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: palette.primaryViolet
-                                                        .withValues(
-                                                            alpha: 0.14),
-                                                    border: Border.all(
-                                                      color: palette
-                                                          .primaryViolet
-                                                          .withValues(
-                                                              alpha: 0.35),
-                                                      width: 0.9,
-                                                    ),
-                                                  ),
-                                                  child: Icon(
-                                                    Icons.fingerprint_rounded,
-                                                    color:
-                                                        palette.primaryViolet,
-                                                    size: 20,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 14),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Text(
-                                                        widget.isteam
-                                                            ? 'STORYJOB® TEAM-DNA'
-                                                            : 'STORYJOB® STÄRKEN-DNA',
-                                                        style: TextStyle(
-                                                          color: palette
-                                                              .cyanAccent,
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                          letterSpacing: 0.6,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(height: 4),
-                                                      Text(
-                                                        widget.isteam
-                                                            ? 'Arbeitsweise & Werte pflegen'
-                                                            : 'Werte, Stärken & Ziele pflegen',
-                                                        style: TextStyle(
-                                                          color: palette
-                                                              .textPrimary,
-                                                          fontSize: 14.5,
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Icon(
-                                                  Icons
-                                                      .arrow_forward_ios_rounded,
-                                                  color: palette.textMuted,
-                                                  size: 13,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: GestureDetector(
-                                                onTap: () {
-                                                  HapticFeedback
-                                                      .selectionClick();
-                                                  widget.onNavigateToTab
-                                                      ?.call(1);
-                                                },
-                                                child: GlassCard(
-                                                  borderRadius: 18,
-                                                  padding:
-                                                      const EdgeInsets.all(16),
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Row(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .spaceBetween,
-                                                        children: [
-                                                          Icon(
-                                                            Icons.hub_rounded,
-                                                            color: palette
-                                                                .primaryViolet,
-                                                            size: 19,
-                                                          ),
-                                                          Icon(
-                                                            Icons
-                                                                .arrow_forward_ios_rounded,
-                                                            color: palette
-                                                                .textMuted,
-                                                            size: 11,
-                                                          ),
-                                                        ],
-                                                      ),
-                                                      const SizedBox(
-                                                          height: 10),
-                                                      Text(
-                                                        '$liveResonanceMatches',
-                                                        style: TextStyle(
-                                                          color: palette
-                                                              .textPrimary,
-                                                          fontSize: 24,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                          letterSpacing: -0.4,
-                                                          fontFeatures: const [
-                                                            FontFeature
-                                                                .tabularFigures(),
-                                                          ],
-                                                        ),
-                                                      ),
-                                                      const SizedBox(height: 2),
-                                                      Text(
-                                                        'Anker-Treffer',
-                                                        style: TextStyle(
-                                                          color: palette
-                                                              .textSecondary,
-                                                          fontSize: 12,
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              child: GestureDetector(
-                                                onTap: () {
-                                                  HapticFeedback
-                                                      .selectionClick();
-                                                  widget.onNavigateToTab
-                                                      ?.call(3);
-                                                },
-                                                child: GlassCard(
-                                                  borderRadius: 18,
-                                                  padding:
-                                                      const EdgeInsets.all(16),
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Row(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .spaceBetween,
-                                                        children: [
-                                                          Icon(
-                                                            Icons
-                                                                .graphic_eq_rounded,
-                                                            color: palette
-                                                                .cyanAccent,
-                                                            size: 19,
-                                                          ),
-                                                          Icon(
-                                                            Icons
-                                                                .arrow_forward_ios_rounded,
-                                                            color: palette
-                                                                .textMuted,
-                                                            size: 11,
-                                                          ),
-                                                        ],
-                                                      ),
-                                                      const SizedBox(
-                                                          height: 10),
-                                                      Text(
-                                                        '$liveVoiceImpressions',
-                                                        style: TextStyle(
-                                                          color: palette
-                                                              .textPrimary,
-                                                          fontSize: 24,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                          letterSpacing: -0.4,
-                                                          fontFeatures: const [
-                                                            FontFeature
-                                                                .tabularFigures(),
-                                                          ],
-                                                        ),
-                                                      ),
-                                                      const SizedBox(height: 2),
-                                                      Text(
-                                                        'Stimm-Impulse',
-                                                        style: TextStyle(
-                                                          color: palette
-                                                              .textSecondary,
-                                                          fontSize: 12,
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 16),
-                                        DailyAudioSparkWidget(
-                                          palette: palette,
-                                          isteam: widget.isteam,
-                                          identity: myId,
-                                          onOpenRecorder: () {
-                                            if (!_ensureAccountForAction()) {
-                                              return;
-                                            }
-                                            Navigator.of(context).push(
-                                              MaterialPageRoute<void>(
-                                                builder: (_) =>
-                                                    StoryRecordingScreen(
-                                                  isteam: widget.isteam,
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                        const SizedBox(height: 20),
-                                        StoryMediaShowcaseSection(
-                                          isteam: widget.isteam,
-                                          stories: filteredStories,
-                                          playingStoryId:
-                                              _showcasePlayingStoryId,
-                                          onPlayStory:
-                                              _toggleShowcaseStoryAudio,
-                                          onOpenStory: (story) =>
-                                              _openStoryDetail(
-                                            story,
-                                            _identityForStory(story),
-                                          ),
-                                          onSeeAll: () {
-                                            widget.onNavigateToTab?.call(1);
-                                          },
-                                        ),
-                                        const SizedBox(height: 22),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                widget.isteam
-                                                    ? 'Profile & Impulse im Feed'
-                                                    : 'Teams & Stimmen im Feed',
-                                                style: TextStyle(
-                                                  fontSize: 17,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: palette.textPrimary,
-                                                  letterSpacing: -0.3,
-                                                ),
-                                              ),
-                                            ),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 9,
-                                                vertical: 3.5,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: palette.cyanAccent
-                                                    .withValues(alpha: 0.12),
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                border: Border.all(
-                                                  color: palette.cyanAccent
-                                                      .withValues(alpha: 0.3),
-                                                  width: 0.8,
-                                                ),
-                                              ),
-                                              child: Text(
-                                                'Resonanz',
-                                                style: TextStyle(
-                                                  color: palette.cyanAccent,
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 10),
-                                        _buildFeedRatioLine(
-                                          palette,
-                                          filteredStories.length,
-                                          allStories.length,
-                                        ),
-                                        const SizedBox(height: 12),
-                                        SizedBox(
-                                          height: 36,
-                                          child: ListView.separated(
-                                            scrollDirection: Axis.horizontal,
-                                            physics:
-                                                const ClampingScrollPhysics(),
-                                            itemCount: _resonanceFilters.length,
-                                            separatorBuilder: (_, __) =>
-                                                const SizedBox(width: 8),
-                                            itemBuilder: (context, index) {
-                                              final category =
-                                                  _resonanceFilters[index];
-                                              final isSelected =
-                                                  _selectedFilterCategory ==
-                                                      category;
-                                              return GestureDetector(
-                                                onTap: () =>
-                                                    _onFilterCategorySelected(
-                                                        category),
-                                                child: Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 14,
-                                                  ),
-                                                  alignment: Alignment.center,
-                                                  decoration: BoxDecoration(
-                                                    color: isSelected
-                                                        ? palette.primaryViolet
-                                                            .withValues(
-                                                                alpha: 0.20)
-                                                        : palette
-                                                            .cardSurfaceElevated,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            18),
-                                                    border: Border.all(
-                                                      color: isSelected
-                                                          ? palette
-                                                              .primaryViolet
-                                                              .withValues(
-                                                                  alpha: 0.55)
-                                                          : palette.cardBorder,
-                                                      width: 0.8,
-                                                    ),
-                                                  ),
-                                                  child: Text(
-                                                    category,
-                                                    style: TextStyle(
-                                                      color: isSelected
-                                                          ? palette.textPrimary
-                                                          : palette
-                                                              .textSecondary,
-                                                      fontSize: 12,
-                                                      fontWeight: isSelected
+                                                      fontSize: 13,
+                                                      color: palette.textPrimary
+                                                          .withValues(alpha: 0.9),
+                                                      fontWeight: hasActivity
                                                           ? FontWeight.w600
                                                           : FontWeight.w400,
                                                     ),
                                                   ),
                                                 ),
-                                              );
-                                            },
+                                                Icon(
+                                                  Icons.arrow_forward_ios_rounded,
+                                                  color: palette.textMuted,
+                                                  size: 12,
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(height: 16),
-                                        if (snapshot.connectionState ==
-                                                ConnectionState.waiting &&
-                                            allStories.isEmpty)
-                                          Center(
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.all(32.0),
-                                              child: CircularProgressIndicator(
-                                                color: palette.cyanAccent,
-                                                strokeWidth: 2,
+                                        );
+                                      },
+                                    ),
+                                    const SizedBox(height: 12),
+                                    GestureDetector(
+                                      onTap: () {
+                                        HapticFeedback.selectionClick();
+                                        widget.onNavigateToTab?.call(2);
+                                      },
+                                      child: GlassCard(
+                                        borderRadius: 20,
+                                        borderGradient:
+                                            StoryJobTheme.dnaCardBorder,
+                                        padding: const EdgeInsets.all(16),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              width: 42,
+                                              height: 42,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: palette.primaryViolet
+                                                    .withValues(alpha: 0.14),
+                                                border: Border.all(
+                                                  color: palette.primaryViolet
+                                                      .withValues(alpha: 0.35),
+                                                  width: 0.9,
+                                                ),
+                                              ),
+                                              child: Icon(
+                                                Icons.fingerprint_rounded,
+                                                color: palette.primaryViolet,
+                                                size: 20,
                                               ),
                                             ),
-                                          )
-                                        else if (filteredStories.isEmpty)
-                                          _buildEmptyFeedState(palette)
-                                        else
-                                          ListView.separated(
-                                            shrinkWrap: true,
-                                            physics:
-                                                const NeverScrollableScrollPhysics(),
-                                            itemCount: filteredStories.length,
-                                            separatorBuilder: (_, __) =>
-                                                const SizedBox(height: 14),
-                                            itemBuilder: (context, index) {
-                                              final story =
-                                                  filteredStories[index];
-                                              final targetIdentity =
-                                                  _identityForStory(story);
-
-                                              final resonance =
-                                                  ValuesMatchService
-                                                      .calculateMatch(
-                                                sourceIdentity: myId,
-                                                targetIdentity: targetIdentity,
-                                              );
-
-                                              return StoryResonanceCardItem(
-                                                palette: palette,
-                                                story: story,
-                                                resonance: resonance,
-                                                identity: targetIdentity,
-                                                autoPlayEnabled:
-                                                    _autoPlayEnabled &&
-                                                        index == 0,
-                                                onEnsureAuth:
-                                                    _ensureAccountForAction,
-                                              );
+                                            const SizedBox(width: 14),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    widget.isteam
+                                                        ? 'STORYJOB\u2122 TEAMS · WER SIND WIR?'
+                                                        : 'STORYJOB\u2122 DNA · WER BIN ICH?',
+                                                    style: TextStyle(
+                                                      color: palette.cyanAccent,
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w600,
+                                                      letterSpacing: 0.6,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    widget.isteam
+                                                        ? 'Arbeitsweise & Werte pflegen'
+                                                        : 'Werte, Stärken & Ziele pflegen',
+                                                    style: TextStyle(
+                                                      color: palette.textPrimary,
+                                                      fontSize: 14.5,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Icon(
+                                              Icons.arrow_forward_ios_rounded,
+                                              color: palette.textMuted,
+                                              size: 13,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              HapticFeedback.selectionClick();
+                                              widget.onNavigateToTab?.call(1);
                                             },
+                                            child: GlassCard(
+                                              borderRadius: 18,
+                                              padding: const EdgeInsets.all(16),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .spaceBetween,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.hub_rounded,
+                                                        color:
+                                                            palette.primaryViolet,
+                                                        size: 19,
+                                                      ),
+                                                      Icon(
+                                                        Icons
+                                                            .arrow_forward_ios_rounded,
+                                                        color: palette.textMuted,
+                                                        size: 11,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 10),
+                                                  Text(
+                                                    '$sharedConnectionsCount',
+                                                    style: TextStyle(
+                                                      color: palette.textPrimary,
+                                                      fontSize: 24,
+                                                      fontWeight: FontWeight.w700,
+                                                      letterSpacing: -0.4,
+                                                      fontFeatures: const [
+                                                        FontFeature
+                                                            .tabularFigures(),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    'Gemeinsamkeiten',
+                                                    style: TextStyle(
+                                                      color:
+                                                          palette.textSecondary,
+                                                      fontSize: 12,
+                                                      fontWeight: FontWeight.w500,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              HapticFeedback.selectionClick();
+                                              widget.onNavigateToTab?.call(3);
+                                            },
+                                            child: GlassCard(
+                                              borderRadius: 18,
+                                              padding: const EdgeInsets.all(16),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .spaceBetween,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.graphic_eq_rounded,
+                                                        color:
+                                                            palette.cyanAccent,
+                                                        size: 19,
+                                                      ),
+                                                      Icon(
+                                                        Icons
+                                                            .arrow_forward_ios_rounded,
+                                                        color: palette.textMuted,
+                                                        size: 11,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 10),
+                                                  Text(
+                                                    '$activeVoicesCount',
+                                                    style: TextStyle(
+                                                      color: palette.textPrimary,
+                                                      fontSize: 24,
+                                                      fontWeight: FontWeight.w700,
+                                                      letterSpacing: -0.4,
+                                                      fontFeatures: const [
+                                                        FontFeature
+                                                            .tabularFigures(),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    'Stimmen im Feed',
+                                                    style: TextStyle(
+                                                      color:
+                                                          palette.textSecondary,
+                                                      fontSize: 12,
+                                                      fontWeight: FontWeight.w500,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       ],
                                     ),
-                                  ),
-                                );
-                              },
-                            ),
+                                    const SizedBox(height: 16),
+                                    DailyAudioSparkWidget(
+                                      palette: palette,
+                                      isteam: widget.isteam,
+                                      identity: myId,
+                                      onOpenRecorder: () {
+                                        if (!_ensureAccountForAction()) {
+                                          return;
+                                        }
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => StoryRecordingScreen(
+                                              isteam: widget.isteam,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    const SizedBox(height: 20),
+                                    StoryMediaShowcaseSection(
+                                      isteam: widget.isteam,
+                                      stories: filteredStories,
+                                      playingStoryId: _showcasePlayingStoryId,
+                                      onPlayStory: _toggleShowcaseStoryAudio,
+                                      onOpenStory: (story) => _openStoryDetail(
+                                        story,
+                                        _identityForStory(story),
+                                      ),
+                                      onSeeAll: () {
+                                        widget.onNavigateToTab?.call(1);
+                                      },
+                                    ),
+                                    const SizedBox(height: 22),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            widget.isteam
+                                                ? 'Stimmen & Menschen im Feed'
+                                                : 'Teams & Stimmen im Feed',
+                                            style: TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w700,
+                                              color: palette.textPrimary,
+                                              letterSpacing: -0.3,
+                                            ),
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 3.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: palette.cyanAccent
+                                                .withValues(alpha: 0.12),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                            border: Border.all(
+                                              color: palette.cyanAccent
+                                                  .withValues(alpha: 0.3),
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'Was verbindet uns?',
+                                            style: TextStyle(
+                                              color: palette.cyanAccent,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    _buildFeedRatioLine(
+                                      palette,
+                                      filteredStories.length,
+                                      allStories.length,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    SizedBox(
+                                      height: 36,
+                                      child: ListView.separated(
+                                        scrollDirection: Axis.horizontal,
+                                        physics: const ClampingScrollPhysics(),
+                                        itemCount: _resonanceFilters.length,
+                                        separatorBuilder: (_, __) =>
+                                            const SizedBox(width: 8),
+                                        itemBuilder: (context, index) {
+                                          final category =
+                                              _resonanceFilters[index];
+                                          final isSelected =
+                                              _selectedFilterCategory ==
+                                                  category;
+                                          return GestureDetector(
+                                            onTap: () =>
+                                                _onFilterCategorySelected(
+                                                    category),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 14,
+                                              ),
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: isSelected
+                                                    ? palette.primaryViolet
+                                                        .withValues(alpha: 0.20)
+                                                    : palette
+                                                        .cardSurfaceElevated,
+                                                borderRadius:
+                                                    BorderRadius.circular(18),
+                                                border: Border.all(
+                                                  color: isSelected
+                                                      ? palette.primaryViolet
+                                                          .withValues(alpha: 0.55)
+                                                      : palette.cardBorder,
+                                                  width: 0.8,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                category,
+                                                style: TextStyle(
+                                                  color: isSelected
+                                                      ? palette.textPrimary
+                                                      : palette.textSecondary,
+                                                  fontSize: 12,
+                                                  fontWeight: isSelected
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w400,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    if (snapshot.connectionState ==
+                                            ConnectionState.waiting &&
+                                        allStories.isEmpty)
+                                      Center(
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(32.0),
+                                          child: CircularProgressIndicator(
+                                            color: palette.cyanAccent,
+                                            strokeWidth: 2,
+                                          ),
+                                        ),
+                                      )
+                                    else if (filteredStories.isEmpty)
+                                      _buildEmptyFeedState(palette)
+                                    else
+                                      ListView.separated(
+                                        shrinkWrap: true,
+                                        physics:
+                                            const NeverScrollableScrollPhysics(),
+                                        itemCount: filteredStories.length,
+                                        separatorBuilder: (_, __) =>
+                                            const SizedBox(height: 14),
+                                        itemBuilder: (context, index) {
+                                          final story = filteredStories[index];
+                                          final targetIdentity =
+                                              _identityForStory(story);
+
+                                          final resonance =
+                                              ValuesMatchService.calculateMatch(
+                                            sourceIdentity: myId,
+                                            targetIdentity: targetIdentity,
+                                          );
+
+                                          return StoryResonanceCardItem(
+                                            palette: palette,
+                                            story: story,
+                                            resonance: resonance,
+                                            identity: targetIdentity,
+                                            autoPlayEnabled: _autoPlayEnabled &&
+                                                index == 0,
+                                            onEnsureAuth:
+                                                _ensureAccountForAction,
+                                          );
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ],
                   ),
@@ -1319,7 +1242,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
           ),
           const SizedBox(height: 12),
           Text(
-            'Noch keine Stories in dieser Ansicht',
+            'Noch keine Stimmen in dieser Auswahl',
             style: TextStyle(
               color: palette.textPrimary,
               fontSize: 16,
@@ -1328,7 +1251,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
           ),
           const SizedBox(height: 6),
           Text(
-            'Wechsle den Filter oder sprich eine kurze Story über deine Werte und Praxis ein.',
+            'Wechsle den Bereich oder sprich eine kurze Stimme über deine Werte und Praxis ein.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: palette.textSecondary,
@@ -1361,7 +1284,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
             },
             icon: const Icon(Icons.mic_rounded, size: 17),
             label: const Text(
-              'Story einsprechen',
+              'Stimme einsprechen',
               style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
             ),
           ),
@@ -1476,8 +1399,9 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
     HapticFeedback.selectionClick();
     if (_isPlaying) {
       await AudioService.stopAudio();
+      _listenTimer?.cancel();
       _logListenRatioBeforeExit();
-      setState(() => _isPlaying = false);
+      if (mounted) setState(() => _isPlaying = false);
     } else {
       if (widget.story.audioUrl.isNotEmpty) {
         await _startCachedPlayback();
@@ -1515,7 +1439,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
             storyTitle: widget.story.category.isNotEmpty
                 ? widget.story.category
                 : 'Story',
-            matchScore: 'Impuls',
+            matchScore: 'Gemeinsamkeiten',
             type: 'favorite',
             storyDocId: widget.story.id,
           );
@@ -1562,7 +1486,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
     await _matchingService.registerTalentInterest(
       targetteamId: widget.story.userId,
       jobStoryId: widget.story.id,
-      matchScore: 'Hohe Resonanz',
+      matchScore: 'Starke Gemeinsamkeiten',
       sharedValues: widget.resonance.sharedValues,
     );
 
@@ -1606,7 +1530,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    final roleBadgeLabel = _isTeamContribution ? 'TEAM' : 'Profil';
+    final roleBadgeLabel = _isTeamContribution ? 'TEAM' : 'DNA';
     final roleBadgeColor =
         _isTeamContribution ? palette.primaryViolet : palette.cyanAccent;
 
@@ -1615,8 +1539,8 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
         : 'Verlässlichkeit · Teamgeist';
 
     final personalReasonSuffix = _isTeamContribution
-        ? ' – gemeinsame Ankerpunkte im Team-Alltag.'
-        : ' – Basis für Austausch und Zusammenarbeit.';
+        ? ' – das verbindet euch im Team-Alltag.'
+        : ' – ein guter Startpunkt für euren Austausch.';
 
     final isBrightPrimary = palette.primaryViolet.computeLuminance() > 0.45;
     final buttonFg = isBrightPrimary ? const Color(0xFF0A0B10) : Colors.white;
@@ -1731,7 +1655,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Anker',
+                      'Stimme',
                       style: TextStyle(
                         fontSize: 11,
                         color: palette.cyanAccent,
@@ -1773,7 +1697,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                       ),
                       children: [
                         const TextSpan(
-                          text: 'Resonanz-Anker: ',
+                          text: 'Was verbindet uns: ',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                         TextSpan(
@@ -1974,7 +1898,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
               onPressed: _handleStartDialog,
               icon: const Icon(Icons.arrow_forward_rounded, size: 15),
               label: const Text(
-                'Einblick & Dialog starten',
+                'Einblick & Gespräch starten',
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               ),
               style: ElevatedButton.styleFrom(
@@ -2043,7 +1967,7 @@ class _DailyAudioSparkWidgetState extends State<DailyAudioSparkWidget> {
               ),
               const SizedBox(width: 8),
               Text(
-                'TAGES-IMPULS · AUDIO',
+                'TAGES-IMPULS · STIMME',
                 style: TextStyle(
                   color: palette.cyanAccent,
                   fontSize: 11.5,
@@ -2079,7 +2003,7 @@ class _DailyAudioSparkWidgetState extends State<DailyAudioSparkWidget> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Impuls',
+                          'Neue Frage',
                           style: TextStyle(
                             color: palette.textSecondary,
                             fontSize: 11,

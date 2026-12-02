@@ -54,11 +54,11 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
             '„Was macht eure Zusammenarbeit im Alltag wirklich besonders?“',
             '„Wofür steht euer Team, wenn es mal anspruchsvoll wird?“',
             '„Welchen Menschen gebt ihr Raum, euch kennenzulernen?“',
-            '„Beschreibt eure Zusammenarbeit und Arbeitsweise in drei Punkten – und warum?“',
+            '„Wie tickt euer Team im Alltag – und was verbindet euch?“',
           ]
         : const [
             '„Erzähl von einem prägenden Moment und was dich im Alltag antreibt.“',
-            '„Welchen Ankerpunkt wünschst du dir in der Zusammenarbeit am meisten?“',
+            '„Was ist dir im Miteinander und im Alltag besonders wichtig?“',
             '„Was hast du aus einem anspruchsvollen Projekt für dich mitgenommen?“',
             '„Wie sieht ein Arbeitsalltag aus, in dem du gern Verantwortung übernimmst?“',
           ];
@@ -293,7 +293,9 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
             ),
             centerTitle: true,
             title: Text(
-              widget.isTeam ? 'Teams · Stimm-Studio' : 'DNA · Stimm-Studio',
+              widget.isTeam
+                  ? 'StoryJob\u2122 Teams · Stimme'
+                  : 'StoryJob\u2122 DNA · Stimme',
               style: TextStyle(
                 color: palette.primaryText,
                 fontSize: 15.5,
@@ -344,7 +346,9 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  widget.isTeam ? 'TEAM-IMPULS' : 'IMPULS',
+                                  widget.isTeam
+                                      ? 'WER SIND WIR? · IMPULS'
+                                      : 'WER BIN ICH? · IMPULS',
                                   style: TextStyle(
                                     color: accent,
                                     fontSize: 11,
@@ -614,7 +618,7 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
                             if (_currentState == VoiceRecordState.idle) ...[
                               const SizedBox(height: 16),
                               Text(
-                                'Vorschau-Modus – du kannst zusätzlich eine Kernaussage notieren.',
+                                'Sprich frei und ungeschönt – deine Stimme zählt mehr als ein Skript.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: palette.mutedText,
@@ -628,7 +632,7 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
 
                       const SizedBox(height: 18),
 
-                      // 3. Schlanker Toggle für optionales Transkript / Text
+                      // 3. Schlanker Toggle für optionale Kernaussage
                       Center(
                         child: TextButton.icon(
                           onPressed: () {
@@ -643,8 +647,8 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
                           ),
                           label: Text(
                             _showTranscript
-                                ? 'Textfeld ausblenden'
-                                : 'Kernaussage als Text notieren (optional)',
+                                ? 'Kernaussage ausblenden'
+                                : 'Kernaussage kurz notieren (optional)',
                             style: TextStyle(
                               color: palette.secondaryText,
                               fontSize: 13,

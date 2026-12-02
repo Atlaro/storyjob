@@ -63,8 +63,8 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
   );
 
   List<String> get _filters => widget.isteam
-      ? const ['Für euer Team', 'Hohe Resonanz', 'Arbeitsweise', 'Region']
-      : const ['Für dich', 'Hohe Resonanz', 'Arbeitsweise', 'Flexibel'];
+      ? const ['Was verbindet?', 'Starke Passung', 'Arbeitsweise', 'Region']
+      : const ['Was verbindet?', 'Starke Passung', 'Arbeitsweise', 'Flexibel'];
 
   @override
   void initState() {
@@ -108,6 +108,14 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
       return false;
     }
     return true;
+  }
+
+  String _buildDialogId(MatchItem match, String teamName) {
+    final rawId = (match['id'] as String?) ?? '';
+    if (rawId.isNotEmpty) {
+      return 'dialog_${rawId.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_')}';
+    }
+    return 'dialog_${teamName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}';
   }
 
   Future<void> _toggleMatchAudio(
@@ -222,7 +230,9 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     if (snap == null || snap.docs.isEmpty) return const [];
 
     return snap.docs.map((doc) {
-      final data = doc.data();
+      final rawData = doc.data();
+      if (rawData is! Map<String, dynamic>) return null;
+      final data = rawData;
 
       final values = ((data['values'] as List?) ??
               (data['teamValues'] as List?) ??
@@ -249,11 +259,11 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
           (data['displayName'] as String?) ??
           (data['name'] as String?) ??
           (widget.isteam ? 'Profil' : 'Team');
-      final roleTitle = (data['role'] as String?) ??
+      final focusTopic = (data['role'] as String?) ??
           (data['headline'] as String?) ??
           (data['impactVision'] as String?) ??
           (data['category'] as String?) ??
-          'Zusammenarbeit & Alltag';
+          'Gemeinsamer Alltag & Haltung';
       final location = (data['location'] as String?) ??
           (data['region'] as String?) ??
           'Region';
@@ -264,7 +274,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
         'companyId': (data['companyId'] as String?) ?? doc.id,
         'teamId': (data['teamId'] as String?) ?? doc.id,
         'team': teamName,
-        'role': roleTitle,
+        'role': focusTopic,
         'location': location,
         'timeAgo': (data['timeAgo'] as String?) ?? 'Aktuell',
         'score': rawScore ?? 85,
@@ -272,7 +282,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
         'tags': tags,
         'resonanceReason': (data['resonanceReason'] as String?) ??
             (data['impactVision'] as String?) ??
-            'Gemeinsame Ankerpunkte in Arbeitsweise und Zielen.',
+            'Was euch verbindet: gemeinsame Werte und ein stimmiger Arbeitsrhythmus.',
         'resonancePillars': values.isNotEmpty ? values : tags,
         'benefits': benefits,
         'category': (data['category'] as String?) ?? 'arbeitsweise',
@@ -291,7 +301,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
         'cultureAudioDuration':
             (data['cultureAudioDuration'] as String?) ?? '0:35',
       };
-    }).toList();
+    }).whereType<MatchItem>().toList();
   }
 
   PartyDnaDeclaration _counterpartyDeclarationForMatch(MatchItem match) {
@@ -415,7 +425,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     final String companyId = match['companyId'] as String? ?? '';
     final String teamId = match['teamId'] as String? ?? '';
     final String teamName = match['team'] as String? ?? 'Team';
-    final String roleTitle = match['role'] as String? ?? 'Zusammenarbeit';
+    final String roleTitle = match['role'] as String? ?? 'Gemeinsamer Alltag';
 
     showModalBottomSheet<void>(
       context: context,
@@ -455,12 +465,10 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
                     onUseMessageStarter: (starter) {
                       if (!_ensureAccountForDialog()) return;
                       Navigator.of(ctx).pop();
-                      final cleanChatId =
-                          'chat_${teamName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}';
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => StoryDialogScreen(
-                            chatId: cleanChatId,
+                            chatId: _buildDialogId(match, teamName),
                             targetName: teamName,
                             roleContext: '$roleTitle · Impuls: $starter',
                             matchScore:
@@ -810,41 +818,28 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     );
   }
 
-  Widget _buildScoreMeter(int score, StoryJobPalette palette) {
-    final normalized = (score.clamp(0, 100)) / 100.0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildConnectionCue(int score, StoryJobPalette palette) {
+    final connectionText = score >= 85
+        ? 'Starke Gemeinsamkeiten in Haltung & Alltag'
+        : 'Spannende Anknüpfungspunkte entdecken';
+    return Row(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Resonanz-Linie',
-              style: TextStyle(
-                color: palette.textMuted,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              '$score %',
-              style: TextStyle(
-                color: palette.cyanAccent,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
+        Icon(
+          Icons.auto_awesome_rounded,
+          size: 14,
+          color: palette.cyanAccent,
         ),
-        const SizedBox(height: 5),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: normalized,
-            minHeight: 5,
-            backgroundColor: palette.borderSubtle,
-            valueColor: AlwaysStoppedAnimation<Color>(palette.cyanAccent),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            connectionText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: palette.textSecondary,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -857,7 +852,8 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
       listenable: StoryJobThemeController.instance,
       builder: (context, _) {
         final palette = StoryJobPalette.resolve(context);
-        final screenTitle = widget.isteam ? 'Team-Resonanz' : 'Resonanz';
+        final screenTitle =
+            widget.isteam ? 'Was verbindet uns?' : 'Was verbindet uns?';
         final dnaChipLabel = widget.isteam ? 'Team-DNA' : 'DNA';
         final sourceCollection =
             widget.isteam ? 'story_identities' : 'team_dnas';
@@ -1016,360 +1012,334 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
                           ),
                           Expanded(
                             child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                                  stream: FirebaseFirestore.instance
-                                      .collection(sourceCollection)
-                                      .limit(30)
-                                      .snapshots(),
-                                  builder: (context, snapshot) {
-                                    if (snapshot.connectionState ==
-                                            ConnectionState.waiting &&
-                                        !snapshot.hasData) {
-                                      return Center(
-                                        child: CircularProgressIndicator(
-                                          color: palette.cyanAccent,
-                                          strokeWidth: 2,
-                                        ),
+                              stream: FirebaseFirestore.instance
+                                  .collection(sourceCollection)
+                                  .limit(30)
+                                  .snapshots(),
+                              builder: (context, snapshot) {
+                                if (snapshot.connectionState ==
+                                        ConnectionState.waiting &&
+                                    !snapshot.hasData) {
+                                  return Center(
+                                    child: CircularProgressIndicator(
+                                      color: palette.cyanAccent,
+                                      strokeWidth: 2,
+                                    ),
+                                  );
+                                }
+
+                                final mapped =
+                                    _mapDocsToMatches(snapshot.data);
+                                final filteredMatches =
+                                    _getFilteredMatches(mapped);
+
+                                if (filteredMatches.isEmpty) {
+                                  return _buildEmptyState(palette);
+                                }
+
+                                final featuredMatch = filteredMatches.first;
+                                final featuredSnapshot =
+                                    _snapshotForMatch(featuredMatch);
+
+                                MatchItem? firstAudioMatch;
+                                for (final m in filteredMatches) {
+                                  if (((m['audioUrl'] as String?) ?? '')
+                                      .trim()
+                                      .isNotEmpty) {
+                                    firstAudioMatch = m;
+                                    break;
+                                  }
+                                }
+
+                                if (!_hasCelebratedInitialEncounter &&
+                                    featuredSnapshot.encounterMoment
+                                        .triggerSubtleConfetti) {
+                                  _hasCelebratedInitialEncounter = true;
+                                  WidgetsBinding.instance
+                                      .addPostFrameCallback((_) {
+                                    if (mounted) {
+                                      _confettiController.celebrate(
+                                          haptic: true);
+                                    }
+                                  });
+                                }
+
+                                final extraHeaderCount =
+                                    firstAudioMatch != null ? 2 : 1;
+
+                                return ListView.separated(
+                                  physics: const ClampingScrollPhysics(),
+                                  padding: const EdgeInsets.fromLTRB(
+                                      16, 14, 16, 120),
+                                  itemCount: filteredMatches.length +
+                                      extraHeaderCount,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(height: 14),
+                                  itemBuilder: (context, index) {
+                                    if (index == 0) {
+                                      return ExplainableResonanceCard(
+                                        snapshot: featuredSnapshot,
+                                        partyDisplayName:
+                                            featuredMatch['team'] as String,
+                                        onUseMessageStarter: (starter) {
+                                          if (!_ensureAccountForDialog()) {
+                                            return;
+                                          }
+                                          _triggerSuccessPulse(
+                                            palette,
+                                            'Gesprächsimpuls übernommen.',
+                                          );
+                                          final teamName =
+                                              featuredMatch['team'] as String;
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) => StoryDialogScreen(
+                                                chatId: _buildDialogId(
+                                                    featuredMatch, teamName),
+                                                targetName: teamName,
+                                                roleContext:
+                                                    '${featuredMatch['role']} · $starter',
+                                                matchScore: (featuredMatch[
+                                                            'matchScore']
+                                                        as String?) ??
+                                                    'Resonanz',
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        onOpenFullDetails: () =>
+                                            _openDetail(featuredMatch, palette),
                                       );
                                     }
 
-                                    final mapped =
-                                        _mapDocsToMatches(snapshot.data);
-                                    final filteredMatches =
-                                        _getFilteredMatches(mapped);
-
-                                    if (filteredMatches.isEmpty) {
-                                      return _buildEmptyState(palette);
+                                    if (firstAudioMatch != null && index == 1) {
+                                      return _buildAudioWaveStage(
+                                          firstAudioMatch, palette);
                                     }
 
-                                    final featuredMatch = filteredMatches.first;
-                                    final featuredSnapshot =
-                                        _snapshotForMatch(featuredMatch);
+                                    final match = filteredMatches[
+                                        index - extraHeaderCount];
+                                    final matchId =
+                                        (match['id'] as String?) ?? '$index';
+                                    final matchSnapshot =
+                                        _snapshotForMatch(match);
+                                    final int score =
+                                        (match['score'] as int?) ?? 0;
+                                    final bool isSaved =
+                                        _savedMatchIds.contains(matchId);
+                                    final List<String> tags =
+                                        (match['tags'] as List<String>?) ??
+                                            const [];
+                                    final String teamName =
+                                        (match['team'] as String?) ?? 'Team';
 
-                                    MatchItem? firstAudioMatch;
-                                    for (final m in filteredMatches) {
-                                      if (((m['audioUrl'] as String?) ?? '')
-                                          .trim()
-                                          .isNotEmpty) {
-                                        firstAudioMatch = m;
-                                        break;
-                                      }
-                                    }
-
-                                    if (!_hasCelebratedInitialEncounter &&
-                                        featuredSnapshot.encounterMoment
-                                            .triggerSubtleConfetti) {
-                                      _hasCelebratedInitialEncounter = true;
-                                      WidgetsBinding.instance
-                                          .addPostFrameCallback((_) {
-                                        if (mounted) {
-                                          _confettiController.celebrate(
-                                              haptic: true);
-                                        }
-                                      });
-                                    }
-
-                                    final extraHeaderCount =
-                                        firstAudioMatch != null ? 2 : 1;
-
-                                    return ListView.separated(
-                                      physics: const ClampingScrollPhysics(),
-                                      padding: const EdgeInsets.fromLTRB(
-                                          16, 14, 16, 120),
-                                      itemCount: filteredMatches.length +
-                                          extraHeaderCount,
-                                      separatorBuilder: (_, __) =>
-                                          const SizedBox(height: 14),
-                                      itemBuilder: (context, index) {
-                                        if (index == 0) {
-                                          return ExplainableResonanceCard(
-                                            snapshot: featuredSnapshot,
-                                            partyDisplayName:
-                                                featuredMatch['team'] as String,
-                                            onUseMessageStarter: (starter) {
-                                              if (!_ensureAccountForDialog()) {
-                                                return;
-                                              }
-                                              _triggerSuccessPulse(
-                                                palette,
-                                                'Gesprächsimpuls übernommen.',
-                                              );
-                                              final teamName =
-                                                  featuredMatch['team']
-                                                      as String;
-                                              final cleanChatId =
-                                                  'chat_${teamName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}';
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute<void>(
-                                                  builder: (_) =>
-                                                      StoryDialogScreen(
-                                                    chatId: cleanChatId,
-                                                    targetName: teamName,
-                                                    roleContext:
-                                                        '${featuredMatch['role']} · $starter',
-                                                    matchScore: (featuredMatch[
-                                                                'matchScore']
-                                                            as String?) ??
-                                                        'Resonanz',
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                            onOpenFullDetails: () =>
-                                                _openDetail(
-                                                    featuredMatch, palette),
-                                          );
-                                        }
-
-                                        if (firstAudioMatch != null &&
-                                            index == 1) {
-                                          return _buildAudioWaveStage(
-                                              firstAudioMatch, palette);
-                                        }
-
-                                        final match = filteredMatches[
-                                            index - extraHeaderCount];
-                                        final matchId =
-                                            (match['id'] as String?) ??
-                                                '$index';
-                                        final matchSnapshot =
-                                            _snapshotForMatch(match);
-                                        final int score =
-                                            (match['score'] as int?) ?? 0;
-                                        final bool isSaved =
-                                            _savedMatchIds.contains(matchId);
-                                        final List<String> tags =
-                                            (match['tags'] as List<String>?) ??
-                                                const [];
-                                        final String teamName =
-                                            (match['team'] as String?) ??
-                                                'Team';
-
-                                        return InkWell(
-                                          onTap: () =>
-                                              _openDetail(match, palette),
+                                    return InkWell(
+                                      onTap: () => _openDetail(match, palette),
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(16),
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              palette.surfaceElevated
+                                                  .withValues(alpha: 0.94),
+                                              palette.surfaceStandard
+                                                  .withValues(alpha: 0.92),
+                                            ],
+                                          ),
                                           borderRadius:
                                               BorderRadius.circular(20),
-                                          child: Container(
-                                            padding: const EdgeInsets.all(16),
-                                            decoration: BoxDecoration(
-                                              gradient: LinearGradient(
-                                                begin: Alignment.topLeft,
-                                                end: Alignment.bottomRight,
-                                                colors: [
-                                                  palette.surfaceElevated
-                                                      .withValues(alpha: 0.94),
-                                                  palette.surfaceStandard
-                                                      .withValues(alpha: 0.92),
-                                                ],
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                              border: Border.all(
-                                                color: palette.borderSubtle,
-                                                width: 0.8,
-                                              ),
-                                            ),
-                                            child: Column(
+                                          border: Border.all(
+                                            color: palette.borderSubtle,
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
-                                                Row(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Expanded(
-                                                      child: Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        children: [
-                                                          Text(
-                                                            teamName,
-                                                            style: TextStyle(
-                                                              color: palette
-                                                                  .primaryViolet,
-                                                              fontSize: 12.5,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w700,
-                                                            ),
-                                                          ),
-                                                          const SizedBox(
-                                                              height: 3),
-                                                          Text(
-                                                            (match['role']
-                                                                    as String?) ??
-                                                                'Zusammenarbeit',
-                                                            style: TextStyle(
-                                                              color: palette
-                                                                  .textPrimary,
-                                                              fontSize: 16,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w700,
-                                                              height: 1.25,
-                                                            ),
-                                                          ),
-                                                          const SizedBox(
-                                                              height: 3),
-                                                          Text(
-                                                            (match['location']
-                                                                    as String?) ??
-                                                                'Region',
-                                                            style: TextStyle(
-                                                              color: palette
-                                                                  .textSecondary,
-                                                              fontSize: 11.5,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                    Semantics(
-                                                      label: isSaved
-                                                          ? 'Aus Merkliste entfernen'
-                                                          : 'Merken',
-                                                      button: true,
-                                                      child: IconButton(
-                                                        onPressed: () {
-                                                          setState(() {
-                                                            if (isSaved) {
-                                                              _savedMatchIds
-                                                                  .remove(
-                                                                      matchId);
-                                                            } else {
-                                                              _savedMatchIds
-                                                                  .add(matchId);
-                                                            }
-                                                          });
-                                                          if (!isSaved) {
-                                                            _triggerSuccessPulse(
-                                                              palette,
-                                                              '$teamName gemerkt.',
-                                                            );
-                                                          } else {
-                                                            HapticFeedback
-                                                                .selectionClick();
-                                                          }
-                                                        },
-                                                        icon: Icon(
-                                                          isSaved
-                                                              ? Icons
-                                                                  .bookmark_rounded
-                                                              : Icons
-                                                                  .bookmark_border_rounded,
-                                                          color: isSaved
-                                                              ? palette
-                                                                  .amberEnergy
-                                                              : palette
-                                                                  .textMuted,
-                                                          size: 22,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                                const SizedBox(height: 12),
-                                                _buildScoreMeter(
-                                                    score, palette),
-                                                _buildInlineCardWave(
-                                                    match, palette),
-                                                if (tags.isNotEmpty) ...[
-                                                  const SizedBox(height: 10),
-                                                  Wrap(
-                                                    spacing: 6,
-                                                    runSpacing: 4,
-                                                    children: tags.map((tag) {
-                                                      return Container(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                          horizontal: 8,
-                                                          vertical: 3,
-                                                        ),
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color: palette
-                                                              .surfaceElevated,
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(6),
-                                                        ),
-                                                        child: Text(
-                                                          tag,
-                                                          style: TextStyle(
-                                                            color: palette
-                                                                .textSecondary,
-                                                            fontSize: 11,
-                                                          ),
-                                                        ),
-                                                      );
-                                                    }).toList(),
-                                                  ),
-                                                ],
-                                                const SizedBox(height: 10),
-                                                Text(
-                                                  matchSnapshot
-                                                      .explainableSummary,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    color:
-                                                        palette.textSecondary,
-                                                    fontSize: 12,
-                                                    height: 1.35,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 14),
-                                                Semantics(
-                                                  label:
-                                                      'Einblick zu $teamName öffnen',
-                                                  button: true,
-                                                  child: SizedBox(
-                                                    width: double.infinity,
-                                                    height: 42,
-                                                    child: ElevatedButton.icon(
-                                                      onPressed: () =>
-                                                          _openDetail(
-                                                              match, palette),
-                                                      icon: const Icon(
-                                                        Icons
-                                                            .chat_bubble_outline_rounded,
-                                                        size: 15,
-                                                      ),
-                                                      label: const Text(
-                                                        'Einblick öffnen',
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        teamName,
                                                         style: TextStyle(
+                                                          color: palette
+                                                              .primaryViolet,
+                                                          fontSize: 12.5,
                                                           fontWeight:
                                                               FontWeight.w700,
-                                                          fontSize: 13.5,
                                                         ),
                                                       ),
-                                                      style: ElevatedButton
-                                                          .styleFrom(
-                                                        backgroundColor:
-                                                            palette.cyanAccent,
-                                                        foregroundColor: ctaFg,
-                                                        elevation: 0,
-                                                        shape:
-                                                            RoundedRectangleBorder(
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(21),
+                                                      const SizedBox(height: 3),
+                                                      Text(
+                                                        (match['role']
+                                                                as String?) ??
+                                                            'Gemeinsamer Alltag',
+                                                        style: TextStyle(
+                                                          color:
+                                                              palette.textPrimary,
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          height: 1.25,
                                                         ),
                                                       ),
+                                                      const SizedBox(height: 3),
+                                                      Text(
+                                                        (match['location']
+                                                                as String?) ??
+                                                            'Region',
+                                                        style: TextStyle(
+                                                          color: palette
+                                                              .textSecondary,
+                                                          fontSize: 11.5,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                Semantics(
+                                                  label: isSaved
+                                                      ? 'Aus Merkliste entfernen'
+                                                      : 'Merken',
+                                                  button: true,
+                                                  child: IconButton(
+                                                    onPressed: () {
+                                                      setState(() {
+                                                        if (isSaved) {
+                                                          _savedMatchIds
+                                                              .remove(matchId);
+                                                        } else {
+                                                          _savedMatchIds
+                                                              .add(matchId);
+                                                        }
+                                                      });
+                                                      if (!isSaved) {
+                                                        _triggerSuccessPulse(
+                                                          palette,
+                                                          '$teamName gemerkt.',
+                                                        );
+                                                      } else {
+                                                        HapticFeedback
+                                                            .selectionClick();
+                                                      }
+                                                    },
+                                                    icon: Icon(
+                                                      isSaved
+                                                          ? Icons
+                                                              .bookmark_rounded
+                                                          : Icons
+                                                              .bookmark_border_rounded,
+                                                      color: isSaved
+                                                          ? palette
+                                                              .amberEnergy
+                                                          : palette.textMuted,
+                                                      size: 22,
                                                     ),
                                                   ),
                                                 ),
                                               ],
                                             ),
-                                          ),
-                                        );
-                                      },
+                                            const SizedBox(height: 12),
+                                            _buildConnectionCue(score, palette),
+                                            _buildInlineCardWave(match, palette),
+                                            if (tags.isNotEmpty) ...[
+                                              const SizedBox(height: 10),
+                                              Wrap(
+                                                spacing: 6,
+                                                runSpacing: 4,
+                                                children: tags.map((tag) {
+                                                  return Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 3,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: palette
+                                                          .surfaceElevated,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              6),
+                                                    ),
+                                                    child: Text(
+                                                      tag,
+                                                      style: TextStyle(
+                                                        color: palette
+                                                            .textSecondary,
+                                                        fontSize: 11,
+                                                      ),
+                                                    ),
+                                                  );
+                                                }).toList(),
+                                              ),
+                                            ],
+                                            const SizedBox(height: 10),
+                                            Text(
+                                              matchSnapshot.explainableSummary,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                color: palette.textSecondary,
+                                                fontSize: 12,
+                                                height: 1.35,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 14),
+                                            Semantics(
+                                              label:
+                                                  'Einblick zu $teamName öffnen',
+                                              button: true,
+                                              child: SizedBox(
+                                                width: double.infinity,
+                                                height: 42,
+                                                child: ElevatedButton.icon(
+                                                  onPressed: () =>
+                                                      _openDetail(match, palette),
+                                                  icon: const Icon(
+                                                    Icons
+                                                        .chat_bubble_outline_rounded,
+                                                    size: 15,
+                                                  ),
+                                                  label: const Text(
+                                                    'Einblick öffnen',
+                                                    style: TextStyle(
+                                                      fontWeight: FontWeight.w700,
+                                                      fontSize: 13.5,
+                                                    ),
+                                                  ),
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor:
+                                                        palette.cyanAccent,
+                                                    foregroundColor: ctaFg,
+                                                    elevation: 0,
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              21),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     );
                                   },
-                                ),
+                                );
+                              },
+                            ),
                           ),
                         ],
                       ),

@@ -39,24 +39,24 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
   static const List<_StoryIntroSlide> _slides = [
     _StoryIntroSlide(
       assetPath: 'assets/images/Onboarding/Gemini_Generated_Image_1.jpeg',
-      badge: '01 / 03 · DNA',
-      hook: 'Dein Potenzial',
+      badge: '01 / 03 · DNA · WER BIN ICH?',
+      hook: 'Potenzial sichtbar machen.',
       subline:
-          'Was dich antreibt und wie du arbeitest – jenseits starrer Listen.',
+          'Zeig, wer du bist, was dich antreibt und wie du arbeitest – jenseits starrer Lebenslauf-Listen.',
     ),
     _StoryIntroSlide(
       assetPath: 'assets/images/Onboarding/Gemini_Generated_Image_3.jpeg',
-      badge: '02 / 03 · Voice Story',
-      hook: 'Echte Stimme statt Papier',
+      badge: '02 / 03 · TEAMS · WER SIND WIR?',
+      hook: 'Echte Einblicke statt Floskeln',
       subline:
-          'Zeig in eigenen Worten, wie du denkst, anpackst und Dinge bewegst.',
+          'Erlebe in eigenen Worten und Stimmen, wie Teams wirklich ticken und zusammenarbeiten.',
     ),
     _StoryIntroSlide(
       assetPath: 'assets/images/Onboarding/Gemini_Generated_Image_5.jpeg',
-      badge: '03 / 03 · Resonanz',
-      hook: 'Gemeinsam prüfen',
+      badge: '03 / 03 · MATCH · WAS VERBINDET UNS?',
+      hook: 'Gemeinsamkeiten, die tragen',
       subline:
-          'Finde Teams und Menschen, zu denen Arbeitsweise und Ziele passen.',
+          'Finde Menschen und Teams, bei denen Haltung, Tempo und Ziele auf Augenhöhe zusammenpassen.',
     ),
   ];
 
@@ -76,7 +76,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
     );
   }
 
-  Future<void> _completeIntro({required bool existingAccount}) async {
+  Future<void> _completeIntro() async {
     if (_isCompleting) return;
     setState(() => _isCompleting = true);
     HapticFeedback.mediumImpact();
@@ -176,8 +176,8 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
     final isLast = _currentIndex == _slides.length - 1;
     final isDark = !palette.isLightAiry;
     final logoAsset = isDark
-        ? 'assets/images/splash/branding_dark.png'
-        : 'assets/images/splash/branding.png';
+        ? 'assets/images/splash/branding.png'
+        : 'assets/images/splash/branding_dark.png';
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -188,7 +188,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
             logoAsset,
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => Text(
-              'StoryJob®',
+              'StoryJob\u2122',
               style: TextStyle(
                 color: palette.textPrimary,
                 fontSize: 16,
@@ -414,7 +414,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
                   ? null
                   : () {
                       if (isLast) {
-                        _completeIntro(existingAccount: false);
+                        _completeIntro();
                       } else {
                         _goToSlide(_currentIndex + 1);
                       }
@@ -428,7 +428,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
                 ),
               ),
               child: Text(
-                isLast ? 'Konto erstellen' : 'Weiter',
+                isLast ? 'Los geht’s' : 'Weiter',
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -438,9 +438,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
           ),
           const SizedBox(height: 10),
           TextButton(
-            onPressed: _isCompleting
-                ? null
-                : () => _completeIntro(existingAccount: true),
+            onPressed: _isCompleting ? null : _completeIntro,
             style: TextButton.styleFrom(
               foregroundColor: palette.cyanAccent,
               padding: const EdgeInsets.symmetric(vertical: 10),

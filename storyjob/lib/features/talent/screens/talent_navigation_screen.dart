@@ -139,7 +139,7 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Story aufnehmen',
+                  'Stimme & Story teilen',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: palette.textPrimary,
@@ -150,7 +150,7 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Stimme und Haltung im Alltag zeigen.',
+                  'Zeig in eigenen Worten, was dich antreibt und ausmacht.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: palette.textSecondary,
@@ -164,7 +164,7 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
                   iconColor: palette.cyanAccent,
                   badgeText: '30 Sek.',
                   title: 'Voice Story',
-                  subtitle: 'Kurz per Stimme einsprechen',
+                  subtitle: 'Kurz und echt per Stimme einsprechen',
                   onTap: () {
                     Navigator.pop(ctx);
                     Navigator.push(
@@ -183,7 +183,7 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
                   iconColor: palette.pinkMagenta,
                   badgeText: 'Kurzclip',
                   title: 'Video Story',
-                  subtitle: 'Einblick in deinen Arbeitsalltag',
+                  subtitle: 'Einblick in deinen Alltag & deine Arbeitsweise',
                   onTap: () {
                     Navigator.pop(ctx);
                     Navigator.push(
@@ -518,22 +518,22 @@ class _LiveDnaTab extends StatelessWidget {
     }
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
-              .collection('story_identities')
-              .doc(userId)
-              .snapshots(),
-          builder: (context, snapshot) {
-            final data = snapshot.data?.data() ?? const <String, dynamic>{};
-            final identity = data.isNotEmpty
-                ? StoryIdentity.fromMap(data)
-                : const StoryIdentity();
+      stream: FirebaseFirestore.instance
+          .collection('story_identities')
+          .doc(userId)
+          .snapshots(),
+      builder: (context, snapshot) {
+        final data = snapshot.data?.data() ?? const <String, dynamic>{};
+        final identity = data.isNotEmpty
+            ? StoryIdentity.fromMap(data)
+            : const StoryIdentity();
 
-            return UserGrowthProfileScreen(
-              userId: userId,
-              identity: identity,
-            );
-          },
+        return UserGrowthProfileScreen(
+          userId: userId,
+          identity: identity,
         );
+      },
+    );
   }
 }
 
@@ -645,47 +645,45 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
     setState(() => _refreshSeed++);
   }
 
-  Widget _buildDimensionBar(
+  Widget _buildConnectionPill(
     StoryJobPalette palette,
-    String label,
-    double value,
-    Color color,
+    String title,
+    String detail,
+    Color accent,
   ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: palette.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              '${(value * 100).round()} %',
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: accent.withValues(alpha: 0.24),
+          width: 0.8,
         ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: value.clamp(0.0, 1.0),
-            minHeight: 6,
-            backgroundColor: palette.borderSubtle,
-            valueColor: AlwaysStoppedAnimation<Color>(color),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              color: palette.textPrimary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 2),
+          Text(
+            detail,
+            style: TextStyle(
+              color: palette.textSecondary,
+              fontSize: 11.5,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -735,8 +733,8 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                           borderRadius: BorderRadius.circular(11),
                           child: Image.asset(
                             palette.isLightAiry
-                                ? 'assets/images/splash/branding.png'
-                                : 'assets/images/splash/branding_dark.png',
+                                ? 'assets/images/splash/branding_dark.png'
+                                : 'assets/images/splash/branding.png',
                             width: 38,
                             height: 38,
                             fit: BoxFit.cover,
@@ -761,7 +759,7 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                                 style: TextStyle(color: palette.textPrimary),
                               ),
                               TextSpan(
-                                text: 'Job®',
+                                text: 'Job\u2122',
                                 style: TextStyle(color: palette.cyanAccent),
                               ),
                             ],
@@ -774,7 +772,7 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                       label: 'DNA',
                     ),
                     Semantics(
-                      label: 'Dialoge öffnen',
+                      label: 'Gespräche öffnen',
                       button: true,
                       child: GestureDetector(
                         onTap: () {
@@ -831,8 +829,8 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                 const SizedBox(height: 8),
                 Text(
                   isGuest
-                      ? 'Erst testen – Konto nur zum Speichern oder für Dialoge.'
-                      : 'Deine Stimme, Ankerpunkte und Impulse im Überblick.',
+                      ? 'Potenzial sichtbar machen · Erst testen, Konto nur für Gespräche & Speichern.'
+                      : 'Wer bin ich & was verbindet uns? · Deine Stimme und Impulse auf einen Blick.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: palette.textSecondary,
@@ -848,7 +846,7 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                       size: 16,
                       color: palette.cyanAccent,
                     ),
-                    label: const Text('Stände dauerhaft sichern'),
+                    label: const Text('Konto für Gespräche & Speichern'),
                     backgroundColor: palette.cyanAccent.withValues(alpha: 0.12),
                     side: BorderSide(
                       color: palette.cyanAccent.withValues(alpha: 0.35),
@@ -874,7 +872,7 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                       color: ctaFg,
                     ),
                     label: Text(
-                      'Story aufnehmen',
+                      'Stimme aufnehmen',
                       style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
@@ -892,7 +890,7 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                 ),
                 const SizedBox(height: 24),
 
-                // Visuelles Resonanz-Schaubild statt langem Textblock
+                // Klartext-Brücke statt Prozentbalken
                 GlassCard(
                   borderRadius: 22,
                   borderGradient: StoryJobTheme.dnaCardBorder,
@@ -906,7 +904,7 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Resonanz-Spektrum',
+                            'Was verbindet uns?',
                             style: TextStyle(
                               color: palette.textPrimary,
                               fontSize: 16,
@@ -920,30 +918,30 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
-                      _buildDimensionBar(
+                      const SizedBox(height: 14),
+                      _buildConnectionPill(
                         palette,
-                        'Arbeitsweise & Tempo',
-                        0.72,
+                        'Arbeitsweise & Alltag',
+                        'Wie ihr zusammenarbeitet, entscheidet und Verantwortung teilt.',
                         palette.cyanAccent,
                       ),
-                      const SizedBox(height: 12),
-                      _buildDimensionBar(
+                      const SizedBox(height: 10),
+                      _buildConnectionPill(
                         palette,
                         'Werte & Haltung',
-                        0.64,
+                        'Wofür ihr steht – jenseits von Lebenslauf-Schubladen.',
                         palette.primaryViolet,
                       ),
-                      const SizedBox(height: 12),
-                      _buildDimensionBar(
+                      const SizedBox(height: 10),
+                      _buildConnectionPill(
                         palette,
-                        'Entwicklungsziele',
-                        0.58,
+                        'Gemeinsame Wege',
+                        'Wo sich eure Stärken und nächsten Schritte sinnvoll ergänzen.',
                         palette.pinkMagenta,
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       Text(
-                        'Gesprächsimpulse aus geteilten Angaben – kein Urteil.',
+                        'Echte Gesprächseinstiege aus geteilter Haltung – ohne Bewertung.',
                         style: TextStyle(
                           color: palette.textMuted,
                           fontSize: 11.5,
@@ -985,7 +983,7 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'DNA schärfen',
+                              'DNA · Wer bin ich?',
                               style: TextStyle(
                                 color: palette.textPrimary,
                                 fontSize: 15.5,
@@ -994,7 +992,7 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'Stärken & Impulse in 30 Sek.',
+                              'Stärken, Werte & Stimme in 30 Sek.',
                               style: TextStyle(
                                 color: palette.textSecondary,
                                 fontSize: 12.5,
