@@ -4,9 +4,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:storyjob/core/services/intro_prefs_service.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
 import 'package:storyjob/core/widgets/glow_orb.dart';
 import 'package:storyjob/features/auth/screens/role_selection_screen.dart';
+import 'package:storyjob/features/auth/screens/story_intro_screen.dart';
 
 class LogoSplashScreen extends StatefulWidget {
   const LogoSplashScreen({super.key});
@@ -16,10 +18,13 @@ class LogoSplashScreen extends StatefulWidget {
 }
 
 class _LogoSplashScreenState extends State<LogoSplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+    with TickerProviderStateMixin {
+  late final AnimationController _introController;
   late final Animation<double> _opacity;
-  late final Animation<double> _scale;
+  late final Animation<double> _introScale;
+
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseScale;
 
   Timer? _minDisplayTimer;
   bool _minTimeElapsed = false;
@@ -32,26 +37,42 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
   void initState() {
     super.initState();
 
-    _controller = AnimationController(
+    _introController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 520),
     );
 
     _opacity = CurvedAnimation(
-      parent: _controller,
+      parent: _introController,
       curve: Curves.easeOut,
     );
 
-    _scale = Tween<double>(begin: 0.94, end: 1.0).animate(
+    _introScale = Tween<double>(begin: 0.94, end: 1.0).animate(
       CurvedAnimation(
-        parent: _controller,
+        parent: _introController,
         curve: Curves.easeOutCubic,
       ),
     );
 
-    _controller.forward();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
 
-    _minDisplayTimer = Timer(const Duration(milliseconds: 600), () {
+    _pulseScale = Tween<double>(begin: 0.985, end: 1.03).animate(
+      CurvedAnimation(
+        parent: _pulseController,
+        curve: Curves.easeInOutSine,
+      ),
+    );
+
+    _introController.forward().whenComplete(() {
+      if (mounted && !_isNavigating) {
+        _pulseController.repeat(reverse: true);
+      }
+    });
+
+    _minDisplayTimer = Timer(const Duration(milliseconds: 900), () {
       if (!mounted) return;
       _minTimeElapsed = true;
       _tryNavigate();
@@ -76,9 +97,24 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
     }
   }
 
-  // Temporärer Debug-Schritt: direkt auf RoleSelectionScreen navigieren
   Future<void> _resolveDestination() async {
-    _destination = const RoleSelectionScreen();
+    Widget nextScreen = const RoleSelectionScreen();
+
+    try {
+      final hasSeenIntro = await IntroPrefsService()
+          .hasSeenIntro()
+          .timeout(const Duration(seconds: 2), onTimeout: () => false);
+
+      nextScreen = hasSeenIntro
+          ? const RoleSelectionScreen()
+          : const StoryIntroScreen();
+    } catch (e, stack) {
+      debugPrint('LogoSplashScreen intro check fallback: $e\n$stack');
+      nextScreen = const StoryIntroScreen();
+    }
+
+    if (!mounted) return;
+    _destination = nextScreen;
     _hasResolvedDestination = true;
     _tryNavigate();
   }
@@ -90,6 +126,7 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
     }
 
     _isNavigating = true;
+    _pulseController.stop();
     final target = _destination!;
 
     Navigator.of(context).pushReplacement(
@@ -107,7 +144,8 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
   void dispose() {
     _isNavigating = true;
     _minDisplayTimer?.cancel();
-    _controller.dispose();
+    _pulseController.dispose();
+    _introController.dispose();
     super.dispose();
   }
 
@@ -176,23 +214,26 @@ class _LogoSplashScreenState extends State<LogoSplashScreen>
                 child: FadeTransition(
                   opacity: _opacity,
                   child: ScaleTransition(
-                    scale: _scale,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        boxShadow: [
-                          BoxShadow(
-                            color: StoryJobTheme.accentSecondaryFor(context)
-                                .withValues(alpha: 0.14),
-                            blurRadius: 36,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: Image.asset(
-                        'assets/images/splash/branding.png',
-                        width: 280,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => _buildBrandingFallback(),
+                    scale: _introScale,
+                    child: ScaleTransition(
+                      scale: _pulseScale,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          boxShadow: [
+                            BoxShadow(
+                              color: StoryJobTheme.accentSecondaryFor(context)
+                                  .withValues(alpha: 0.14),
+                              blurRadius: 36,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: Image.asset(
+                          'assets/images/splash/branding.png',
+                          width: 280,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => _buildBrandingFallback(),
+                        ),
                       ),
                     ),
                   ),
