@@ -3,6 +3,13 @@ workflows:
     name: StoryJob iOS Release
     max_build_duration: 60
     instance_type: mac_mini_m1
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
     integrations:
       app_store_connect: StoryJob
     environment:
@@ -73,42 +80,37 @@ workflows:
         auth: integration
         submit_to_testflight: true
 
-  generate-android-keystore:
-    name: 1. Einmalig Android Keystore erzeugen
-    max_build_duration: 15
-    instance_type: mac_mini_m1
-    scripts:
-      - name: Upload-Keystore erstellen
-        script: |
-          mkdir -p keystore_out
-          keytool -genkeypair -v \
-            -keystore keystore_out/storyjob-upload.jks \
-            -alias upload \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass Hallo123 \
-            -keypass Hallo123 \
-            -dname "CN=Peter Alt, O=StoryJob, L=Bad Birnbach, ST=Bavaria, C=DE"
-    artifacts:
-      - keystore_out/storyjob-upload.jks
-
   android-storyjob-release:
     name: StoryJob Android Release (.aab)
     max_build_duration: 60
     instance_type: mac_mini_m1
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
     environment:
       android_signing:
         - storyjob_upload_keystore
       flutter: stable
     scripts:
-      - name: Build StoryJob (.aab)
+      - name: Verify Android Signing & Build (.aab)
         working_directory: storyjob
         script: |
           set -e
+          if [ -z "$CM_KEYSTORE_PATH" ]; then
+            echo "FEHLER: CM_KEYSTORE_PATH ist nicht gesetzt. Bitte storyjob_upload_keystore pruefen."
+            exit 1
+          fi
+          ANDROID_BUILD_NUMBER=$(( ${PROJECT_BUILD_NUMBER:-1} + 10 ))
+          echo "Building Android AAB with build number: $ANDROID_BUILD_NUMBER"
           flutter clean
           flutter pub get
-          flutter build appbundle --release
+          flutter build appbundle --release \
+            --build-name=1.0.2 \
+            --build-number=$ANDROID_BUILD_NUMBER
     artifacts:
       - storyjob/build/app/outputs/bundle/release/*.aab
 
@@ -116,6 +118,13 @@ workflows:
     name: StoryJob Web Release (Firebase Hosting)
     max_build_duration: 30
     instance_type: linux_x2
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
     environment:
       groups:
         - firebase_credentials
@@ -138,3 +147,23 @@ workflows:
           fi
     artifacts:
       - storyjob/build/web/**
+
+  generate-android-keystore:
+    name: 1. Einmalig Android Keystore erzeugen
+    max_build_duration: 15
+    instance_type: mac_mini_m1
+    scripts:
+      - name: Upload-Keystore erstellen
+        script: |
+          mkdir -p keystore_out
+          keytool -genkeypair -v \
+            -keystore keystore_out/storyjob-upload.jks \
+            -alias upload \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass Hallo123 \
+            -keypass Hallo123 \
+            -dname "CN=Peter Alt, O=StoryJob, L=Bad Birnbach, ST=Bavaria, C=DE"
+    artifacts:
+      - keystore_out/storyjob-upload.jks
