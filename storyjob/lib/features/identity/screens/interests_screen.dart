@@ -1,8 +1,11 @@
 // lib/features/identity/screens/interests_screen.dart
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
+import 'package:storyjob/core/widgets/glow_orb.dart';
+import 'package:storyjob/features/auth/screens/guest_upgrade_screen.dart';
 import 'package:storyjob/features/identity/models/story_identity.dart';
 import 'package:storyjob/features/identity/services/story_identity_service.dart';
 
@@ -22,11 +25,12 @@ class InterestsScreen extends StatefulWidget {
 
 class _InterestsScreenState extends State<InterestsScreen> {
   final StoryIdentityService _identityService = StoryIdentityService();
-  final TextEditingController _customInterestController = TextEditingController();
+  final TextEditingController _customInterestController =
+      TextEditingController();
 
   late List<String> _selectedInterests;
 
-  final List<String> _availableInterests = [
+  final List<String> _availableInterests = const [
     'Handwerk & Baupraxis',
     'Erneuerbare Energien & Photovoltaik',
     'Einsatzwesen & Katastrophenschutz',
@@ -44,7 +48,7 @@ class _InterestsScreenState extends State<InterestsScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedInterests = List.from(widget.currentIdentity.interests);
+    _selectedInterests = List<String>.from(widget.currentIdentity.interests);
   }
 
   @override
@@ -75,7 +79,25 @@ class _InterestsScreenState extends State<InterestsScreen> {
     }
   }
 
-  Future<void> _saveAndReturn() async {
+  bool _ensureAccountForPersist() {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (widget.userId.isEmpty ||
+        currentUser == null ||
+        currentUser.isAnonymous) {
+      HapticFeedback.lightImpact();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const GuestUpgradeScreen(),
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> _saveAndReturn(StoryJobPalette palette) async {
+    if (!_ensureAccountForPersist()) return;
+
     HapticFeedback.mediumImpact();
     setState(() => _isSaving = true);
 
@@ -92,15 +114,19 @@ class _InterestsScreenState extends State<InterestsScreen> {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text(
-            'Interessen erfolgreich gespeichert ✨',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          content: Text(
+            'Interessen gespeichert.',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: palette.textPrimary,
+            ),
           ),
-          backgroundColor: const Color(0xFF1E222B),
+          backgroundColor: palette.cardSurfaceElevated,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: StoryJobTheme.cardBorder),
+            side: BorderSide(color: palette.cardBorder),
           ),
         ),
       );
@@ -108,7 +134,10 @@ class _InterestsScreenState extends State<InterestsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Fehler beim Speichern: $e', style: const TextStyle(fontSize: 13)),
+          content: Text(
+            'Fehler beim Speichern: $e',
+            style: const TextStyle(fontSize: 13, color: Colors.white),
+          ),
           backgroundColor: Colors.redAccent.withValues(alpha: 0.9),
           behavior: SnackBarBehavior.floating,
         ),
@@ -118,271 +147,392 @@ class _InterestsScreenState extends State<InterestsScreen> {
     }
   }
 
+  Widget _buildSelectionLine(StoryJobPalette palette, Color accent) {
+    final total = _availableInterests.length;
+    final ratio = (_selectedInterests.length / total).clamp(0.0, 1.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'THEMEN-AUSWAHL',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: palette.textMuted,
+                letterSpacing: 0.8,
+              ),
+            ),
+            Text(
+              '${_selectedInterests.length} / $total',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: accent,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: ratio,
+            minHeight: 5,
+            backgroundColor: palette.borderSubtle,
+            valueColor: AlwaysStoppedAnimation<Color>(accent),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    const Color interestsAccent = StoryJobTheme.cyanAccent;
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final interestsAccent = palette.cyanAccent;
+        final isBrightAccent = interestsAccent.computeLuminance() > 0.45;
+        final buttonFg =
+            isBrightAccent ? const Color(0xFF0A0B10) : Colors.white;
 
-    return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: StoryJobTheme.textPrimary,
-            size: 18,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Deine Interessen',
-          style: TextStyle(
-            color: StoryJobTheme.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          TextButton(
-            onPressed: _isSaving ? null : _saveAndReturn,
-            child: _isSaving
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: interestsAccent),
-                  )
-                : const Text(
-                    'Fertig',
-                    style: TextStyle(
-                      color: interestsAccent,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18.0, 10.0, 18.0, 20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Wofür schlägt dein Herz?',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: StoryJobTheme.textPrimary,
-                  letterSpacing: -0.3,
-                ),
+        return Scaffold(
+          backgroundColor: palette.backgroundBase,
+          appBar: AppBar(
+            leading: IconButton(
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: palette.textPrimary,
+                size: 18,
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Wähle Themen aus, die dich begeistern und über die du mit passenden Menschen in Werte-Passung gehst.',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: StoryJobTheme.textSecondary,
-                  height: 1.4,
-                ),
+              onPressed: () => Navigator.pop(context),
+            ),
+            title: Text(
+              'Deine Interessen',
+              style: TextStyle(
+                color: palette.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
               ),
-              const SizedBox(height: 16),
-
-              // FREITEXT: EIGENES THEMA ERGÄNZEN
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-                decoration: BoxDecoration(
-                  color: StoryJobTheme.cardSurfaceElevated,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: StoryJobTheme.cardBorder),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.auto_awesome_rounded, color: interestsAccent, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _customInterestController,
-                        style: const TextStyle(
-                          color: StoryJobTheme.textPrimary,
-                          fontSize: 13.5,
+            ),
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            actions: [
+              TextButton(
+                onPressed: _isSaving ? null : () => _saveAndReturn(palette),
+                child: _isSaving
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: interestsAccent,
                         ),
-                        decoration: const InputDecoration(
-                          hintText: 'Eigenes Interessensgebiet eintragen...',
-                          hintStyle: TextStyle(
-                            color: StoryJobTheme.textMuted,
-                            fontSize: 13,
-                          ),
-                          border: InputBorder.none,
-                        ),
-                        onSubmitted: (_) => _addCustomInterest(),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _addCustomInterest,
-                      child: const Text(
-                        'Hinzufügen',
+                      )
+                    : Text(
+                        'Fertig',
                         style: TextStyle(
                           color: interestsAccent,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12.5,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ),
-                  ],
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          body: Stack(
+            children: [
+              Positioned(
+                top: -70,
+                right: -50,
+                child: GlowOrb(
+                  color: interestsAccent,
+                  size: 220,
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // LISTE DER INTERESSEN
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: StoryJobTheme.cardSurfaceElevated,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: StoryJobTheme.cardBorder),
-                  ),
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18.0, 10.0, 18.0, 20.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Individuell hinzugefügte Themen
-                      if (_selectedInterests.any((i) => !_availableInterests.contains(i))) ...[
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(16, 10, 16, 6),
-                          child: Text(
-                            'Deine eigenen Themen:',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: StoryJobTheme.textMuted,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                      Text(
+                        'Welche Themen bewegen dich?',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: palette.textPrimary,
+                          letterSpacing: -0.4,
+                          height: 1.2,
                         ),
-                        ..._selectedInterests.where((i) => !_availableInterests.contains(i)).map((custom) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.check_circle_rounded, color: interestsAccent, size: 18),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    custom,
-                                    style: const TextStyle(
-                                      color: StoryJobTheme.textPrimary,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () => _toggleInterest(custom),
-                                  child: const Icon(Icons.close_rounded, size: 16, color: StoryJobTheme.textMuted),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                        const Divider(
-                          height: 16,
-                          thickness: 0.8,
-                          indent: 16,
-                          endIndent: 16,
-                          color: StoryJobTheme.cardBorder,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Wähle Interessengebiete für passenden Austausch und Resonanz.',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: palette.textSecondary,
+                          height: 1.4,
                         ),
-                      ],
+                      ),
+                      const SizedBox(height: 14),
+                      _buildSelectionLine(palette, interestsAccent),
+                      const SizedBox(height: 14),
 
-                      // Standard-Liste
-                      ..._availableInterests.map((interest) {
-                        final isSelected = _selectedInterests.contains(interest);
-                        return InkWell(
-                          onTap: () => _toggleInterest(interest),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 22,
-                                  height: 22,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: isSelected
-                                        ? interestsAccent.withValues(alpha: 0.20)
-                                        : Colors.transparent,
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? interestsAccent
-                                          : StoryJobTheme.cardBorder,
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: isSelected
-                                      ? const Center(
-                                          child: Icon(
-                                            Icons.check_rounded,
-                                            size: 14,
-                                            color: interestsAccent,
-                                          ),
-                                        )
-                                      : null,
+                      // FREITEXT: EIGENES THEMA ERGÄNZEN
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.cardSurfaceElevated
+                              .withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: palette.borderSubtle,
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.tag_rounded,
+                              color: interestsAccent,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: _customInterestController,
+                                style: TextStyle(
+                                  color: palette.textPrimary,
+                                  fontSize: 13.5,
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Text(
-                                    interest,
-                                    style: TextStyle(
-                                      color: isSelected
-                                          ? StoryJobTheme.textPrimary
-                                          : StoryJobTheme.textSecondary,
-                                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                                      fontSize: 14,
-                                    ),
+                                decoration: InputDecoration(
+                                  hintText: 'Eigenes Thema eintragen...',
+                                  hintStyle: TextStyle(
+                                    color: palette.textMuted,
+                                    fontSize: 13,
                                   ),
+                                  border: InputBorder.none,
                                 ),
+                                onSubmitted: (_) => _addCustomInterest(),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _addCustomInterest,
+                              child: Text(
+                                'Hinzufügen',
+                                style: TextStyle(
+                                  color: interestsAccent,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // LISTE DER INTERESSEN
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                palette.surfaceElevated.withValues(alpha: 0.78),
+                                palette.surfaceStandard.withValues(alpha: 0.94),
                               ],
                             ),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: palette.borderSubtle,
+                              width: 0.8,
+                            ),
                           ),
-                        );
-                      }),
+                          child: ListView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            children: [
+                              if (_selectedInterests.any(
+                                  (i) => !_availableInterests.contains(i))) ...[
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                                  child: Text(
+                                    'Eigene Themen:',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: palette.textMuted,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                ..._selectedInterests
+                                    .where(
+                                        (i) => !_availableInterests.contains(i))
+                                    .map((custom) {
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.check_circle_rounded,
+                                          color: interestsAccent,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            custom,
+                                            style: TextStyle(
+                                              color: palette.textPrimary,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 13.5,
+                                            ),
+                                          ),
+                                        ),
+                                        GestureDetector(
+                                          onTap: () => _toggleInterest(custom),
+                                          child: Icon(
+                                            Icons.close_rounded,
+                                            size: 16,
+                                            color: palette.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                                Divider(
+                                  height: 16,
+                                  thickness: 0.8,
+                                  indent: 16,
+                                  endIndent: 16,
+                                  color: palette.borderSubtle,
+                                ),
+                              ],
+                              ..._availableInterests.map((interest) {
+                                final isSelected =
+                                    _selectedInterests.contains(interest);
+                                return InkWell(
+                                  onTap: () => _toggleInterest(interest),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    color: isSelected
+                                        ? interestsAccent.withValues(
+                                            alpha: 0.08)
+                                        : Colors.transparent,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 13,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 22,
+                                          height: 22,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: isSelected
+                                                ? interestsAccent.withValues(
+                                                    alpha: 0.20)
+                                                : Colors.transparent,
+                                            border: Border.all(
+                                              color: isSelected
+                                                  ? interestsAccent
+                                                  : palette.borderSubtle,
+                                              width: 0.9,
+                                            ),
+                                          ),
+                                          child: isSelected
+                                              ? Center(
+                                                  child: Icon(
+                                                    Icons.check_rounded,
+                                                    size: 14,
+                                                    color: interestsAccent,
+                                                  ),
+                                                )
+                                              : null,
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Text(
+                                            interest,
+                                            style: TextStyle(
+                                              color: isSelected
+                                                  ? palette.textPrimary
+                                                  : palette.textSecondary,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed:
+                              _isSaving ? null : () => _saveAndReturn(palette),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: interestsAccent,
+                            foregroundColor: buttonFg,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                          ),
+                          child: _isSaving
+                              ? SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    color: buttonFg,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Interessen sichern',
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
-
-              const SizedBox(height: 16),
-
-              SizedBox(
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _saveAndReturn,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: interestsAccent.withValues(alpha: 0.16),
-                    foregroundColor: interestsAccent,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      side: BorderSide(color: interestsAccent.withValues(alpha: 0.38)),
-                    ),
-                  ),
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(color: interestsAccent, strokeWidth: 2),
-                        )
-                      : const Text(
-                          'Interessen sichern ✨',
-                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
-                        ),
-                ),
-              ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

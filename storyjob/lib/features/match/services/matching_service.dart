@@ -6,7 +6,8 @@ import 'package:flutter/foundation.dart';
 class MatchingService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  String get _currentUserId => FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
+  String get _currentUserId =>
+      FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
 
   /// Registriert ein Werte-Passung-Signal auf eine Story oder Initiative
   Future<bool> registerResonanceInterest({
@@ -25,8 +26,9 @@ class MatchingService {
       final existingDoc = await matchDocRef.get();
 
       final existingData = existingDoc.data() ?? {};
-      final bool otherPartyInterested = existingData['initiatedBy'] != _currentUserId &&
-          existingData['hasInterestedParty'] == true;
+      final bool otherPartyInterested =
+          existingData['initiatedBy'] != _currentUserId &&
+              existingData['hasInterestedParty'] == true;
 
       if (existingDoc.exists && otherPartyInterested) {
         // Beidseitige Werte-Passung entstanden!
@@ -59,7 +61,8 @@ class MatchingService {
             'sharedValues': sharedValues,
             'resonanceReason': resonanceReason,
             'createdAt': FieldValue.serverTimestamp(),
-            'lastMessage': 'Werte-Match entdeckt ✨ Startet euren Dialog auf Augenhöhe.',
+            'lastMessage':
+                'Werte-Match entdeckt ✨ Startet euren Dialog auf Augenhöhe.',
             'lastMessageTimestamp': FieldValue.serverTimestamp(),
           },
           SetOptions(merge: true),

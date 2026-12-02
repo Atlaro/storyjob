@@ -1,4 +1,4 @@
-﻿// lib/features/profile/widgets/story_dna_card.dart
+// lib/features/profile/widgets/story_dna_card.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -210,8 +210,30 @@ class StoryDnaCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: List.generate(24, (index) {
                           const heights = [
-                            8, 14, 20, 12, 22, 16, 10, 24, 18, 12, 16, 20,
-                            10, 14, 22, 16, 12, 8, 18, 14, 10, 16, 8, 12,
+                            8,
+                            14,
+                            20,
+                            12,
+                            22,
+                            16,
+                            10,
+                            24,
+                            18,
+                            12,
+                            16,
+                            20,
+                            10,
+                            14,
+                            22,
+                            16,
+                            12,
+                            8,
+                            18,
+                            14,
+                            10,
+                            16,
+                            8,
+                            12,
                           ];
                           return Container(
                             width: 2.5,

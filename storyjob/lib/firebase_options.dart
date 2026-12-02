@@ -63,7 +63,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '758116924953',
     projectId: 'storyjob-98017',
     storageBucket: 'storyjob-98017.firebasestorage.app',
-    iosClientId: '758116924953-1kp1p4o2fqcrujfunkkt2vm1lgia3gt1.apps.googleusercontent.com',
+    iosClientId:
+        '758116924953-1kp1p4o2fqcrujfunkkt2vm1lgia3gt1.apps.googleusercontent.com',
     iosBundleId: 'de.storyjob.app',
   );
   static const FirebaseOptions macos = FirebaseOptions(

@@ -1,4 +1,4 @@
-﻿// lib/features/match/widgets/story_match_card.dart
+// lib/features/match/widgets/story_match_card.dart
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -122,9 +122,10 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard>
   }
 
   String get _displaySubtitle {
-    final base = widget.storySummary != null && widget.storySummary!.trim().isNotEmpty
-        ? widget.storySummary!.trim()
-        : widget.voiceImpulseTitle;
+    final base =
+        widget.storySummary != null && widget.storySummary!.trim().isNotEmpty
+            ? widget.storySummary!.trim()
+            : widget.voiceImpulseTitle;
     if (!_isTranslated) return base;
     return '[EN] $base';
   }
@@ -251,8 +252,8 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard>
                                           shape: BoxShape.circle,
                                           boxShadow: [
                                             BoxShadow(
-                                              color:
-                                                  auraColor.withValues(alpha: 0.8),
+                                              color: auraColor.withValues(
+                                                  alpha: 0.8),
                                               blurRadius: 8,
                                             ),
                                           ],
@@ -404,9 +405,8 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard>
                               color: palette.cardSurfaceElevated,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: _isPlaying
-                                    ? auraColor
-                                    : palette.cardBorder,
+                                color:
+                                    _isPlaying ? auraColor : palette.cardBorder,
                                 width: 0.8,
                               ),
                             ),
@@ -429,9 +429,9 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard>
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: ShaderMask(
-                                    shaderCallback: (bounds) =>
-                                        StoryJobTheme.soundWaveGradient
-                                            .createShader(bounds),
+                                    shaderCallback: (bounds) => StoryJobTheme
+                                        .soundWaveGradient
+                                        .createShader(bounds),
                                     child: Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceEvenly,
@@ -540,8 +540,7 @@ class _ResonanceMatchCardState extends State<ResonanceMatchCard>
                                   spacing: 6,
                                   runSpacing: 6,
                                   children: widget.sharedValues
-                                      .map((v) =>
-                                          _buildValueChip(v, auraColor))
+                                      .map((v) => _buildValueChip(v, auraColor))
                                       .toList(),
                                 ),
                               ],
@@ -710,8 +709,8 @@ class _CardArcPainter extends CustomPainter {
     );
 
     final activePaint = Paint()
-      ..shader =
-          sweepGradient.createShader(Rect.fromCircle(center: center, radius: radius))
+      ..shader = sweepGradient
+          .createShader(Rect.fromCircle(center: center, radius: radius))
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
@@ -808,7 +807,8 @@ class _WavelengthTunerState extends State<_WavelengthTuner>
       setState(() {
         _isMatched = true;
       });
-      Future.delayed(const Duration(milliseconds: 400), widget.onMatchTriggered);
+      Future.delayed(
+          const Duration(milliseconds: 400), widget.onMatchTriggered);
     } else {
       HapticFeedback.lightImpact();
       _snapController.value = _dragProgress;
@@ -833,9 +833,12 @@ class _WavelengthTunerState extends State<_WavelengthTuner>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  _isMatched ? 'Verbindung bestÃ¤tigt!' : 'Stimmt die Richtung?',
+                  _isMatched
+                      ? 'Verbindung bestÃ¤tigt!'
+                      : 'Stimmt die Richtung?',
                   style: TextStyle(
-                    color: _isMatched ? widget.auraColor : palette.textSecondary,
+                    color:
+                        _isMatched ? widget.auraColor : palette.textSecondary,
                     fontSize: 12,
                     fontWeight: _isMatched ? FontWeight.w700 : FontWeight.w500,
                   ),

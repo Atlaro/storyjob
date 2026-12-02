@@ -17,7 +17,9 @@ import 'package:storyjob/core/theme/storyjob_theme.dart';
 import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 import 'package:storyjob/core/values/story_values_canon.dart';
 import 'package:storyjob/core/widgets/glass_card.dart';
+import 'package:storyjob/core/widgets/glow_orb.dart';
 import 'package:storyjob/core/widgets/subtle_confetti_burst.dart';
+import 'package:storyjob/features/auth/screens/guest_upgrade_screen.dart';
 
 class CompanyPublicProfileScreen extends StatefulWidget {
   final String companyId;
@@ -42,7 +44,8 @@ class _CompanyPublicProfileScreenState
   bool _hasRequested = false;
   bool _hasCelebratedProfileEncounter = false;
 
-  final SubtleConfettiController _confettiController = SubtleConfettiController();
+  final SubtleConfettiController _confettiController =
+      SubtleConfettiController();
 
   VideoPlayerController? _videoController;
   Future<void>? _videoInitFuture;
@@ -53,6 +56,20 @@ class _CompanyPublicProfileScreenState
     _confettiController.dispose();
     _videoController?.dispose();
     super.dispose();
+  }
+
+  bool _ensureAccountForContact() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.isAnonymous) {
+      HapticFeedback.lightImpact();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const GuestUpgradeScreen(),
+        ),
+      );
+      return false;
+    }
+    return true;
   }
 
   void _showSubtleFeedback(String message) {
@@ -115,7 +132,7 @@ class _CompanyPublicProfileScreenState
 
   ExplainableMatchSnapshot _buildResonanceSnapshot({
     required Map<String, dynamic> profileData,
-    required List<String> normalizedCultureValues,
+    required List<String> normalizedValues,
     required bool welcomesCareerChangers,
   }) {
     final effectiveTalentUid = widget.talentUid.trim().isNotEmpty
@@ -154,8 +171,8 @@ class _CompanyPublicProfileScreenState
 
     final teamDeclaration = PartyDnaDeclaration(
       role: DnaPartyRole.team,
-      rawCoreValues: normalizedCultureValues.isNotEmpty
-          ? normalizedCultureValues
+      rawCoreValues: normalizedValues.isNotEmpty
+          ? normalizedValues
           : const ['Verantwortung', 'Teamgeist', 'Augenhöhe'],
       workStyleSignals: const [
         WorkStyleCondition.collaborativeAlignment,
@@ -163,8 +180,7 @@ class _CompanyPublicProfileScreenState
       ],
       paceStructureAxis:
           (profileData['paceStructureAxis'] as num?)?.toDouble() ?? 0.60,
-      autonomyAxis:
-          (profileData['autonomyAxis'] as num?)?.toDouble() ?? 0.70,
+      autonomyAxis: (profileData['autonomyAxis'] as num?)?.toDouble() ?? 0.70,
       collaborationFocusAxis:
           (profileData['collaborationFocusAxis'] as num?)?.toDouble() ?? 0.66,
       learningPreferences: const [
@@ -253,8 +269,8 @@ class _CompanyPublicProfileScreenState
       'tagline':
           'Potenzial sichtbar machen. Entfalte deine Story. Auf Augenhöhe.',
       'teamSpiritQuote':
-          'Wir zeigen unsere Unternehmens-Vita offen und ehrlich: Echte Zusammenarbeit, Lernfreude und Raum für Menschen, die etwas bewegen wollen.',
-      'industry': 'Gruppe & Kultur',
+          'Offene Zusammenarbeit, Lernfreude und Raum für Menschen, die etwas bewegen wollen.',
+      'industry': 'Arbeitsweise & Alltag',
       'location': 'Vor Ort & Hybrid',
       'welcomesCareerChangers': true,
       'cultureValues': ['Verantwortung', 'Teamgeist', 'Augenhöhe'],
@@ -273,6 +289,7 @@ class _CompanyPublicProfileScreenState
     BuildContext context,
     Map<String, dynamic> profileData,
   ) async {
+    if (!_ensureAccountForContact()) return;
     if (_isSending || _hasRequested) return;
     HapticFeedback.selectionClick();
     setState(() => _isSending = true);
@@ -289,7 +306,7 @@ class _CompanyPublicProfileScreenState
     final rawIndustry = profileData['industry'];
     final industry = (rawIndustry is String && rawIndustry.trim().isNotEmpty)
         ? rawIndustry.trim()
-        : 'Gruppe & Kultur';
+        : 'Arbeitsweise & Alltag';
     final welcomesCareerChangers =
         profileData['welcomesCareerChangers'] as bool? ?? true;
     final rawValues = profileData['cultureValues'] ?? profileData['values'];
@@ -332,7 +349,7 @@ class _CompanyPublicProfileScreenState
       if (!context.mounted) return;
       setState(() => _hasRequested = true);
       _triggerCompletionCelebration(
-        'Impuls an $teamName gesendet – das Team wurde benachrichtigt.',
+        'Impuls an $teamName gesendet.',
       );
     } catch (e) {
       if (!context.mounted) return;
@@ -357,6 +374,7 @@ class _CompanyPublicProfileScreenState
     Map<String, dynamic> profileData, {
     String? starterPrompt,
   }) async {
+    if (!_ensureAccountForContact()) return;
     HapticFeedback.selectionClick();
     final rawName = profileData['name'];
     final teamName = (rawName is String && rawName.trim().isNotEmpty)
@@ -365,7 +383,7 @@ class _CompanyPublicProfileScreenState
     final rawIndustry = profileData['industry'];
     final roleContext = (rawIndustry is String && rawIndustry.trim().isNotEmpty)
         ? rawIndustry.trim()
-        : 'Gruppe & Kultur';
+        : 'Arbeitsweise & Alltag';
     final welcomesCareerChangers =
         profileData['welcomesCareerChangers'] as bool? ?? true;
 
@@ -380,8 +398,8 @@ class _CompanyPublicProfileScreenState
     if (!context.mounted) return;
     _triggerCompletionCelebration(
       starterPrompt != null && starterPrompt.trim().isNotEmpty
-          ? 'Gesprächsimpuls übernommen – Dialog auf Augenhöhe startet.'
-          : 'Dialog auf Augenhöhe mit $teamName wird geöffnet.',
+          ? 'Gesprächsimpuls übernommen – Dialog startet.'
+          : 'Dialog mit $teamName wird geöffnet.',
     );
 
     await StorySymbiosisService.openOrCreateDialog(
@@ -395,6 +413,11 @@ class _CompanyPublicProfileScreenState
 
   Widget _buildTeamLogoBadge(String? logoUrl, StoryJobPalette palette) {
     final cleanLogo = logoUrl?.trim() ?? '';
+    final isDark = !palette.isLightAiry;
+    final defaultAsset = isDark
+        ? 'assets/images/splash/branding_dark.png'
+        : 'assets/images/splash/branding.png';
+
     if (cleanLogo.startsWith('http://') || cleanLogo.startsWith('https://')) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(20),
@@ -420,7 +443,7 @@ class _CompanyPublicProfileScreenState
       );
     }
     return Image.asset(
-      'assets/images/splash/branding.png',
+      defaultAsset,
       width: 150,
       height: 64,
       fit: BoxFit.contain,
@@ -444,6 +467,150 @@ class _CompanyPublicProfileScreenState
         Icons.groups_rounded,
         size: 32,
         color: palette.primaryViolet,
+      ),
+    );
+  }
+
+  Widget _buildOverviewSpectrum({
+    required int valuesCount,
+    required int spacesCount,
+    required int benefitsCount,
+    required StoryJobPalette palette,
+  }) {
+    final total = (valuesCount + spacesCount + benefitsCount).clamp(1, 99);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: palette.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.borderSubtle, width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'PROFIL-ÜBERSICHT',
+                style: TextStyle(
+                  color: palette.mutedText,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              Text(
+                '${valuesCount + spacesCount + benefitsCount} Angaben',
+                style: TextStyle(
+                  color: palette.cyanAccent,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: SizedBox(
+              height: 6,
+              child: (valuesCount + spacesCount + benefitsCount) == 0
+                  ? ColoredBox(color: palette.borderSubtle)
+                  : Row(
+                      children: [
+                        if (valuesCount > 0)
+                          Expanded(
+                            flex: ((valuesCount / total) * 100)
+                                .round()
+                                .clamp(1, 100),
+                            child: ColoredBox(color: palette.primaryViolet),
+                          ),
+                        if (spacesCount > 0) ...[
+                          if (valuesCount > 0) const SizedBox(width: 2),
+                          Expanded(
+                            flex: ((spacesCount / total) * 100)
+                                .round()
+                                .clamp(1, 100),
+                            child: ColoredBox(color: palette.mintSuccess),
+                          ),
+                        ],
+                        if (benefitsCount > 0) ...[
+                          if (valuesCount > 0 || spacesCount > 0)
+                            const SizedBox(width: 2),
+                          Expanded(
+                            flex: ((benefitsCount / total) * 100)
+                                .round()
+                                .clamp(1, 100),
+                            child: ColoredBox(color: palette.amberEnergy),
+                          ),
+                        ],
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _buildLegendItem(
+                label: 'Werte',
+                count: valuesCount,
+                color: palette.primaryViolet,
+                palette: palette,
+              ),
+              _buildLegendItem(
+                label: 'Lernen',
+                count: spacesCount,
+                color: palette.mintSuccess,
+                palette: palette,
+              ),
+              _buildLegendItem(
+                label: 'Rahmen',
+                count: benefitsCount,
+                color: palette.amberEnergy,
+                palette: palette,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegendItem({
+    required String label,
+    required int count,
+    required Color color,
+    required StoryJobPalette palette,
+  }) {
+    return Expanded(
+      child: Row(
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$count',
+            style: TextStyle(
+              color: palette.primaryText,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: palette.mutedText, fontSize: 11),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -485,7 +652,7 @@ class _CompanyPublicProfileScreenState
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Team-Pitch & Intro-Video',
+                  'Team-Einblick',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -586,7 +753,7 @@ class _CompanyPublicProfileScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '$teamName stellt sich vor',
+            '$teamName im Überblick',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -596,8 +763,8 @@ class _CompanyPublicProfileScreenState
           const SizedBox(height: 6),
           Text(
             tagline.isNotEmpty
-                ? 'Leitsatz: „$tagline“'
-                : 'Leitsatz: „Potenzial sichtbar machen. Entfalte deine Story. Auf Augenhöhe.“',
+                ? '„$tagline“'
+                : '„Potenzial sichtbar machen. Entfalte deine Story. Auf Augenhöhe.“',
             style: TextStyle(
               fontSize: 12.5,
               color: palette.textSecondary,
@@ -611,466 +778,510 @@ class _CompanyPublicProfileScreenState
 
   @override
   Widget build(BuildContext context) {
-    final palette = StoryJobPalette.resolve(context);
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final isBrightPrimary = palette.primaryViolet.computeLuminance() > 0.45;
+        final primaryButtonFg =
+            isBrightPrimary ? const Color(0xFF0A0B10) : Colors.white;
 
-    return SubtleConfettiOverlay(
-      controller: _confettiController,
-      child: Scaffold(
-        backgroundColor: palette.workspaceBackground,
-        appBar: AppBar(
-          title: Text(
-            'StoryJob® Teams Schaufenster',
-            style: TextStyle(
-              color: palette.textPrimary,
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: palette.textPrimary,
-              size: 18,
-            ),
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-        ),
-        body: FutureBuilder<Map<String, dynamic>>(
-          future: _loadTeamProfileData(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Center(
-                child: CircularProgressIndicator(
-                  color: palette.cyanAccent,
-                  strokeWidth: 2,
+        return SubtleConfettiOverlay(
+          controller: _confettiController,
+          child: Scaffold(
+            backgroundColor: palette.workspaceBackground,
+            appBar: AppBar(
+              title: Text(
+                'Unternehmens-Vita',
+                style: TextStyle(
+                  color: palette.textPrimary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
                 ),
-              );
-            }
-
-            final raw = snapshot.data ?? <String, dynamic>{};
-
-            final rawName = raw['name'];
-            final name = (rawName is String && rawName.trim().isNotEmpty)
-                ? rawName.trim()
-                : 'StoryJob® Team';
-            final rawTagline = raw['tagline'] ?? raw['missionQuote'];
-            final tagline =
-                (rawTagline is String && rawTagline.trim().isNotEmpty)
-                    ? rawTagline.trim()
-                    : 'Potenzial sichtbar machen. Entfalte deine Story. Auf Augenhöhe.';
-            final rawSpirit = raw['teamSpiritQuote'] ?? raw['purposeVision'];
-            final teamSpirit =
-                (rawSpirit is String && rawSpirit.trim().isNotEmpty)
-                    ? rawSpirit.trim()
-                    : '';
-            final location = raw['location'] as String? ?? '';
-            final industry = raw['industry'] as String? ?? '';
-            final logoUrl =
-                (raw['logoUrl'] ?? raw['brandingAsset']) as String?;
-            final videoUrl = (raw['introVideoUrl'] ??
-                        raw['pitchVideoUrl'] ??
-                        raw['videoUrl']) as String? ??
-                    '';
-            final welcomesCareerChangers =
-                raw['welcomesCareerChangers'] as bool? ?? true;
-            final rawBridge = raw['careerChangerBridgeText'];
-            final bridgeText =
-                (rawBridge is String && rawBridge.trim().isNotEmpty)
-                    ? rawBridge.trim()
-                    : 'Offen für Quereinsteiger & Einzelpersonen im Wandel – Potenzial und Praxis zählen im Alltag.';
-
-            final rawValues = raw['cultureValues'] ?? raw['values'];
-            final cultureValues = StoryValuesCanon.normalizeLabelList(
-              _extractStringList(rawValues),
-            );
-
-            final learningSpaces = _extractStringList(raw['learningSpaces']);
-            final benefits = _extractStringList(raw['benefits']);
-
-            final resonanceSnapshot = _buildResonanceSnapshot(
-              profileData: raw,
-              normalizedCultureValues: cultureValues,
-              welcomesCareerChangers: welcomesCareerChangers,
-            );
-            _maybeCelebrateEncounter(resonanceSnapshot);
-
-            return SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 960),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      GlassCard(
-                        borderRadius: 22,
-                        borderGradient: StoryJobTheme.dnaCardBorder,
-                        hasNeonGlow: false,
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          children: [
-                            _buildTeamLogoBadge(logoUrl, palette),
-                            const SizedBox(height: 14),
-                            Text(
-                              name,
-                              style: TextStyle(
-                                fontSize: 23,
-                                fontWeight: FontWeight.w800,
-                                color: palette.textPrimary,
-                                letterSpacing: -0.4,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            if (industry.isNotEmpty || location.isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                [industry, location]
-                                    .where((e) => e.trim().isNotEmpty)
-                                    .join(' • '),
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: palette.cyanAccent,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                            if (tagline.isNotEmpty) ...[
-                              const SizedBox(height: 10),
-                              Text(
-                                '„$tagline“',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: palette.textSecondary,
-                                  fontStyle: FontStyle.italic,
-                                  height: 1.35,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ],
+              ),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: palette.textPrimary,
+                  size: 18,
+                ),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            body: Stack(
+              children: [
+                Positioned(
+                  top: -75,
+                  right: -50,
+                  child: GlowOrb(
+                    color: palette.primaryViolet,
+                    size: 220,
+                  ),
+                ),
+                FutureBuilder<Map<String, dynamic>>(
+                  future: _loadTeamProfileData(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return Center(
+                        child: CircularProgressIndicator(
+                          color: palette.cyanAccent,
+                          strokeWidth: 2,
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      _buildIntroVideoPitchCard(
-                        teamName: name,
-                        tagline: tagline,
-                        videoUrl: videoUrl,
-                        palette: palette,
-                      ),
-                      const SizedBox(height: 16),
-                      ExplainableResonanceCard(
-                        snapshot: resonanceSnapshot,
-                        partyDisplayName: name,
-                        onUseMessageStarter: (starter) {
-                          _openDirectDialog(
-                            context,
-                            raw,
-                            starterPrompt: starter,
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      if (welcomesCareerChangers) ...[
-                        GlassCard(
-                          borderRadius: 20,
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      );
+                    }
+
+                    final raw = snapshot.data ?? <String, dynamic>{};
+
+                    final rawName = raw['name'];
+                    final name =
+                        (rawName is String && rawName.trim().isNotEmpty)
+                            ? rawName.trim()
+                            : 'StoryJob® Team';
+                    final rawTagline = raw['tagline'] ?? raw['missionQuote'];
+                    final tagline = (rawTagline is String &&
+                            rawTagline.trim().isNotEmpty)
+                        ? rawTagline.trim()
+                        : 'Potenzial sichtbar machen. Entfalte deine Story. Auf Augenhöhe.';
+                    final rawSpirit =
+                        raw['teamSpiritQuote'] ?? raw['purposeVision'];
+                    final teamSpirit =
+                        (rawSpirit is String && rawSpirit.trim().isNotEmpty)
+                            ? rawSpirit.trim()
+                            : '';
+                    final location = raw['location'] as String? ?? '';
+                    final industry = raw['industry'] as String? ?? '';
+                    final logoUrl =
+                        (raw['logoUrl'] ?? raw['brandingAsset']) as String?;
+                    final videoUrl = (raw['introVideoUrl'] ??
+                            raw['pitchVideoUrl'] ??
+                            raw['videoUrl']) as String? ??
+                        '';
+                    final welcomesCareerChangers =
+                        raw['welcomesCareerChangers'] as bool? ?? true;
+                    final rawBridge = raw['careerChangerBridgeText'];
+                    final bridgeText = (rawBridge is String &&
+                            rawBridge.trim().isNotEmpty)
+                        ? rawBridge.trim()
+                        : 'Offen für Quereinstieg & neue Wege – Praxis und Lernbereitschaft zählen.';
+
+                    final rawValues = raw['cultureValues'] ?? raw['values'];
+                    final teamValues = StoryValuesCanon.normalizeLabelList(
+                      _extractStringList(rawValues),
+                    );
+
+                    final learningSpaces =
+                        _extractStringList(raw['learningSpaces']);
+                    final benefits = _extractStringList(raw['benefits']);
+
+                    final resonanceSnapshot = _buildResonanceSnapshot(
+                      profileData: raw,
+                      normalizedValues: teamValues,
+                      welcomesCareerChangers: welcomesCareerChangers,
+                    );
+                    _maybeCelebrateEncounter(resonanceSnapshot);
+
+                    return SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 960),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: palette.mintSuccess
-                                      .withValues(alpha: 0.14),
-                                ),
-                                child: Icon(
-                                  Icons.handshake_outlined,
-                                  color: palette.mintSuccess,
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
+                              GlassCard(
+                                borderRadius: 22,
+                                borderGradient: StoryJobTheme.dnaCardBorder,
+                                hasNeonGlow: false,
+                                padding: const EdgeInsets.all(20),
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
+                                    _buildTeamLogoBadge(logoUrl, palette),
+                                    const SizedBox(height: 14),
                                     Text(
-                                      'Niedrigschwellige Quereinsteiger-Brücke',
+                                      name,
                                       style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
+                                        fontSize: 23,
+                                        fontWeight: FontWeight.w800,
                                         color: palette.textPrimary,
+                                        letterSpacing: -0.4,
                                       ),
+                                      textAlign: TextAlign.center,
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      bridgeText,
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        color: palette.textSecondary,
-                                        height: 1.35,
+                                    if (industry.isNotEmpty ||
+                                        location.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        [industry, location]
+                                            .where((e) => e.trim().isNotEmpty)
+                                            .join(' · '),
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: palette.cyanAccent,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                        textAlign: TextAlign.center,
                                       ),
+                                    ],
+                                    if (tagline.isNotEmpty) ...[
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        '„$tagline“',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: palette.textSecondary,
+                                          fontStyle: FontStyle.italic,
+                                          height: 1.35,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ],
+                                    const SizedBox(height: 14),
+                                    _buildOverviewSpectrum(
+                                      valuesCount: teamValues.length,
+                                      spacesCount: learningSpaces.length,
+                                      benefitsCount: benefits.length,
+                                      palette: palette,
                                     ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      if (teamSpirit.isNotEmpty || cultureValues.isNotEmpty) ...[
-                        GlassCard(
-                          borderRadius: 20,
-                          padding: const EdgeInsets.all(18),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Team-Pitch, Spirit & Kultur',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: palette.cyanAccent,
-                                ),
+                              const SizedBox(height: 16),
+                              _buildIntroVideoPitchCard(
+                                teamName: name,
+                                tagline: tagline,
+                                videoUrl: videoUrl,
+                                palette: palette,
                               ),
-                              if (teamSpirit.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  teamSpirit,
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    color: palette.textPrimary,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
-                              if (cultureValues.isNotEmpty) ...[
-                                const SizedBox(height: 14),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: cultureValues.map((value) {
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 11,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: palette.primaryViolet
-                                            .withValues(alpha: 0.14),
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color: palette.primaryViolet
-                                              .withValues(alpha: 0.35),
-                                          width: 0.8,
+                              const SizedBox(height: 16),
+                              ExplainableResonanceCard(
+                                snapshot: resonanceSnapshot,
+                                partyDisplayName: name,
+                                onUseMessageStarter: (starter) {
+                                  _openDirectDialog(
+                                    context,
+                                    raw,
+                                    starterPrompt: starter,
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                              if (welcomesCareerChangers) ...[
+                                GlassCard(
+                                  borderRadius: 20,
+                                  padding: const EdgeInsets.all(16),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        width: 38,
+                                        height: 38,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: palette.mintSuccess
+                                              .withValues(alpha: 0.14),
+                                        ),
+                                        child: Icon(
+                                          Icons.handshake_outlined,
+                                          color: palette.mintSuccess,
+                                          size: 20,
                                         ),
                                       ),
-                                      child: Text(
-                                        value,
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Offen für Quereinstieg',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                                color: palette.textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              bridgeText,
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                color: palette.textSecondary,
+                                                height: 1.35,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                              ],
+                              if (teamSpirit.isNotEmpty ||
+                                  teamValues.isNotEmpty) ...[
+                                GlassCard(
+                                  borderRadius: 20,
+                                  padding: const EdgeInsets.all(18),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Arbeitsweise & Werte',
                                         style: TextStyle(
-                                          color: palette.textPrimary,
-                                          fontSize: 12,
+                                          fontSize: 16,
                                           fontWeight: FontWeight.w600,
+                                          color: palette.cyanAccent,
                                         ),
                                       ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      if (learningSpaces.isNotEmpty) ...[
-                        GlassCard(
-                          borderRadius: 20,
-                          padding: const EdgeInsets.all(18),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Lern- & Entwicklungsräume',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: palette.mintSuccess,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: learningSpaces.map((space) {
-                                  return Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 11,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: palette.mintSuccess
-                                          .withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: palette.mintSuccess
-                                            .withValues(alpha: 0.35),
-                                        width: 0.8,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      space,
-                                      style: TextStyle(
-                                        color: palette.textPrimary,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      if (benefits.isNotEmpty) ...[
-                        GlassCard(
-                          borderRadius: 20,
-                          padding: const EdgeInsets.all(18),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Benefits & Rahmenbedingungen',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: palette.amberEnergy,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: benefits.map((b) {
-                                  return Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 11,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: palette.amberEnergy
-                                          .withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: palette.amberEnergy
-                                            .withValues(alpha: 0.35),
-                                        width: 0.8,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      b,
-                                      style: TextStyle(
-                                        color: palette.textPrimary,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                      SizedBox(
-                        height: 46,
-                        child: ElevatedButton.icon(
-                          onPressed: () => _openDirectDialog(context, raw),
-                          icon: const Icon(Icons.forum_outlined, size: 18),
-                          label: const Text(
-                            'Dialog auf Augenhöhe starten',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: palette.primaryViolet,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 46,
-                        child: OutlinedButton.icon(
-                          onPressed: (_isSending || _hasRequested)
-                              ? null
-                              : () => _sendAccessRequest(context, raw),
-                          icon: _isSending
-                              ? SizedBox(
-                                  width: 15,
-                                  height: 15,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: palette.cyanAccent,
+                                      if (teamSpirit.isNotEmpty) ...[
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          teamSpirit,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            color: palette.textPrimary,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ],
+                                      if (teamValues.isNotEmpty) ...[
+                                        const SizedBox(height: 14),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 8,
+                                          children: teamValues.map((value) {
+                                            return Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 11,
+                                                vertical: 5,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: palette.primaryViolet
+                                                    .withValues(alpha: 0.14),
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                                border: Border.all(
+                                                  color: palette.primaryViolet
+                                                      .withValues(alpha: 0.35),
+                                                  width: 0.8,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                value,
+                                                style: TextStyle(
+                                                  color: palette.textPrimary,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ],
+                                    ],
                                   ),
-                                )
-                              : Icon(
-                                  _hasRequested
-                                      ? Icons.check_circle_outline_rounded
-                                      : Icons.bolt_rounded,
-                                  size: 18,
                                 ),
-                          label: Text(
-                            _isSending
-                                ? 'Impuls wird gesendet...'
-                                : (_hasRequested
-                                    ? 'Interesse & Impuls gesendet'
-                                    : 'Interesse & Impuls senden'),
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _hasRequested
-                                ? palette.mintSuccess
-                                : palette.cyanAccent,
-                            side: BorderSide(
-                              color: (_hasRequested
-                                      ? palette.mintSuccess
-                                      : palette.cyanAccent)
-                                  .withValues(alpha: 0.40),
-                              width: 0.8,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
-                            ),
+                                const SizedBox(height: 16),
+                              ],
+                              if (learningSpaces.isNotEmpty) ...[
+                                GlassCard(
+                                  borderRadius: 20,
+                                  padding: const EdgeInsets.all(18),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Lern- & Entwicklungsräume',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          color: palette.mintSuccess,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: learningSpaces.map((space) {
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 11,
+                                              vertical: 5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: palette.mintSuccess
+                                                  .withValues(alpha: 0.12),
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: palette.mintSuccess
+                                                    .withValues(alpha: 0.35),
+                                                width: 0.8,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              space,
+                                              style: TextStyle(
+                                                color: palette.textPrimary,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                              ],
+                              if (benefits.isNotEmpty) ...[
+                                GlassCard(
+                                  borderRadius: 20,
+                                  padding: const EdgeInsets.all(18),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Rahmenbedingungen',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          color: palette.amberEnergy,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: benefits.map((b) {
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 11,
+                                              vertical: 5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: palette.amberEnergy
+                                                  .withValues(alpha: 0.12),
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: palette.amberEnergy
+                                                    .withValues(alpha: 0.35),
+                                                width: 0.8,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              b,
+                                              style: TextStyle(
+                                                color: palette.textPrimary,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+                              ],
+                              SizedBox(
+                                height: 46,
+                                child: ElevatedButton.icon(
+                                  onPressed: () =>
+                                      _openDirectDialog(context, raw),
+                                  icon: const Icon(Icons.forum_outlined,
+                                      size: 18),
+                                  label: const Text(
+                                    'Dialog beginnen',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: palette.primaryViolet,
+                                    foregroundColor: primaryButtonFg,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(24),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                height: 46,
+                                child: OutlinedButton.icon(
+                                  onPressed: (_isSending || _hasRequested)
+                                      ? null
+                                      : () => _sendAccessRequest(context, raw),
+                                  icon: _isSending
+                                      ? SizedBox(
+                                          width: 15,
+                                          height: 15,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: palette.cyanAccent,
+                                          ),
+                                        )
+                                      : Icon(
+                                          _hasRequested
+                                              ? Icons
+                                                  .check_circle_outline_rounded
+                                              : Icons.bolt_rounded,
+                                          size: 18,
+                                        ),
+                                  label: Text(
+                                    _isSending
+                                        ? 'Impuls wird gesendet...'
+                                        : (_hasRequested
+                                            ? 'Impuls gesendet'
+                                            : 'Impuls senden'),
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: _hasRequested
+                                        ? palette.mintSuccess
+                                        : palette.cyanAccent,
+                                    side: BorderSide(
+                                      color: (_hasRequested
+                                              ? palette.mintSuccess
+                                              : palette.cyanAccent)
+                                          .withValues(alpha: 0.40),
+                                      width: 0.8,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(24),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              ),
-            );
-          },
-        ),
-      ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -47,7 +47,8 @@ class AudioUploadService {
       }
 
       await Future.delayed(const Duration(milliseconds: 600));
-      debugPrint('Story ($durationSeconds Sek., isVideo: $isVideo) simuliert für $targetUserId: $title');
+      debugPrint(
+          'Story ($durationSeconds Sek., isVideo: $isVideo) simuliert für $targetUserId: $title');
       return true;
     } catch (e) {
       debugPrint('Fehler bei publishVoiceStory: $e');
@@ -66,7 +67,9 @@ class AudioUploadService {
   }) async {
     try {
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final storageRef = _storage.ref().child('users/$userId/stories/voice_story_$timestamp.aac');
+      final storageRef = _storage
+          .ref()
+          .child('users/$userId/stories/voice_story_$timestamp.aac');
 
       final uploadTask = storageRef.putFile(
         audioFile,
@@ -94,7 +97,10 @@ class AudioUploadService {
       // 1. Profil- und Identitätsdaten abrufen
       final userDoc = await _firestore.collection('users').doc(userId).get();
       final userData = userDoc.data() ?? {};
-      final userName = userData['displayName'] ?? userData['fullName'] ?? userData['name'] ?? 'StoryJob Macher';
+      final userName = userData['displayName'] ??
+          userData['fullName'] ??
+          userData['name'] ??
+          'StoryJob Macher';
       final handle = userData['handle'] ?? '@talent';
       final avatarUrl = userData['photoURL'] ?? userData['avatarUrl'];
 
@@ -105,24 +111,30 @@ class AudioUploadService {
 
       // 2. Nutzerprofil (users) aktualisieren
       final userRef = _firestore.collection('users').doc(userId);
-      batch.set(userRef, {
-        'audioStoryUrl': downloadUrl,
-        'audioPitchUrl': downloadUrl,
-        'audioDurationSeconds': durationSeconds,
-        'audioStoryTitle': defaultTitle,
-        'hasActiveVoiceStory': true,
-        'storyTags': resolvedTags,
-        'audioStoryUpdatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      batch.set(
+          userRef,
+          {
+            'audioStoryUrl': downloadUrl,
+            'audioPitchUrl': downloadUrl,
+            'audioDurationSeconds': durationSeconds,
+            'audioStoryTitle': defaultTitle,
+            'hasActiveVoiceStory': true,
+            'storyTags': resolvedTags,
+            'audioStoryUpdatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true));
 
       // 3. StoryJob DNA Identität synchronisieren
       final identityRef = _firestore.collection('user_identities').doc(userId);
-      batch.set(identityRef, {
-        'audioStoryUrl': downloadUrl,
-        'audioDurationSeconds': durationSeconds,
-        'hasActiveVoiceStory': true,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      batch.set(
+          identityRef,
+          {
+            'audioStoryUrl': downloadUrl,
+            'audioDurationSeconds': durationSeconds,
+            'hasActiveVoiceStory': true,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true));
 
       await batch.commit();
 
@@ -140,7 +152,8 @@ class AudioUploadService {
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      debugPrint('Audio-Upload & Werte-Passung-Aktivierung erfolgreich: $downloadUrl');
+      debugPrint(
+          'Audio-Upload & Werte-Passung-Aktivierung erfolgreich: $downloadUrl');
       return downloadUrl;
     } catch (e) {
       debugPrint('Fehler beim Audio-Upload nach Firebase: $e');
@@ -159,7 +172,9 @@ class AudioUploadService {
   }) async {
     try {
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final storageRef = _storage.ref().child('users/$userId/videos/video_story_$timestamp.mp4');
+      final storageRef = _storage
+          .ref()
+          .child('users/$userId/videos/video_story_$timestamp.mp4');
 
       final uploadTask = storageRef.putFile(
         videoFile,
@@ -186,7 +201,10 @@ class AudioUploadService {
 
       final userDoc = await _firestore.collection('users').doc(userId).get();
       final userData = userDoc.data() ?? {};
-      final userName = userData['displayName'] ?? userData['fullName'] ?? userData['name'] ?? 'StoryJob Macher';
+      final userName = userData['displayName'] ??
+          userData['fullName'] ??
+          userData['name'] ??
+          'StoryJob Macher';
       final handle = userData['handle'] ?? '@talent';
       final avatarUrl = userData['photoURL'] ?? userData['avatarUrl'];
 
@@ -196,21 +214,27 @@ class AudioUploadService {
       final batch = _firestore.batch();
 
       final userRef = _firestore.collection('users').doc(userId);
-      batch.set(userRef, {
-        'videoStoryUrl': downloadUrl,
-        'videoDurationSeconds': durationSeconds,
-        'videoStoryTitle': defaultTitle,
-        'hasActiveVideoStory': true,
-        'storyTags': resolvedTags,
-        'videoStoryUpdatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      batch.set(
+          userRef,
+          {
+            'videoStoryUrl': downloadUrl,
+            'videoDurationSeconds': durationSeconds,
+            'videoStoryTitle': defaultTitle,
+            'hasActiveVideoStory': true,
+            'storyTags': resolvedTags,
+            'videoStoryUpdatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true));
 
       final identityRef = _firestore.collection('user_identities').doc(userId);
-      batch.set(identityRef, {
-        'videoStoryUrl': downloadUrl,
-        'hasActiveVideoStory': true,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      batch.set(
+          identityRef,
+          {
+            'videoStoryUrl': downloadUrl,
+            'hasActiveVideoStory': true,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true));
 
       await batch.commit();
 
@@ -267,26 +291,32 @@ class AudioUploadService {
       final batch = _firestore.batch();
 
       final userRef = _firestore.collection('users').doc(userId);
-      batch.set(userRef, {
-        'audioStoryUrl': FieldValue.delete(),
-        'audioPitchUrl': FieldValue.delete(),
-        'audioDurationSeconds': FieldValue.delete(),
-        'hasActiveVoiceStory': false,
-        'videoStoryUrl': FieldValue.delete(),
-        'videoDurationSeconds': FieldValue.delete(),
-        'hasActiveVideoStory': false,
-        'mediaDeletedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      batch.set(
+          userRef,
+          {
+            'audioStoryUrl': FieldValue.delete(),
+            'audioPitchUrl': FieldValue.delete(),
+            'audioDurationSeconds': FieldValue.delete(),
+            'hasActiveVoiceStory': false,
+            'videoStoryUrl': FieldValue.delete(),
+            'videoDurationSeconds': FieldValue.delete(),
+            'hasActiveVideoStory': false,
+            'mediaDeletedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true));
 
       final identityRef = _firestore.collection('user_identities').doc(userId);
-      batch.set(identityRef, {
-        'audioStoryUrl': FieldValue.delete(),
-        'audioDurationSeconds': FieldValue.delete(),
-        'hasActiveVoiceStory': false,
-        'videoStoryUrl': FieldValue.delete(),
-        'hasActiveVideoStory': false,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      batch.set(
+          identityRef,
+          {
+            'audioStoryUrl': FieldValue.delete(),
+            'audioDurationSeconds': FieldValue.delete(),
+            'hasActiveVoiceStory': false,
+            'videoStoryUrl': FieldValue.delete(),
+            'hasActiveVideoStory': false,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true));
 
       await batch.commit();
 

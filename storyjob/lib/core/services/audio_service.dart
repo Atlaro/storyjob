@@ -41,7 +41,8 @@ class AudioService {
         filePath = 'pitch_${DateTime.now().millisecondsSinceEpoch}.m4a';
       } else {
         final dir = await getApplicationDocumentsDirectory();
-        filePath = '${dir.path}/pitch_${DateTime.now().millisecondsSinceEpoch}.m4a';
+        filePath =
+            '${dir.path}/pitch_${DateTime.now().millisecondsSinceEpoch}.m4a';
       }
 
       await _audioRecorder.start(

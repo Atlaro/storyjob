@@ -1,4 +1,4 @@
-﻿// lib/core/matching/dna_canon_integration.dart
+// lib/core/matching/dna_canon_integration.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:storyjob/core/matching/dna_signal_model.dart';
@@ -66,7 +66,8 @@ class DnaCanonIntegration {
       talentExplicitlyOpenForChange: talent.lateralEntryInterest,
     );
 
-    final ExplainableMatchSnapshot baseSnapshot = MatchingBlackbox.evaluateMatch(
+    final ExplainableMatchSnapshot baseSnapshot =
+        MatchingBlackbox.evaluateMatch(
       talent: talent,
       team: team,
       normalizeValues: normalizeValues,

@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
 
 enum GrowthCategory {
-  storyDna,       // StoryJob DNA® Entfaltung
-  voiceStory,     // Eigene Stimme & Audio-Impulse
-  coreValues,     // Werte, Haltung & Miteinander (virdrun 'values')
-  community,      // Ehrenamt, Vereine & Initiativen
-  dialog,         // Direkter Austausch & Werte-Passung
+  storyDna, // StoryJob DNA® Entfaltung
+  voiceStory, // Eigene Stimme & Audio-Impulse
+  coreValues, // Werte, Haltung & Miteinander (virdrun 'values')
+  community, // Ehrenamt, Vereine & Initiativen
+  dialog, // Direkter Austausch & Werte-Passung
 }
 
 extension GrowthCategoryExtension on GrowthCategory {
@@ -163,18 +163,25 @@ class GrowthJourney {
       'currentStep': currentStep,
       'totalSteps': totalSteps,
       'isCompleted': isCompleted,
-      'completedAt': completedAt != null ? Timestamp.fromDate(completedAt!) : null,
-      'createdAt': createdAt != null ? Timestamp.fromDate(createdAt!) : FieldValue.serverTimestamp(),
+      'completedAt':
+          completedAt != null ? Timestamp.fromDate(completedAt!) : null,
+      'createdAt': createdAt != null
+          ? Timestamp.fromDate(createdAt!)
+          : FieldValue.serverTimestamp(),
     };
   }
 
-  factory GrowthJourney.fromMap(Map<String, dynamic> map, {String? documentId}) {
+  factory GrowthJourney.fromMap(Map<String, dynamic> map,
+      {String? documentId}) {
     final int current = (map['currentStep'] as num?)?.toInt() ?? 0;
     final int total = (map['totalSteps'] as num?)?.toInt() ?? 1;
-    final bool completed = map['isCompleted'] ?? (current >= total && total > 0);
+    final bool completed =
+        map['isCompleted'] ?? (current >= total && total > 0);
 
     return GrowthJourney(
-      id: (map['id'] as String?)?.isNotEmpty == true ? map['id'] : (documentId ?? ''),
+      id: (map['id'] as String?)?.isNotEmpty == true
+          ? map['id']
+          : (documentId ?? ''),
       userId: map['userId'] ?? '',
       title: map['title'] ?? '',
       description: map['description'] ?? '',
@@ -190,7 +197,8 @@ class GrowthJourney {
 
   factory GrowthJourney.fromFirestore(DocumentSnapshot doc) {
     final rawData = doc.data();
-    final Map<String, dynamic> data = (rawData is Map<String, dynamic>) ? rawData : {};
+    final Map<String, dynamic> data =
+        (rawData is Map<String, dynamic>) ? rawData : {};
     return GrowthJourney.fromMap(data, documentId: doc.id);
   }
 }

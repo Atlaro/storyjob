@@ -23,10 +23,13 @@ class MessageModel {
   });
 
   /// Prüft, ob es sich um eine Sprachnachricht handelt
-  bool get isAudio => type == 'audio' || (audioUrl != null && audioUrl!.isNotEmpty);
+  bool get isAudio =>
+      type == 'audio' || (audioUrl != null && audioUrl!.isNotEmpty);
 
   /// Prüft, ob es sich um einen wertebasierten Impuls handelt
-  bool get isSpark => type == 'resonance_spark' || (resonanceTag != null && resonanceTag!.isNotEmpty);
+  bool get isSpark =>
+      type == 'resonance_spark' ||
+      (resonanceTag != null && resonanceTag!.isNotEmpty);
 
   /// Prüft, ob die Nachricht vom aktuellen Nutzer stammt
   bool isMine(String currentUserId) => senderId == currentUserId;
@@ -61,23 +64,32 @@ class MessageModel {
       'audioUrl': audioUrl ?? '',
       'audioDurationSeconds': audioDurationSeconds ?? 0,
       'resonanceTag': resonanceTag ?? '',
-      'timestamp': timestamp != null ? Timestamp.fromDate(timestamp!) : FieldValue.serverTimestamp(),
+      'timestamp': timestamp != null
+          ? Timestamp.fromDate(timestamp!)
+          : FieldValue.serverTimestamp(),
     };
   }
 
   factory MessageModel.fromFirestore(DocumentSnapshot doc) {
     final rawData = doc.data();
-    final Map<String, dynamic> data = (rawData is Map<String, dynamic>) ? rawData : {};
+    final Map<String, dynamic> data =
+        (rawData is Map<String, dynamic>) ? rawData : {};
 
     return MessageModel(
       id: doc.id,
       senderId: data['senderId'] as String? ?? '',
       text: data['text'] as String? ?? '',
       type: data['type'] as String? ??
-          ((data['audioUrl'] != null && (data['audioUrl'] as String).isNotEmpty) ? 'audio' : 'text'),
-      audioUrl: (data['audioUrl'] as String?)?.isNotEmpty == true ? data['audioUrl'] as String : null,
+          ((data['audioUrl'] != null && (data['audioUrl'] as String).isNotEmpty)
+              ? 'audio'
+              : 'text'),
+      audioUrl: (data['audioUrl'] as String?)?.isNotEmpty == true
+          ? data['audioUrl'] as String
+          : null,
       audioDurationSeconds: data['audioDurationSeconds'] as int? ?? 0,
-      resonanceTag: (data['resonanceTag'] as String?)?.isNotEmpty == true ? data['resonanceTag'] as String : null,
+      resonanceTag: (data['resonanceTag'] as String?)?.isNotEmpty == true
+          ? data['resonanceTag'] as String
+          : null,
       timestamp: (data['timestamp'] as Timestamp?)?.toDate(),
     );
   }

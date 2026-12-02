@@ -9,7 +9,8 @@ class MatchPairData {
   final int voiceListenedSeconds;
   final int voiceExchangedCount;
   final int sparksCount;
-  final String connectionStage; // 'discovered', 'in_dialog', 'call_scheduled', 'connected', 'collaborating'
+  final String
+      connectionStage; // 'discovered', 'in_dialog', 'call_scheduled', 'connected', 'collaborating'
   final int dialogDepth;
 
   const MatchPairData({
@@ -29,7 +30,8 @@ class MatchPairData {
       voiceListenedSeconds: data['voiceListenedSeconds'] ?? 0,
       voiceExchangedCount: data['voiceExchangedCount'] ?? 0,
       sparksCount: data['sparksCount'] ?? 0,
-      connectionStage: data['connectionStage'] ?? data['appointmentStage'] ?? 'discovered',
+      connectionStage:
+          data['connectionStage'] ?? data['appointmentStage'] ?? 'discovered',
       dialogDepth: data['dialogDepth'] ?? data['funnelDepth'] ?? 1,
     );
   }
@@ -39,8 +41,12 @@ class MatchPairData {
     int score = (dialogDepth * 15);
     score += (voiceExchangedCount * 10).clamp(0, 30);
     score += (sparksCount * 5).clamp(0, 15);
-    if (connectionStage == 'connected' || connectionStage == 'confirmed') score += 25;
-    if (connectionStage == 'collaborating' || connectionStage == 'hired') score = 100;
+    if (connectionStage == 'connected' || connectionStage == 'confirmed') {
+      score += 25;
+    }
+    if (connectionStage == 'collaborating' || connectionStage == 'hired') {
+      score = 100;
+    }
     return score.clamp(0, 100);
   }
 
@@ -66,7 +72,8 @@ class MatchPairData {
 class MatchIntelligenceService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  String get _currentUserId => FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
+  String get _currentUserId =>
+      FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
 
   String _generatePairId(String targetId) {
     final ids = [_currentUserId, targetId]..sort();
@@ -85,9 +92,9 @@ class MatchIntelligenceService {
         .doc(pairId)
         .snapshots()
         .map((snapshot) {
-          if (!snapshot.exists || snapshot.data() == null) return null;
-          return MatchPairData.fromFirestore(snapshot.data()!);
-        });
+      if (!snapshot.exists || snapshot.data() == null) return null;
+      return MatchPairData.fromFirestore(snapshot.data()!);
+    });
   }
 
   /// Erfasst einen getauschten Audio-Impuls oder Dialog-Moment
@@ -114,7 +121,8 @@ class MatchIntelligenceService {
   /// Hält den aktuellen Status des Kennenlernens fest
   Future<void> updateConnectionStage({
     required String targetId,
-    required String stage, // 'in_dialog' | 'call_scheduled' | 'connected' | 'collaborating' | 'closed'
+    required String
+        stage, // 'in_dialog' | 'call_scheduled' | 'connected' | 'collaborating' | 'closed'
   }) async {
     final pairId = _generatePairId(targetId);
     try {
@@ -123,7 +131,8 @@ class MatchIntelligenceService {
         'connectionStage': stage,
         'stageUpdatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
-      debugPrint('⚡ [MatchIntelligence] Stufe erfasst: $stage für Pair $pairId');
+      debugPrint(
+          '⚡ [MatchIntelligence] Stufe erfasst: $stage für Pair $pairId');
     } catch (e) {
       debugPrint('❌ Fehler beim Speichern der Verbindungsstufe: $e');
     }

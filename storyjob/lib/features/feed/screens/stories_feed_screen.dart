@@ -13,9 +13,12 @@ import 'package:storyjob/core/services/audio_cache_service.dart';
 import 'package:storyjob/core/services/audio_service.dart';
 import 'package:storyjob/core/services/story_symbiosis_service.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 import 'package:storyjob/core/widgets/glass_card.dart';
+import 'package:storyjob/core/widgets/glow_orb.dart';
 import 'package:storyjob/core/widgets/story_media_showcase_section.dart';
 import 'package:storyjob/core/widgets/story_pulse_status_bar.dart';
+import 'package:storyjob/features/auth/screens/guest_upgrade_screen.dart';
 import 'package:storyjob/features/feed/models/story_model.dart';
 import 'package:storyjob/features/identity/models/story_identity.dart';
 import 'package:storyjob/features/identity/services/story_identity_service.dart';
@@ -48,27 +51,26 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
   final ValuesMatchService _matchService = ValuesMatchService();
 
   String get _currentUserId =>
-      widget.userId ?? FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
+      widget.userId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
 
   String get _displayName {
     final user = FirebaseAuth.instance.currentUser;
     if (user?.displayName != null && user!.displayName!.isNotEmpty) {
       return user.displayName!.split(' ').first;
     }
-    return widget.isteam ? 'Team & Kultur' : 'Macher';
+    return widget.isteam ? 'Team & Arbeitsweise' : 'Profil';
   }
 
   final StoryIdentity _fallbackIdentity = const StoryIdentity(
     interests: ['Innovation', 'Nachhaltigkeit', 'Gemeinschaft'],
     values: ['Verantwortung', 'Teamgeist', 'Echtheit'],
-    goals: ['Etwas Sinnvolles bewegen'],
+    goals: ['Gemeinsam etwas bewegen'],
     workstyle: ['Flexible Arbeitsweise', 'Eigenverantwortung'],
-    motivators: ['Sinnstiftender Impact'],
-    strengths: ['Analytisches Denken', 'Macher-Mentalität'],
-    communities: ['Region & Handwerk', 'Katastrophenschutz'],
-    learningInterests: ['Zukunftstechnologien', 'Leadership'],
-    impactVision:
-        'Arbeit und Gemeinschaft im Einklang mit echten Werten gestalten.',
+    motivators: ['Sinnstiftende Wirkung'],
+    strengths: ['Analytisches Denken', 'Praxis-Fokus'],
+    communities: ['Region & Praxis', 'Gemeinschaft'],
+    learningInterests: ['Neue Wege', 'Zusammenarbeit'],
+    impactVision: 'Arbeit und Gemeinschaft verlässlich und offen gestalten.',
     orientationMode: 'open_paths',
     isOpenForNewPaths: true,
   );
@@ -84,8 +86,8 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
     'Handwerk & Praxis',
     'Nachhaltigkeit & Sinn',
     'Innovation & Tech',
-    'Ehrenamt & Einsatz',
-    'Kultur & Haltung',
+    'Engagement & Einsatz',
+    'Haltung & Praxis',
   ];
 
   late AnimationController _rotationController;
@@ -95,11 +97,10 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
   static const double _refreshTriggerThreshold = 75.0;
 
   String get _pullSlogan => widget.isteam
-      ? 'Ziehen für neue Talente & Mitstreiter...'
-      : 'Ziehen für neue Teams & Chancen...';
+      ? 'Ziehen für neue Profile im Feed...'
+      : 'Ziehen für neue Teams & Stories...';
 
-  String get _refreshSlogan =>
-      'Wellenlängen zwischen Talent & TEAM synchronisieren...';
+  String get _refreshSlogan => 'Feed-Einträge werden aktualisiert...';
 
   @override
   void initState() {
@@ -111,10 +112,26 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
     _loadSettingsAndIdentity();
   }
 
+  bool _ensureAccountForAction() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.isAnonymous) {
+      HapticFeedback.lightImpact();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const GuestUpgradeScreen(),
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _loadSettingsAndIdentity() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final identity = await _identityService.loadIdentity(_currentUserId);
+      final identity = _currentUserId.isNotEmpty
+          ? await _identityService.loadIdentity(_currentUserId)
+          : null;
       final resolved = identity ?? _fallbackIdentity;
       if (mounted) {
         setState(() {
@@ -134,7 +151,8 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
     }
   }
 
-  Future<void> _toggleOrientationRadar() async {
+  Future<void> _toggleOrientationRadar(StoryJobPalette palette) async {
+    if (!_ensureAccountForAction()) return;
     HapticFeedback.selectionClick();
     final nextValue = !_isOpenForNewPaths;
     setState(() {
@@ -154,7 +172,10 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid != null && uid.isNotEmpty) {
         final collectionName = widget.isteam ? 'team_dnas' : 'story_identities';
-        await FirebaseFirestore.instance.collection(collectionName).doc(uid).set({
+        await FirebaseFirestore.instance
+            .collection(collectionName)
+            .doc(uid)
+            .set({
           if (widget.isteam)
             'welcomesCareerChangers': nextValue
           else
@@ -172,21 +193,21 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
         content: Text(
           widget.isteam
               ? (nextValue
-                  ? 'Team-Signal aktiv: Ihr zeigt Offenheit für Quereinstieg & Neuorientierung.'
+                  ? 'Team-Signal aktiv: Offen für Quereinstieg & Neuorientierung.'
                   : 'Team-Signal pausiert.')
               : (nextValue
-                  ? 'Orientierungs-Radar aktiv: Passende Teams können dich diskret über deine Werte finden.'
-                  : 'Orientierungs-Radar auf ruhig gestellt.'),
-          style: const TextStyle(
-            color: StoryJobTheme.textPrimary,
+                  ? 'Orientierungs-Radar aktiv: Sichtbar über Werte & Stimme.'
+                  : 'Orientierungs-Radar pausiert.'),
+          style: TextStyle(
+            color: palette.textPrimary,
             fontSize: 12.5,
           ),
         ),
-        backgroundColor: StoryJobTheme.cardSurfaceElevated,
+        backgroundColor: palette.cardSurfaceElevated,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
+          side: BorderSide(color: palette.cardBorder, width: 0.8),
         ),
       ),
     );
@@ -224,7 +245,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
     final scorePercent = (resonance.totalScore * 100).toInt();
 
     Navigator.of(context).push(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => ProfileDetailScreen(
           profileData: {
             'userId': story.userId,
@@ -236,7 +257,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
             'values': targetIdentity.values,
             'goal': targetIdentity.goals.isNotEmpty
                 ? targetIdentity.goals.first
-                : 'Sinnstiftende Zusammenarbeit',
+                : 'Gemeinsame Projekte',
             'matchScore': scorePercent,
           },
         ),
@@ -264,10 +285,9 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
 
   String _getRoleAndContextSubtitle() {
     if (widget.isteam) {
-      return 'Gruppe & Unternehmen: Finde Menschen mit echter Haltung und biete Talenten im Wandel eine sichere Perspektive.';
-    } else {
-      return 'Einzelprofil: Entdecke Teams auf deiner Wellenlänge – frühzeitig, ehrlich und ohne Lebenslauf-Hürden.';
+      return 'Team & Organisation: Profile mit gemeinsamer Haltung und Offenheit für neue Wege entdecken.';
     }
+    return 'Profil: Teams und Stimmen mit gemeinsamen Ankerpunkten entdecken.';
   }
 
   void _onFilterCategorySelected(String category) {
@@ -348,7 +368,7 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
       values: story.values.isNotEmpty
           ? story.values
           : const ['Verantwortung', 'Teamgeist'],
-      goals: const ['Sinnvolles Bewegen'],
+      goals: const ['Gemeinsame Projekte'],
       workstyle: const ['Offen', 'Pragmatisch'],
       motivators: const ['Gemeinsamer Erfolg'],
       strengths: const ['Einsatzbereitschaft'],
@@ -358,763 +378,960 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
     );
   }
 
+  Widget _buildFeedRatioLine(
+    StoryJobPalette palette,
+    int filteredCount,
+    int totalCount,
+  ) {
+    final ratio =
+        totalCount <= 0 ? 0.0 : (filteredCount / totalCount).clamp(0.0, 1.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'FEED-AUSWAHL',
+              style: TextStyle(
+                color: palette.textMuted,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
+            ),
+            Text(
+              '$filteredCount / $totalCount',
+              style: TextStyle(
+                color: palette.cyanAccent,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: ratio,
+            minHeight: 4,
+            backgroundColor: palette.borderSubtle,
+            valueColor: AlwaysStoppedAnimation<Color>(palette.cyanAccent),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final double indicatorProgress =
-        (_pullDistance / _refreshTriggerThreshold).clamp(0.0, 1.0);
-    final double bannerHeight =
-        _isLoading ? 56.0 : (_pullDistance * 0.6).clamp(0.0, 56.0);
-    final activeRoleBadge = widget.isteam ? 'TEAM' : 'TALENT';
-    final activeRoleColor =
-        widget.isteam ? StoryJobTheme.primaryViolet : StoryJobTheme.cyanAccent;
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final double indicatorProgress =
+            (_pullDistance / _refreshTriggerThreshold).clamp(0.0, 1.0);
+        final double bannerHeight =
+            _isLoading ? 56.0 : (_pullDistance * 0.6).clamp(0.0, 56.0);
+        final activeRoleBadge = widget.isteam ? 'TEAM' : 'PROFIL';
+        final activeRoleColor =
+            widget.isteam ? palette.primaryViolet : palette.cyanAccent;
 
-    return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
-      appBar: const StoryAppBar(),
-      body: SafeArea(
-        child: NotificationListener<ScrollNotification>(
-          onNotification: _handleScrollNotification,
-          child: Column(
+        return Scaffold(
+          backgroundColor: palette.backgroundBase,
+          appBar: const StoryAppBar(),
+          body: Stack(
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                height: bannerHeight,
-                width: double.infinity,
-                alignment: Alignment.center,
-                child: Opacity(
-                  opacity: _isLoading ? 1.0 : indicatorProgress,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+              Positioned(
+                top: -80,
+                right: -50,
+                child: GlowOrb(
+                  color: activeRoleColor,
+                  size: 230,
+                ),
+              ),
+              SafeArea(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _handleScrollNotification,
+                  child: Column(
                     children: [
-                      _isLoading
-                          ? AnimatedBuilder(
-                              animation: _rotationController,
-                              builder: (_, child) {
-                                return Transform.rotate(
-                                  angle: _rotationController.value * 2 * math.pi,
-                                  child: child,
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        height: bannerHeight,
+                        width: double.infinity,
+                        alignment: Alignment.center,
+                        child: Opacity(
+                          opacity: _isLoading ? 1.0 : indicatorProgress,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _isLoading
+                                  ? AnimatedBuilder(
+                                      animation: _rotationController,
+                                      builder: (_, child) {
+                                        return Transform.rotate(
+                                          angle: _rotationController.value *
+                                              2 *
+                                              math.pi,
+                                          child: child,
+                                        );
+                                      },
+                                      child: Icon(
+                                        Icons.refresh_rounded,
+                                        color: palette.cyanAccent,
+                                        size: 20,
+                                      ),
+                                    )
+                                  : Transform.rotate(
+                                      angle: indicatorProgress * math.pi,
+                                      child: Icon(
+                                        Icons.refresh_rounded,
+                                        color: palette.cyanAccent,
+                                        size: 20,
+                                      ),
+                                    ),
+                              const SizedBox(width: 10),
+                              Text(
+                                _isLoading ? _refreshSlogan : _pullSlogan,
+                                style: TextStyle(
+                                  color:
+                                      palette.cyanAccent.withValues(alpha: 0.9),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                              stream: AppServices.getStoryFeedStream(),
+                              builder: (context, snapshot) {
+                                final allStories = (snapshot.hasData &&
+                                        snapshot.data!.docs.isNotEmpty)
+                                    ? snapshot.data!.docs
+                                        .map((doc) =>
+                                            StoryModel.fromFirestore(doc))
+                                        .toList()
+                                    : <StoryModel>[];
+
+                                final myId =
+                                    _cachedMyIdentity ?? _fallbackIdentity;
+
+                                int liveResonanceMatches = 0;
+                                int liveVoiceImpressions = 0;
+
+                                for (final s in allStories) {
+                                  liveVoiceImpressions +=
+                                      (s.playsCount + s.likesCount).toInt();
+                                  final targetId = _identityForStory(s);
+                                  final res = ValuesMatchService.calculateMatch(
+                                    sourceIdentity: myId,
+                                    targetIdentity: targetId,
+                                  );
+                                  if (res.totalScore >= 0.65) {
+                                    liveResonanceMatches++;
+                                  }
+                                }
+
+                                List<StoryModel> filteredStories = allStories;
+                                if (_selectedFilterCategory ==
+                                    'Neuorientierung & Halt') {
+                                  filteredStories = allStories.where((s) {
+                                    final joined =
+                                        '${s.category} ${s.tags.join(' ')} ${s.values.join(' ')}'
+                                            .toLowerCase();
+                                    return joined.contains('neuorientierung') ||
+                                        joined.contains('quereinstieg') ||
+                                        joined.contains('halt') ||
+                                        joined.contains('praxis') ||
+                                        joined.contains('verantwortung') ||
+                                        (s.organizationName != null &&
+                                            s.organizationName!.isNotEmpty);
+                                  }).toList();
+                                } else if (_selectedFilterCategory != 'Alle') {
+                                  final catClean = _selectedFilterCategory
+                                      .replaceAll(RegExp(r'[^\w\s]'), '')
+                                      .trim()
+                                      .toLowerCase();
+                                  filteredStories = allStories.where((s) {
+                                    return s.category
+                                            .toLowerCase()
+                                            .contains(catClean) ||
+                                        s.tags.any((t) => t
+                                            .toLowerCase()
+                                            .contains(catClean)) ||
+                                        s.values.any((v) =>
+                                            v.toLowerCase().contains(catClean));
+                                  }).toList();
+                                }
+
+                                return Center(
+                                  child: ConstrainedBox(
+                                    constraints:
+                                        const BoxConstraints(maxWidth: 760),
+                                    child: ListView(
+                                      physics: const ClampingScrollPhysics(
+                                        parent: AlwaysScrollableScrollPhysics(),
+                                      ),
+                                      padding: const EdgeInsets.fromLTRB(
+                                          18.0, 6.0, 18.0, 100.0),
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Text(
+                                              _getTimeBasedGreeting(),
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w400,
+                                                color: palette.textSecondary,
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 10,
+                                                vertical: 3.5,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                gradient: LinearGradient(
+                                                  colors: [
+                                                    activeRoleColor.withValues(
+                                                        alpha: 0.18),
+                                                    activeRoleColor.withValues(
+                                                        alpha: 0.08),
+                                                  ],
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                border: Border.all(
+                                                  color: activeRoleColor
+                                                      .withValues(alpha: 0.40),
+                                                  width: 0.9,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                'StoryJob® · $activeRoleBadge',
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: activeRoleColor,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _displayName,
+                                          style: TextStyle(
+                                            fontSize: 26,
+                                            fontWeight: FontWeight.w800,
+                                            color: palette.textPrimary,
+                                            letterSpacing: -0.6,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          _getRoleAndContextSubtitle(),
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: palette.cyanAccent,
+                                            fontWeight: FontWeight.w500,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 14),
+                                        StoryPulseStatusBar(
+                                          isteam: widget.isteam,
+                                          currentUserName: _displayName,
+                                          userIdentity: myId,
+                                          selectedCategory:
+                                              _selectedFilterCategory,
+                                          liveStories: allStories,
+                                        ),
+                                        const SizedBox(height: 14),
+                                        GestureDetector(
+                                          onTap: () =>
+                                              _toggleOrientationRadar(palette),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 13,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  palette.cardSurfaceElevated,
+                                              borderRadius:
+                                                  BorderRadius.circular(18),
+                                              border: Border.all(
+                                                color: _isOpenForNewPaths
+                                                    ? palette.mintSuccess
+                                                        .withValues(alpha: 0.40)
+                                                    : palette.cardBorder,
+                                                width: 0.8,
+                                              ),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  width: 36,
+                                                  height: 36,
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    color: (_isOpenForNewPaths
+                                                            ? palette
+                                                                .mintSuccess
+                                                            : palette.textMuted)
+                                                        .withValues(
+                                                            alpha: 0.14),
+                                                  ),
+                                                  child: Icon(
+                                                    _isOpenForNewPaths
+                                                        ? Icons.explore_rounded
+                                                        : Icons
+                                                            .explore_off_rounded,
+                                                    color: _isOpenForNewPaths
+                                                        ? palette.mintSuccess
+                                                        : palette.textMuted,
+                                                    size: 19,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        widget.isteam
+                                                            ? 'Team-Offenheit für Neuorientierung'
+                                                            : 'Orientierungs-Radar',
+                                                        style: TextStyle(
+                                                          fontSize: 13,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: palette
+                                                              .textPrimary,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        widget.isteam
+                                                            ? (_isOpenForNewPaths
+                                                                ? 'Aktiv: Offen für Menschen im Wandel.'
+                                                                : 'Ruhig: Tippen zum Aktivieren.')
+                                                            : (_isOpenForNewPaths
+                                                                ? 'Aktiv: Sichtbar über Werte & Stimme.'
+                                                                : 'Ruhig: Tippen zum Aktivieren.'),
+                                                        style: TextStyle(
+                                                          fontSize: 11.5,
+                                                          color: palette
+                                                              .textSecondary,
+                                                          height: 1.3,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 9,
+                                                    vertical: 4,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: (_isOpenForNewPaths
+                                                            ? palette
+                                                                .mintSuccess
+                                                            : palette
+                                                                .cardSurface)
+                                                        .withValues(
+                                                            alpha: 0.16),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
+                                                  ),
+                                                  child: Text(
+                                                    _isOpenForNewPaths
+                                                        ? 'Aktiv'
+                                                        : 'Aus',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: _isOpenForNewPaths
+                                                          ? palette.mintSuccess
+                                                          : palette
+                                                              .textSecondary,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        StreamBuilder<int>(
+                                          stream:
+                                              _unreadNotificationsCountStream(),
+                                          builder: (context, badgeSnap) {
+                                            final unreadCount =
+                                                badgeSnap.data ?? 0;
+                                            final hasActivity = unreadCount > 0;
+
+                                            return GestureDetector(
+                                              onTap: () {
+                                                HapticFeedback.selectionClick();
+                                                widget.onNavigateToTab?.call(1);
+                                              },
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 16,
+                                                  vertical: 13,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: palette
+                                                      .cardSurfaceElevated,
+                                                  borderRadius:
+                                                      BorderRadius.circular(18),
+                                                  border: Border.all(
+                                                    color: hasActivity
+                                                        ? palette.cyanAccent
+                                                            .withValues(
+                                                                alpha: 0.35)
+                                                        : palette.cardBorder,
+                                                    width: 0.8,
+                                                  ),
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                      hasActivity
+                                                          ? Icons
+                                                              .chat_bubble_rounded
+                                                          : Icons
+                                                              .chat_bubble_outline_rounded,
+                                                      color: hasActivity
+                                                          ? palette.cyanAccent
+                                                          : palette.textMuted,
+                                                      size: 19,
+                                                    ),
+                                                    const SizedBox(width: 12),
+                                                    Expanded(
+                                                      child: Text(
+                                                        hasActivity
+                                                            ? 'Neue Dialog-Hinweise ($unreadCount)'
+                                                            : 'Dialoge & Hinweise öffnen',
+                                                        style: TextStyle(
+                                                          fontSize: 13,
+                                                          color: palette
+                                                              .textPrimary
+                                                              .withValues(
+                                                                  alpha: 0.9),
+                                                          fontWeight:
+                                                              hasActivity
+                                                                  ? FontWeight
+                                                                      .w600
+                                                                  : FontWeight
+                                                                      .w400,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    Icon(
+                                                      Icons
+                                                          .arrow_forward_ios_rounded,
+                                                      color: palette.textMuted,
+                                                      size: 12,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                        const SizedBox(height: 12),
+                                        GestureDetector(
+                                          onTap: () {
+                                            HapticFeedback.selectionClick();
+                                            widget.onNavigateToTab?.call(2);
+                                          },
+                                          child: GlassCard(
+                                            borderRadius: 20,
+                                            borderGradient:
+                                                StoryJobTheme.dnaCardBorder,
+                                            padding: const EdgeInsets.all(16),
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  width: 42,
+                                                  height: 42,
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    color: palette.primaryViolet
+                                                        .withValues(
+                                                            alpha: 0.14),
+                                                    border: Border.all(
+                                                      color: palette
+                                                          .primaryViolet
+                                                          .withValues(
+                                                              alpha: 0.35),
+                                                      width: 0.9,
+                                                    ),
+                                                  ),
+                                                  child: Icon(
+                                                    Icons.fingerprint_rounded,
+                                                    color:
+                                                        palette.primaryViolet,
+                                                    size: 20,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 14),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        widget.isteam
+                                                            ? 'STORYJOB® TEAM-DNA'
+                                                            : 'STORYJOB® STÄRKEN-DNA',
+                                                        style: TextStyle(
+                                                          color: palette
+                                                              .cyanAccent,
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          letterSpacing: 0.6,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 4),
+                                                      Text(
+                                                        widget.isteam
+                                                            ? 'Arbeitsweise & Werte pflegen'
+                                                            : 'Werte, Stärken & Ziele pflegen',
+                                                        style: TextStyle(
+                                                          color: palette
+                                                              .textPrimary,
+                                                          fontSize: 14.5,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Icon(
+                                                  Icons
+                                                      .arrow_forward_ios_rounded,
+                                                  color: palette.textMuted,
+                                                  size: 13,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: GestureDetector(
+                                                onTap: () {
+                                                  HapticFeedback
+                                                      .selectionClick();
+                                                  widget.onNavigateToTab
+                                                      ?.call(1);
+                                                },
+                                                child: GlassCard(
+                                                  borderRadius: 18,
+                                                  padding:
+                                                      const EdgeInsets.all(16),
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Row(
+                                                        mainAxisAlignment:
+                                                            MainAxisAlignment
+                                                                .spaceBetween,
+                                                        children: [
+                                                          Icon(
+                                                            Icons.hub_rounded,
+                                                            color: palette
+                                                                .primaryViolet,
+                                                            size: 19,
+                                                          ),
+                                                          Icon(
+                                                            Icons
+                                                                .arrow_forward_ios_rounded,
+                                                            color: palette
+                                                                .textMuted,
+                                                            size: 11,
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      const SizedBox(
+                                                          height: 10),
+                                                      Text(
+                                                        '$liveResonanceMatches',
+                                                        style: TextStyle(
+                                                          color: palette
+                                                              .textPrimary,
+                                                          fontSize: 24,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          letterSpacing: -0.4,
+                                                          fontFeatures: const [
+                                                            FontFeature
+                                                                .tabularFigures(),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        'Anker-Treffer',
+                                                        style: TextStyle(
+                                                          color: palette
+                                                              .textSecondary,
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w500,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: GestureDetector(
+                                                onTap: () {
+                                                  HapticFeedback
+                                                      .selectionClick();
+                                                  widget.onNavigateToTab
+                                                      ?.call(3);
+                                                },
+                                                child: GlassCard(
+                                                  borderRadius: 18,
+                                                  padding:
+                                                      const EdgeInsets.all(16),
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Row(
+                                                        mainAxisAlignment:
+                                                            MainAxisAlignment
+                                                                .spaceBetween,
+                                                        children: [
+                                                          Icon(
+                                                            Icons
+                                                                .graphic_eq_rounded,
+                                                            color: palette
+                                                                .cyanAccent,
+                                                            size: 19,
+                                                          ),
+                                                          Icon(
+                                                            Icons
+                                                                .arrow_forward_ios_rounded,
+                                                            color: palette
+                                                                .textMuted,
+                                                            size: 11,
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      const SizedBox(
+                                                          height: 10),
+                                                      Text(
+                                                        '$liveVoiceImpressions',
+                                                        style: TextStyle(
+                                                          color: palette
+                                                              .textPrimary,
+                                                          fontSize: 24,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          letterSpacing: -0.4,
+                                                          fontFeatures: const [
+                                                            FontFeature
+                                                                .tabularFigures(),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        'Stimm-Impulse',
+                                                        style: TextStyle(
+                                                          color: palette
+                                                              .textSecondary,
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w500,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 16),
+                                        DailyAudioSparkWidget(
+                                          palette: palette,
+                                          isteam: widget.isteam,
+                                          identity: myId,
+                                          onOpenRecorder: () {
+                                            if (!_ensureAccountForAction()) {
+                                              return;
+                                            }
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute<void>(
+                                                builder: (_) =>
+                                                    StoryRecordingScreen(
+                                                  isteam: widget.isteam,
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                        const SizedBox(height: 20),
+                                        StoryMediaShowcaseSection(
+                                          isteam: widget.isteam,
+                                          stories: filteredStories,
+                                          playingStoryId:
+                                              _showcasePlayingStoryId,
+                                          onPlayStory:
+                                              _toggleShowcaseStoryAudio,
+                                          onOpenStory: (story) =>
+                                              _openStoryDetail(
+                                            story,
+                                            _identityForStory(story),
+                                          ),
+                                          onSeeAll: () {
+                                            widget.onNavigateToTab?.call(1);
+                                          },
+                                        ),
+                                        const SizedBox(height: 22),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                widget.isteam
+                                                    ? 'Profile & Impulse im Feed'
+                                                    : 'Teams & Stimmen im Feed',
+                                                style: TextStyle(
+                                                  fontSize: 17,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: palette.textPrimary,
+                                                  letterSpacing: -0.3,
+                                                ),
+                                              ),
+                                            ),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 9,
+                                                vertical: 3.5,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: palette.cyanAccent
+                                                    .withValues(alpha: 0.12),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: palette.cyanAccent
+                                                      .withValues(alpha: 0.3),
+                                                  width: 0.8,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                'Resonanz',
+                                                style: TextStyle(
+                                                  color: palette.cyanAccent,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        _buildFeedRatioLine(
+                                          palette,
+                                          filteredStories.length,
+                                          allStories.length,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        SizedBox(
+                                          height: 36,
+                                          child: ListView.separated(
+                                            scrollDirection: Axis.horizontal,
+                                            physics:
+                                                const ClampingScrollPhysics(),
+                                            itemCount: _resonanceFilters.length,
+                                            separatorBuilder: (_, __) =>
+                                                const SizedBox(width: 8),
+                                            itemBuilder: (context, index) {
+                                              final category =
+                                                  _resonanceFilters[index];
+                                              final isSelected =
+                                                  _selectedFilterCategory ==
+                                                      category;
+                                              return GestureDetector(
+                                                onTap: () =>
+                                                    _onFilterCategorySelected(
+                                                        category),
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 14,
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  decoration: BoxDecoration(
+                                                    color: isSelected
+                                                        ? palette.primaryViolet
+                                                            .withValues(
+                                                                alpha: 0.20)
+                                                        : palette
+                                                            .cardSurfaceElevated,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            18),
+                                                    border: Border.all(
+                                                      color: isSelected
+                                                          ? palette
+                                                              .primaryViolet
+                                                              .withValues(
+                                                                  alpha: 0.55)
+                                                          : palette.cardBorder,
+                                                      width: 0.8,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    category,
+                                                    style: TextStyle(
+                                                      color: isSelected
+                                                          ? palette.textPrimary
+                                                          : palette
+                                                              .textSecondary,
+                                                      fontSize: 12,
+                                                      fontWeight: isSelected
+                                                          ? FontWeight.w600
+                                                          : FontWeight.w400,
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                        const SizedBox(height: 16),
+                                        if (snapshot.connectionState ==
+                                                ConnectionState.waiting &&
+                                            allStories.isEmpty)
+                                          Center(
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.all(32.0),
+                                              child: CircularProgressIndicator(
+                                                color: palette.cyanAccent,
+                                                strokeWidth: 2,
+                                              ),
+                                            ),
+                                          )
+                                        else if (filteredStories.isEmpty)
+                                          _buildEmptyFeedState(palette)
+                                        else
+                                          ListView.separated(
+                                            shrinkWrap: true,
+                                            physics:
+                                                const NeverScrollableScrollPhysics(),
+                                            itemCount: filteredStories.length,
+                                            separatorBuilder: (_, __) =>
+                                                const SizedBox(height: 14),
+                                            itemBuilder: (context, index) {
+                                              final story =
+                                                  filteredStories[index];
+                                              final targetIdentity =
+                                                  _identityForStory(story);
+
+                                              final resonance =
+                                                  ValuesMatchService
+                                                      .calculateMatch(
+                                                sourceIdentity: myId,
+                                                targetIdentity: targetIdentity,
+                                              );
+
+                                              return StoryResonanceCardItem(
+                                                palette: palette,
+                                                story: story,
+                                                resonance: resonance,
+                                                identity: targetIdentity,
+                                                autoPlayEnabled:
+                                                    _autoPlayEnabled &&
+                                                        index == 0,
+                                                onEnsureAuth:
+                                                    _ensureAccountForAction,
+                                              );
+                                            },
+                                          ),
+                                      ],
+                                    ),
+                                  ),
                                 );
                               },
-                              child: const Icon(
-                                Icons.refresh_rounded,
-                                color: StoryJobTheme.cyanAccent,
-                                size: 20,
-                              ),
-                            )
-                          : Transform.rotate(
-                              angle: indicatorProgress * math.pi,
-                              child: const Icon(
-                                Icons.refresh_rounded,
-                                color: StoryJobTheme.cyanAccent,
-                                size: 20,
-                              ),
                             ),
-                      const SizedBox(width: 10),
-                      Text(
-                        _isLoading ? _refreshSlogan : _pullSlogan,
-                        style: TextStyle(
-                          color: StoryJobTheme.cyanAccent.withValues(alpha: 0.9),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-              Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: AppServices.getStoryFeedStream(),
-                  builder: (context, snapshot) {
-                    final allStories = (snapshot.hasData &&
-                            snapshot.data!.docs.isNotEmpty)
-                        ? snapshot.data!.docs
-                            .map((doc) => StoryModel.fromFirestore(doc))
-                            .toList()
-                        : <StoryModel>[];
-
-                    final myId = _cachedMyIdentity ?? _fallbackIdentity;
-
-                    int liveValuesMatches = 0;
-                    int liveVoiceImpressions = 0;
-
-                    for (final s in allStories) {
-                      liveVoiceImpressions += s.playsCount + s.likesCount;
-                      final targetId = _identityForStory(s);
-                      final res = ValuesMatchService.calculateMatch(
-                        sourceIdentity: myId,
-                        targetIdentity: targetId,
-                      );
-                      if (res.totalScore >= 0.65) {
-                        liveValuesMatches++;
-                      }
-                    }
-
-                    List<StoryModel> filteredStories = allStories;
-                    if (_selectedFilterCategory == 'Neuorientierung & Halt') {
-                      filteredStories = allStories.where((s) {
-                        final joined =
-                            '${s.category} ${s.tags.join(' ')} ${s.values.join(' ')}'
-                                .toLowerCase();
-                        return joined.contains('neuorientierung') ||
-                            joined.contains('quereinstieg') ||
-                            joined.contains('halt') ||
-                            joined.contains('kultur') ||
-                            joined.contains('verantwortung') ||
-                            (s.organizationName != null &&
-                                s.organizationName!.isNotEmpty);
-                      }).toList();
-                    } else if (_selectedFilterCategory != 'Alle') {
-                      final catClean = _selectedFilterCategory
-                          .replaceAll(RegExp(r'[^\w\s]'), '')
-                          .trim()
-                          .toLowerCase();
-                      filteredStories = allStories.where((s) {
-                        return s.category.toLowerCase().contains(catClean) ||
-                            s.tags
-                                .any((t) => t.toLowerCase().contains(catClean)) ||
-                            s.values
-                                .any((v) => v.toLowerCase().contains(catClean));
-                      }).toList();
-                    }
-
-                    return Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 760),
-                        child: ListView(
-                          physics: const ClampingScrollPhysics(
-                            parent: AlwaysScrollableScrollPhysics(),
-                          ),
-                          padding: const EdgeInsets.fromLTRB(
-                              18.0, 6.0, 18.0, 100.0),
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  _getTimeBasedGreeting(),
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w400,
-                                    color: StoryJobTheme.textSecondary,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 3.5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        activeRoleColor.withValues(alpha: 0.18),
-                                        activeRoleColor.withValues(alpha: 0.08),
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: activeRoleColor
-                                          .withValues(alpha: 0.40),
-                                      width: 0.9,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'StoryJob • $activeRoleBadge',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: activeRoleColor,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _displayName,
-                              style: const TextStyle(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                                color: StoryJobTheme.textPrimary,
-                                letterSpacing: -0.6,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _getRoleAndContextSubtitle(),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: StoryJobTheme.cyanAccent,
-                                fontWeight: FontWeight.w500,
-                                height: 1.35,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            StoryPulseStatusBar(
-                              isteam: widget.isteam,
-                              currentUserName: _displayName,
-                              userIdentity: myId,
-                              selectedCategory: _selectedFilterCategory,
-                              liveStories: allStories,
-                            ),
-                            const SizedBox(height: 14),
-                            GestureDetector(
-                              onTap: _toggleOrientationRadar,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 13,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: StoryJobTheme.cardSurfaceElevated,
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(
-                                    color: _isOpenForNewPaths
-                                        ? StoryJobTheme.emeraldGreen
-                                            .withValues(alpha: 0.40)
-                                        : StoryJobTheme.cardBorder,
-                                    width: 0.8,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 36,
-                                      height: 36,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: (_isOpenForNewPaths
-                                                ? StoryJobTheme.emeraldGreen
-                                                : StoryJobTheme.textMuted)
-                                            .withValues(alpha: 0.14),
-                                      ),
-                                      child: Icon(
-                                        _isOpenForNewPaths
-                                            ? Icons.explore_rounded
-                                            : Icons.explore_off_rounded,
-                                        color: _isOpenForNewPaths
-                                            ? StoryJobTheme.emeraldGreen
-                                            : StoryJobTheme.textMuted,
-                                        size: 19,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            widget.isteam
-                                                ? 'Team-Offenheit für Neuorientierung'
-                                                : 'Diskreter Orientierungs-Radar',
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: StoryJobTheme.textPrimary,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            widget.isteam
-                                                ? (_isOpenForNewPaths
-                                                    ? 'Aktiv: Euer Team ist offen für Menschen im Wandel.'
-                                                    : 'Ruhig: Tippen zum Aktivieren.')
-                                                : (_isOpenForNewPaths
-                                                    ? 'Aktiv: Diskret über Werte & Stimme sichtbar – ohne Lebenslauf-Hürde.'
-                                                    : 'Ruhig: Tippen, um dich für neue Wege zu öffnen.'),
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              color: StoryJobTheme.textSecondary,
-                                              height: 1.3,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 9,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: (_isOpenForNewPaths
-                                                ? StoryJobTheme.emeraldGreen
-                                                : StoryJobTheme.cardSurface)
-                                            .withValues(alpha: 0.16),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Text(
-                                        _isOpenForNewPaths ? 'Aktiv' : 'Aus',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: _isOpenForNewPaths
-                                              ? StoryJobTheme.emeraldGreen
-                                              : StoryJobTheme.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            StreamBuilder<int>(
-                              stream: _unreadNotificationsCountStream(),
-                              builder: (context, badgeSnap) {
-                                final unreadCount = badgeSnap.data ?? 0;
-                                final hasActivity = unreadCount > 0;
-
-                                return GestureDetector(
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    widget.onNavigateToTab?.call(1);
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 13,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: StoryJobTheme.cardSurfaceElevated,
-                                      borderRadius: BorderRadius.circular(18),
-                                      border: Border.all(
-                                        color: hasActivity
-                                            ? StoryJobTheme.cyanAccent
-                                                .withValues(alpha: 0.35)
-                                            : StoryJobTheme.cardBorder,
-                                        width: 0.8,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          hasActivity
-                                              ? Icons.chat_bubble_rounded
-                                              : Icons.chat_bubble_outline_rounded,
-                                          color: hasActivity
-                                              ? StoryJobTheme.cyanAccent
-                                              : StoryJobTheme.textMuted,
-                                          size: 19,
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Text(
-                                            hasActivity
-                                                ? 'Neue Resonanz & Dialoge im Postfach ($unreadCount)'
-                                                : 'Nachrichten & Benachrichtigungen öffnen',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: StoryJobTheme.textPrimary
-                                                  .withValues(alpha: 0.9),
-                                              fontWeight: hasActivity
-                                                  ? FontWeight.w600
-                                                  : FontWeight.w400,
-                                            ),
-                                          ),
-                                        ),
-                                        const Icon(
-                                          Icons.arrow_forward_ios_rounded,
-                                          color: StoryJobTheme.textMuted,
-                                          size: 12,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                            GestureDetector(
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                widget.onNavigateToTab?.call(2);
-                              },
-                              child: GlassCard(
-                                borderRadius: 20,
-                                borderGradient: StoryJobTheme.dnaCardBorder,
-                                padding: const EdgeInsets.all(16),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 42,
-                                      height: 42,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: StoryJobTheme.primaryViolet
-                                            .withValues(alpha: 0.14),
-                                        border: Border.all(
-                                          color: StoryJobTheme.primaryViolet
-                                              .withValues(alpha: 0.35),
-                                          width: 0.9,
-                                        ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.auto_awesome_rounded,
-                                        color: StoryJobTheme.primaryViolet,
-                                        size: 20,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            widget.isteam
-                                                ? 'STORYJOB TEAM-DNA'
-                                                : 'STORYJOB STÄRKEN-DNA',
-                                            style: const TextStyle(
-                                              color: StoryJobTheme.cyanAccent,
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              letterSpacing: 0.6,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            widget.isteam
-                                                ? 'Kultur, Werte & Zusammenarbeit schärfen'
-                                                : 'Werte, Stärken & Haltung bearbeiten',
-                                            style: const TextStyle(
-                                              color: StoryJobTheme.textPrimary,
-                                              fontSize: 14.5,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    const Icon(
-                                      Icons.arrow_forward_ios_rounded,
-                                      color: StoryJobTheme.textMuted,
-                                      size: 13,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      HapticFeedback.selectionClick();
-                                      widget.onNavigateToTab?.call(1);
-                                    },
-                                    child: GlassCard(
-                                      borderRadius: 18,
-                                      padding: const EdgeInsets.all(16),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: const [
-                                              Icon(
-                                                Icons.hub_rounded,
-                                                color:
-                                                    StoryJobTheme.primaryViolet,
-                                                size: 19,
-                                              ),
-                                              Icon(
-                                                Icons.arrow_forward_ios_rounded,
-                                                color: StoryJobTheme.textMuted,
-                                                size: 11,
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Text(
-                                            '$liveValuesMatches',
-                                            style: const TextStyle(
-                                              color: StoryJobTheme.textPrimary,
-                                              fontSize: 24,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: -0.4,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          const Text(
-                                            'Werte-Treffer im Feed',
-                                            style: TextStyle(
-                                              color: StoryJobTheme.textSecondary,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      HapticFeedback.selectionClick();
-                                      widget.onNavigateToTab?.call(3);
-                                    },
-                                    child: GlassCard(
-                                      borderRadius: 18,
-                                      padding: const EdgeInsets.all(16),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: const [
-                                              Icon(
-                                                Icons.graphic_eq_rounded,
-                                                color: StoryJobTheme.cyanAccent,
-                                                size: 19,
-                                              ),
-                                              Icon(
-                                                Icons.arrow_forward_ios_rounded,
-                                                color: StoryJobTheme.textMuted,
-                                                size: 11,
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Text(
-                                            '$liveVoiceImpressions',
-                                            style: const TextStyle(
-                                              color: StoryJobTheme.textPrimary,
-                                              fontSize: 24,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: -0.4,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          const Text(
-                                            'Stimm-Resonanzen',
-                                            style: TextStyle(
-                                              color: StoryJobTheme.textSecondary,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            DailyAudioSparkWidget(
-                              isteam: widget.isteam,
-                              identity: myId,
-                              onOpenRecorder: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const StoryRecordingScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 20),
-                            StoryMediaShowcaseSection(
-                              isteam: widget.isteam,
-                              stories: filteredStories,
-                              playingStoryId: _showcasePlayingStoryId,
-                              onPlayStory: _toggleShowcaseStoryAudio,
-                              onOpenStory: (story) => _openStoryDetail(
-                                story,
-                                _identityForStory(story),
-                              ),
-                              onSeeAll: () {
-                                widget.onNavigateToTab?.call(1);
-                              },
-                            ),
-                            const SizedBox(height: 22),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    widget.isteam
-                                        ? 'Talente & Impulse auf eurer Wellenlänge'
-                                        : 'Teams & Stimmen auf deiner Wellenlänge',
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w700,
-                                      color: StoryJobTheme.textPrimary,
-                                      letterSpacing: -0.3,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 3.5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: StoryJobTheme.cyanAccent
-                                        .withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: StoryJobTheme.cyanAccent
-                                          .withValues(alpha: 0.3),
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Werte-Match',
-                                    style: TextStyle(
-                                      color: StoryJobTheme.cyanAccent,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              height: 36,
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                physics: const ClampingScrollPhysics(),
-                                itemCount: _resonanceFilters.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(width: 8),
-                                itemBuilder: (context, index) {
-                                  final category = _resonanceFilters[index];
-                                  final isSelected =
-                                      _selectedFilterCategory == category;
-                                  return GestureDetector(
-                                    onTap: () =>
-                                        _onFilterCategorySelected(category),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                      ),
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? StoryJobTheme.primaryViolet
-                                                .withValues(alpha: 0.20)
-                                            : StoryJobTheme.cardSurfaceElevated,
-                                        borderRadius: BorderRadius.circular(18),
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? StoryJobTheme.primaryViolet
-                                                  .withValues(alpha: 0.55)
-                                              : StoryJobTheme.cardBorder,
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        category,
-                                        style: TextStyle(
-                                          color: isSelected
-                                              ? Colors.white
-                                              : StoryJobTheme.textSecondary,
-                                          fontSize: 12,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w600
-                                              : FontWeight.w400,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            if (snapshot.connectionState ==
-                                    ConnectionState.waiting &&
-                                allStories.isEmpty)
-                              const Center(
-                                child: Padding(
-                                  padding: EdgeInsets.all(32.0),
-                                  child: CircularProgressIndicator(
-                                    color: StoryJobTheme.cyanAccent,
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              )
-                            else if (filteredStories.isEmpty)
-                              _buildEmptyFeedState()
-                            else
-                              ListView.separated(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: filteredStories.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 14),
-                                itemBuilder: (context, index) {
-                                  final story = filteredStories[index];
-                                  final targetIdentity =
-                                      _identityForStory(story);
-
-                                  final resonance =
-                                      ValuesMatchService.calculateMatch(
-                                    sourceIdentity: myId,
-                                    targetIdentity: targetIdentity,
-                                  );
-
-                                  return StoryResonanceCardItem(
-                                    story: story,
-                                    resonance: resonance,
-                                    identity: targetIdentity,
-                                    autoPlayEnabled:
-                                        _autoPlayEnabled && index == 0,
-                                  );
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildEmptyFeedState() {
+  Widget _buildEmptyFeedState(StoryJobPalette palette) {
     return GlassCard(
       borderRadius: 22,
       padding: const EdgeInsets.all(24),
       margin: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
         children: [
-          const Icon(
+          Icon(
             Icons.graphic_eq_rounded,
             size: 38,
-            color: StoryJobTheme.cyanAccent,
+            color: palette.cyanAccent,
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Lass deine Stimme hören',
+          Text(
+            'Noch keine Stories in dieser Ansicht',
             style: TextStyle(
-              color: StoryJobTheme.textPrimary,
+              color: palette.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Noch keine Audio-Storys in dieser Kategorie. Nimm jetzt deine 30-Sekunden-Kurzgeschichte auf und werde über deine Werte sichtbar.',
+          Text(
+            'Wechsle den Filter oder sprich eine kurze Story über deine Werte und Praxis ein.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: StoryJobTheme.textSecondary,
+              color: palette.textSecondary,
               fontSize: 13,
               height: 1.4,
             ),
@@ -1122,22 +1339,23 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
           const SizedBox(height: 18),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: StoryJobTheme.cyanAccent.withValues(alpha: 0.15),
-              foregroundColor: StoryJobTheme.cyanAccent,
+              backgroundColor: palette.cyanAccent.withValues(alpha: 0.15),
+              foregroundColor: palette.cyanAccent,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(22),
                 side: BorderSide(
-                  color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
+                  color: palette.cyanAccent.withValues(alpha: 0.35),
                   width: 0.8,
                 ),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
             ),
             onPressed: () {
+              if (!_ensureAccountForAction()) return;
               Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const StoryRecordingScreen(),
+                MaterialPageRoute<void>(
+                  builder: (_) => StoryRecordingScreen(isteam: widget.isteam),
                 ),
               );
             },
@@ -1154,17 +1372,21 @@ class _StoriesFeedScreenState extends State<StoriesFeedScreen>
 }
 
 class StoryResonanceCardItem extends StatefulWidget {
+  final StoryJobPalette palette;
   final StoryModel story;
   final ValuesMatchResult resonance;
   final StoryIdentity identity;
   final bool autoPlayEnabled;
+  final bool Function()? onEnsureAuth;
 
   const StoryResonanceCardItem({
     super.key,
+    required this.palette,
     required this.story,
     required this.resonance,
     required this.identity,
     this.autoPlayEnabled = false,
+    this.onEnsureAuth,
   });
 
   @override
@@ -1189,7 +1411,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
   @override
   void initState() {
     super.initState();
-    _likesCount = widget.story.likesCount;
+    _likesCount = widget.story.likesCount.toInt();
     if (widget.autoPlayEnabled && widget.story.audioUrl.isNotEmpty) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _startCachedPlayback());
@@ -1263,7 +1485,8 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
     }
   }
 
-  Future<void> _toggleSpark() async {
+  Future<void> _toggleSpark(StoryJobPalette palette) async {
+    if (widget.onEnsureAuth != null && !widget.onEnsureAuth!()) return;
     HapticFeedback.selectionClick();
     final willSpark = !_hasSparked;
     setState(() {
@@ -1292,7 +1515,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
             storyTitle: widget.story.category.isNotEmpty
                 ? widget.story.category
                 : 'Story',
-            matchScore: 'Werte-Impuls',
+            matchScore: 'Impuls',
             type: 'favorite',
             storyDocId: widget.story.id,
           );
@@ -1306,22 +1529,23 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
       SnackBar(
         content: Text(
           willSpark
-              ? 'Wellenlängen-Impuls an ${widget.story.userName} gesendet.'
+              ? 'Impuls an ${widget.story.userName} gesendet.'
               : 'Impuls zurückgenommen.',
-          style: const TextStyle(fontSize: 12.5),
+          style: TextStyle(fontSize: 12.5, color: palette.textPrimary),
         ),
-        backgroundColor: StoryJobTheme.cardSurfaceElevated,
+        backgroundColor: palette.cardSurfaceElevated,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
+          side: BorderSide(color: palette.cardBorder, width: 0.8),
         ),
       ),
     );
   }
 
   Future<void> _handleStartDialog() async {
+    if (widget.onEnsureAuth != null && !widget.onEnsureAuth!()) return;
     HapticFeedback.selectionClick();
     final scorePercent = (widget.resonance.totalScore * 100).toInt();
 
@@ -1338,7 +1562,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
     await _matchingService.registerTalentInterest(
       targetteamId: widget.story.userId,
       jobStoryId: widget.story.id,
-      matchScore: 'Hohe Werte-Passung',
+      matchScore: 'Hohe Resonanz',
       sharedValues: widget.resonance.sharedValues,
     );
 
@@ -1347,7 +1571,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
     if (_isTeamContribution) {
       final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
       Navigator.of(context).push(
-        MaterialPageRoute(
+        MaterialPageRoute<void>(
           builder: (_) => CompanyPublicProfileScreen(
             companyId: widget.story.userId,
             teamId: widget.story.id,
@@ -1359,7 +1583,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
     }
 
     Navigator.of(context).push(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => ProfileDetailScreen(
           profileData: {
             'userId': widget.story.userId,
@@ -1371,7 +1595,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
             'values': widget.identity.values,
             'goal': widget.identity.goals.isNotEmpty
                 ? widget.identity.goals.first
-                : 'Sinnstiftende Zusammenarbeit',
+                : 'Gemeinsame Projekte',
             'matchScore': scorePercent,
           },
         ),
@@ -1381,18 +1605,21 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
 
   @override
   Widget build(BuildContext context) {
-    final roleBadgeLabel = _isTeamContribution ? 'TEAM' : 'Talent';
-    final roleBadgeColor = _isTeamContribution
-        ? StoryJobTheme.primaryViolet
-        : StoryJobTheme.cyanAccent;
+    final palette = widget.palette;
+    final roleBadgeLabel = _isTeamContribution ? 'TEAM' : 'Profil';
+    final roleBadgeColor =
+        _isTeamContribution ? palette.primaryViolet : palette.cyanAccent;
 
     final sharedValuesText = widget.resonance.sharedValues.isNotEmpty
-        ? widget.resonance.sharedValues.join(' • ')
-        : 'Verlässlichkeit • Teamgeist';
+        ? widget.resonance.sharedValues.join(' · ')
+        : 'Verlässlichkeit · Teamgeist';
 
     final personalReasonSuffix = _isTeamContribution
-        ? ' – dieses Team sucht Menschen mit genau deiner Haltung.'
-        : ' – starke Basis für gemeinsame Projekte und Austausch.';
+        ? ' – gemeinsame Ankerpunkte im Team-Alltag.'
+        : ' – Basis für Austausch und Zusammenarbeit.';
+
+    final isBrightPrimary = palette.primaryViolet.computeLuminance() > 0.45;
+    final buttonFg = isBrightPrimary ? const Color(0xFF0A0B10) : Colors.white;
 
     return GlassCard(
       borderRadius: 22,
@@ -1413,10 +1640,12 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                 child: widget.story.userAvatarUrl.isEmpty
                     ? Text(
                         widget.story.userName.isNotEmpty
-                            ? widget.story.userName.substring(0, 1).toUpperCase()
+                            ? widget.story.userName
+                                .substring(0, 1)
+                                .toUpperCase()
                             : 'S',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: palette.textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1433,10 +1662,10 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                         Flexible(
                           child: Text(
                             widget.story.userName,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15.5,
                               fontWeight: FontWeight.w700,
-                              color: StoryJobTheme.textPrimary,
+                              color: palette.textPrimary,
                               letterSpacing: -0.2,
                             ),
                             maxLines: 1,
@@ -1471,40 +1700,41 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                     const SizedBox(height: 2),
                     Text(
                       widget.story.organizationName != null
-                          ? '${widget.story.organizationName} • ${widget.story.category}'
+                          ? '${widget.story.organizationName} · ${widget.story.category}'
                           : widget.story.category,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: StoryJobTheme.textSecondary,
+                        color: palette.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: StoryJobTheme.cyanAccent.withValues(alpha: 0.11),
+                  color: palette.cyanAccent.withValues(alpha: 0.11),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: StoryJobTheme.cyanAccent.withValues(alpha: 0.30),
+                    color: palette.cyanAccent.withValues(alpha: 0.30),
                     width: 0.8,
                   ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: const [
+                  children: [
                     Icon(
-                      Icons.auto_awesome_rounded,
+                      Icons.graphic_eq_rounded,
                       size: 13,
-                      color: StoryJobTheme.cyanAccent,
+                      color: palette.cyanAccent,
                     ),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
-                      'Werte-Klang',
+                      'Anker',
                       style: TextStyle(
                         fontSize: 11,
-                        color: StoryJobTheme.cyanAccent,
+                        color: palette.cyanAccent,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1517,39 +1747,39 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: StoryJobTheme.primaryViolet.withValues(alpha: 0.10),
+              color: palette.primaryViolet.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: StoryJobTheme.primaryViolet.withValues(alpha: 0.24),
+                color: palette.primaryViolet.withValues(alpha: 0.24),
                 width: 0.8,
               ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.auto_awesome_rounded,
+                Icon(
+                  Icons.hub_rounded,
                   size: 14,
-                  color: StoryJobTheme.primaryViolet,
+                  color: palette.primaryViolet,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: RichText(
                     text: TextSpan(
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
-                        color: StoryJobTheme.textPrimary,
+                        color: palette.textPrimary,
                         height: 1.4,
                       ),
                       children: [
                         const TextSpan(
-                          text: 'KI-Resonanzbrücke: ',
+                          text: 'Resonanz-Anker: ',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                         TextSpan(
                           text: sharedValuesText,
-                          style: const TextStyle(
-                            color: StoryJobTheme.cyanAccent,
+                          style: TextStyle(
+                            color: palette.cyanAccent,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1568,13 +1798,13 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: _isPlaying
-                    ? StoryJobTheme.cyanAccent.withValues(alpha: 0.11)
-                    : StoryJobTheme.cardSurface,
+                    ? palette.cyanAccent.withValues(alpha: 0.11)
+                    : palette.cardSurface,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: _isPlaying
-                      ? StoryJobTheme.cyanAccent.withValues(alpha: 0.40)
-                      : StoryJobTheme.cardBorder,
+                      ? palette.cyanAccent.withValues(alpha: 0.40)
+                      : palette.cardBorder,
                   width: 0.8,
                 ),
               ),
@@ -1585,13 +1815,13 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                     height: 34,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: StoryJobTheme.cyanAccent.withValues(alpha: 0.16),
+                      color: palette.cyanAccent.withValues(alpha: 0.16),
                     ),
                     child: Icon(
                       _isPlaying
                           ? Icons.pause_rounded
                           : Icons.play_arrow_rounded,
-                      color: StoryJobTheme.cyanAccent,
+                      color: palette.cyanAccent,
                       size: 20,
                     ),
                   ),
@@ -1603,7 +1833,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: List.generate(20, (i) {
-                          final h = [
+                          const h = [
                             8,
                             14,
                             20,
@@ -1623,7 +1853,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                             12,
                             8,
                             18,
-                            14
+                            14,
                           ];
                           return Container(
                             width: 2.5,
@@ -1642,10 +1872,11 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                   const SizedBox(width: 10),
                   Text(
                     widget.story.formattedDuration,
-                    style: const TextStyle(
-                      color: StoryJobTheme.textSecondary,
+                    style: TextStyle(
+                      color: palette.textSecondary,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -1666,15 +1897,19 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.05),
+                        color: palette.surfaceElevated,
                         borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: palette.borderSubtle,
+                          width: 0.7,
+                        ),
                       ),
                       child: Text(
                         tag,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
-                          color: StoryJobTheme.textSecondary,
+                          color: palette.textSecondary,
                         ),
                       ),
                     );
@@ -1683,7 +1918,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
               ),
               const SizedBox(width: 8),
               GestureDetector(
-                onTap: _toggleSpark,
+                onTap: () => _toggleSpark(palette),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -1692,12 +1927,12 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                   decoration: BoxDecoration(
                     color: _hasSparked
                         ? StoryJobTheme.champagneGold.withValues(alpha: 0.14)
-                        : Colors.white.withValues(alpha: 0.05),
+                        : palette.surfaceElevated,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: _hasSparked
                           ? StoryJobTheme.champagneGold.withValues(alpha: 0.40)
-                          : Colors.transparent,
+                          : palette.borderSubtle,
                       width: 0.8,
                     ),
                   ),
@@ -1710,7 +1945,7 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                             : Icons.local_fire_department_outlined,
                         color: _hasSparked
                             ? StoryJobTheme.champagneGold
-                            : StoryJobTheme.textMuted,
+                            : palette.textMuted,
                         size: 16,
                       ),
                       const SizedBox(width: 4),
@@ -1721,7 +1956,8 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
                           fontWeight: FontWeight.w600,
                           color: _hasSparked
                               ? StoryJobTheme.champagneGold
-                              : StoryJobTheme.textSecondary,
+                              : palette.textSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -1738,12 +1974,12 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
               onPressed: _handleStartDialog,
               icon: const Icon(Icons.arrow_forward_rounded, size: 15),
               label: const Text(
-                'Story vertiefen & Dialog starten',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                'Einblick & Dialog starten',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: StoryJobTheme.primaryViolet,
-                foregroundColor: Colors.white,
+                backgroundColor: palette.primaryViolet,
+                foregroundColor: buttonFg,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(22),
                 ),
@@ -1758,12 +1994,14 @@ class _StoryResonanceCardItemState extends State<StoryResonanceCardItem> {
 }
 
 class DailyAudioSparkWidget extends StatefulWidget {
+  final StoryJobPalette palette;
   final bool isteam;
   final StoryIdentity? identity;
   final VoidCallback? onOpenRecorder;
 
   const DailyAudioSparkWidget({
     super.key,
+    required this.palette,
     this.isteam = false,
     this.identity,
     this.onOpenRecorder,
@@ -1785,6 +2023,7 @@ class _DailyAudioSparkWidgetState extends State<DailyAudioSparkWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = widget.palette;
     final prompts = _prompts;
     final currentPrompt = prompts[_promptIndex % prompts.length];
 
@@ -1797,16 +2036,16 @@ class _DailyAudioSparkWidgetState extends State<DailyAudioSparkWidget> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.auto_awesome_rounded,
-                color: StoryJobTheme.cyanAccent,
+              Icon(
+                Icons.mic_rounded,
+                color: palette.cyanAccent,
                 size: 16,
               ),
               const SizedBox(width: 8),
-              const Text(
-                'KI-IMPULS • DAILY AUDIO SPARK',
+              Text(
+                'TAGES-IMPULS · AUDIO',
                 style: TextStyle(
-                  color: StoryJobTheme.cyanAccent,
+                  color: palette.cyanAccent,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.5,
@@ -1823,22 +2062,26 @@ class _DailyAudioSparkWidgetState extends State<DailyAudioSparkWidget> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.06),
+                      color: palette.surfaceElevated,
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: palette.borderSubtle,
+                        width: 0.7,
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
+                      children: [
                         Icon(
                           Icons.refresh_rounded,
                           size: 12,
-                          color: StoryJobTheme.cyanAccent,
+                          color: palette.cyanAccent,
                         ),
-                        SizedBox(width: 4),
+                        const SizedBox(width: 4),
                         Text(
                           'Impuls',
                           style: TextStyle(
-                            color: StoryJobTheme.textSecondary,
+                            color: palette.textSecondary,
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
                           ),
@@ -1851,13 +2094,14 @@ class _DailyAudioSparkWidgetState extends State<DailyAudioSparkWidget> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: palette.surfaceElevated,
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: palette.borderSubtle, width: 0.7),
                 ),
-                child: const Text(
+                child: Text(
                   '30 Sek.',
                   style: TextStyle(
-                    color: StoryJobTheme.textSecondary,
+                    color: palette.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1868,8 +2112,8 @@ class _DailyAudioSparkWidgetState extends State<DailyAudioSparkWidget> {
           const SizedBox(height: 12),
           Text(
             currentPrompt,
-            style: const TextStyle(
-              color: StoryJobTheme.textPrimary,
+            style: TextStyle(
+              color: palette.textPrimary,
               fontSize: 14.5,
               fontWeight: FontWeight.w500,
               height: 1.35,
@@ -1882,17 +2126,17 @@ class _DailyAudioSparkWidgetState extends State<DailyAudioSparkWidget> {
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: _hasAnsweredToday
-                    ? Colors.white.withValues(alpha: 0.06)
-                    : StoryJobTheme.cyanAccent.withValues(alpha: 0.16),
+                    ? palette.surfaceElevated
+                    : palette.cyanAccent.withValues(alpha: 0.16),
                 foregroundColor: _hasAnsweredToday
-                    ? StoryJobTheme.textSecondary
-                    : StoryJobTheme.cyanAccent,
+                    ? palette.textSecondary
+                    : palette.cyanAccent,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(22),
                   side: BorderSide(
                     color: _hasAnsweredToday
-                        ? Colors.white.withValues(alpha: 0.12)
-                        : StoryJobTheme.cyanAccent.withValues(alpha: 0.4),
+                        ? palette.borderSubtle
+                        : palette.cyanAccent.withValues(alpha: 0.4),
                     width: 0.8,
                   ),
                 ),
@@ -1920,8 +2164,8 @@ class _DailyAudioSparkWidgetState extends State<DailyAudioSparkWidget> {
               ),
               label: Text(
                 _hasAnsweredToday
-                    ? 'Heute eingesprochen (Antwort anhören)'
-                    : 'Jetzt Antwort einsprechen',
+                    ? 'Heute eingesprochen'
+                    : 'Antwort einsprechen',
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 13.5,

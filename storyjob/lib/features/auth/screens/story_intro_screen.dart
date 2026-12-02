@@ -1,4 +1,4 @@
-﻿// lib/features/auth/screens/story_intro_screen.dart
+// lib/features/auth/screens/story_intro_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -39,33 +39,24 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
   static const List<_StoryIntroSlide> _slides = [
     _StoryIntroSlide(
       assetPath: 'assets/images/Onboarding/Gemini_Generated_Image_1.jpeg',
-      badge: '01 / 05 • Potenzial',
+      badge: '01 / 03 · DNA',
       hook: 'Dein Potenzial',
-      subline: 'Was wirklich in dir steckt.',
-    ),
-    _StoryIntroSlide(
-      assetPath: 'assets/images/Onboarding/Gemini_Generated_Image_2.jpeg',
-      badge: '02 / 05 • Perspektive',
-      hook: 'Keine Noten',
-      subline: 'Zukunft schlägt Vergangenheit.',
+      subline:
+          'Was dich antreibt und wie du arbeitest – jenseits starrer Listen.',
     ),
     _StoryIntroSlide(
       assetPath: 'assets/images/Onboarding/Gemini_Generated_Image_3.jpeg',
-      badge: '03 / 05 • Voice Story',
-      hook: 'Kein Lebenslauf',
-      subline: 'Echte Stimme statt Papier.',
-    ),
-    _StoryIntroSlide(
-      assetPath: 'assets/images/Onboarding/Gemini_Generated_Image_4.jpeg',
-      badge: '04 / 05 • Augenhöhe',
-      hook: 'Keine Zeugnisse',
-      subline: 'Passung zählt mehr als Scheine.',
+      badge: '02 / 03 · Voice Story',
+      hook: 'Echte Stimme statt Papier',
+      subline:
+          'Zeig in eigenen Worten, wie du denkst, anpackst und Dinge bewegst.',
     ),
     _StoryIntroSlide(
       assetPath: 'assets/images/Onboarding/Gemini_Generated_Image_5.jpeg',
-      badge: '05 / 05 • Resonanz',
-      hook: 'Deine DNA zählt',
-      subline: 'Werte und Haltung verbinden.',
+      badge: '03 / 03 · Resonanz',
+      hook: 'Gemeinsam prüfen',
+      subline:
+          'Finde Teams und Menschen, zu denen Arbeitsweise und Ziele passen.',
     ),
   ];
 
@@ -80,7 +71,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
     HapticFeedback.selectionClick();
     _pageController.animateToPage(
       target,
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 320),
       curve: Curves.easeOutCubic,
     );
   }
@@ -93,15 +84,15 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
     await _introPrefs.markIntroAsSeen();
     if (!mounted) return;
 
-    // Hinweis: Falls dein RoleSelectionScreen oder DnaAuthScreen einen Parameter
-    // wie `initialLoginMode: existingAccount` unterstützt, kannst du ihn hier
-    // direkt übergeben. Standardmäßig führt beides sauber in den Auth-Einstieg.
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 320),
+        transitionDuration: const Duration(milliseconds: 340),
         pageBuilder: (_, __, ___) => const RoleSelectionScreen(),
         transitionsBuilder: (_, animation, __, child) {
-          return FadeTransition(opacity: animation, child: child);
+          return FadeTransition(
+            opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+            child: child,
+          );
         },
       ),
     );
@@ -109,100 +100,103 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = StoryJobPalette.resolve(context);
-    final size = MediaQuery.sizeOf(context);
-    final isWide = size.width >= 860;
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final size = MediaQuery.sizeOf(context);
+        final isWide = size.width >= 860;
 
-    return Scaffold(
-      backgroundColor: palette.workspaceBackground,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: -110,
-            right: -70,
-            child: GlowOrb(
-              color: palette.cyanAccent.withValues(alpha: 0.55),
-              size: 320,
-            ),
-          ),
-          Positioned(
-            bottom: -120,
-            left: -80,
-            child: GlowOrb(
-              color: palette.primaryViolet.withValues(alpha: 0.55),
-              size: 340,
-            ),
-          ),
-          SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: isWide ? 1140 : 540),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isWide ? 40 : 20,
-                    vertical: isWide ? 24 : 14,
-                  ),
-                  child: Column(
-                    children: [
-                      _buildTopBar(palette),
-                      Expanded(
-                        child: PageView.builder(
-                          controller: _pageController,
-                          itemCount: _slides.length,
-                          onPageChanged: (index) {
-                            setState(() => _currentIndex = index);
-                          },
-                          itemBuilder: (context, index) {
-                            final slide = _slides[index];
-                            return isWide
-                                ? _buildWebSplitSlide(slide, palette)
-                                : _buildMobileSlide(slide, palette);
-                          },
-                        ),
+        return Scaffold(
+          backgroundColor: palette.workspaceBackground,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned(
+                top: -110,
+                right: -70,
+                child: GlowOrb(
+                  color: palette.cyanAccent.withValues(alpha: 0.45),
+                  size: 320,
+                ),
+              ),
+              Positioned(
+                bottom: -120,
+                left: -80,
+                child: GlowOrb(
+                  color: palette.primaryViolet.withValues(alpha: 0.45),
+                  size: 340,
+                ),
+              ),
+              SafeArea(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: isWide ? 1120 : 520),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isWide ? 40 : 24,
+                        vertical: isWide ? 28 : 18,
                       ),
-                      const SizedBox(height: 12),
-                      _buildPageIndicators(palette),
-                      const SizedBox(height: 18),
-                      _buildActionButtons(palette, isWide),
-                    ],
+                      child: Column(
+                        children: [
+                          _buildTopBar(palette),
+                          Expanded(
+                            child: PageView.builder(
+                              controller: _pageController,
+                              itemCount: _slides.length,
+                              onPageChanged: (index) {
+                                setState(() => _currentIndex = index);
+                              },
+                              itemBuilder: (context, index) {
+                                final slide = _slides[index];
+                                return isWide
+                                    ? _buildWebSplitSlide(slide, palette)
+                                    : _buildMobileSlide(slide, palette);
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _buildPageIndicators(palette),
+                          const SizedBox(height: 22),
+                          _buildActionButtons(palette, isWide),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   Widget _buildTopBar(StoryJobPalette palette) {
     final isLast = _currentIndex == _slides.length - 1;
+    final isDark = !palette.isLightAiry;
+    final logoAsset = isDark
+        ? 'assets/images/splash/branding_dark.png'
+        : 'assets/images/splash/branding.png';
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/branding/app_icon_dark.png',
-                width: 28,
-                height: 28,
-                fit: BoxFit.cover,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
+        SizedBox(
+          height: 28,
+          child: Image.asset(
+            logoAsset,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Text(
               'StoryJob®',
               style: TextStyle(
                 color: palette.textPrimary,
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
               ),
             ),
-          ],
+          ),
         ),
         if (!isLast)
           TextButton(
@@ -232,19 +226,14 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
         borderRadius: BorderRadius.circular(isWide ? 24 : 20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
+            color: Colors.black.withValues(alpha: 0.24),
             blurRadius: 28,
             offset: const Offset(0, 14),
           ),
-          BoxShadow(
-            color: palette.cyanAccent.withValues(alpha: 0.12),
-            blurRadius: 24,
-            spreadRadius: 1,
-          ),
         ],
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.12),
-          width: 1,
+          color: palette.borderSubtle,
+          width: 0.8,
         ),
       ),
       child: ClipRRect(
@@ -258,8 +247,8 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
               color: StoryJobTheme.surfaceFor(context, elevated: true),
               alignment: Alignment.center,
               child: Icon(
-                Icons.devices_rounded,
-                size: 48,
+                Icons.auto_awesome_rounded,
+                size: 44,
                 color: palette.cyanAccent,
               ),
             ),
@@ -287,7 +276,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
             color: palette.cyanAccent.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: palette.cyanAccent.withValues(alpha: 0.35),
+              color: palette.cyanAccent.withValues(alpha: 0.32),
               width: 0.8,
             ),
           ),
@@ -301,7 +290,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Text(
           slide.hook,
           textAlign: textAlign,
@@ -309,8 +298,8 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
             color: palette.textPrimary,
             fontSize: hookFontSize,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
-            height: 1.12,
+            letterSpacing: -0.5,
+            height: 1.15,
           ),
         ),
         const SizedBox(height: 10),
@@ -320,8 +309,8 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
           style: TextStyle(
             color: palette.textSecondary,
             fontSize: subFontSize,
-            fontWeight: FontWeight.w500,
-            height: 1.35,
+            fontWeight: FontWeight.w400,
+            height: 1.45,
           ),
         ),
       ],
@@ -330,7 +319,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
 
   Widget _buildMobileSlide(_StoryIntroSlide slide, StoryJobPalette palette) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -340,7 +329,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
               child: _buildDevicePreview(slide, palette, isWide: false),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
           Flexible(
             flex: 4,
             child: _buildTextColumn(
@@ -348,8 +337,8 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
               palette,
               crossAxisAlignment: CrossAxisAlignment.center,
               textAlign: TextAlign.center,
-              hookFontSize: 28,
-              subFontSize: 16,
+              hookFontSize: 26,
+              subFontSize: 15,
             ),
           ),
         ],
@@ -376,8 +365,8 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
               palette,
               crossAxisAlignment: CrossAxisAlignment.start,
               textAlign: TextAlign.start,
-              hookFontSize: 38,
-              subFontSize: 19,
+              hookFontSize: 36,
+              subFontSize: 18,
             ),
           ),
         ],
@@ -419,7 +408,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 48,
+            height: 50,
             child: ElevatedButton(
               onPressed: _isCompleting
                   ? null
@@ -447,7 +436,7 @@ class _StoryIntroScreenState extends State<StoryIntroScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           TextButton(
             onPressed: _isCompleting
                 ? null

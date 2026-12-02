@@ -52,7 +52,8 @@ class GlassButton extends StatelessWidget {
             boxShadow: isPrimaryGlow
                 ? [
                     BoxShadow(
-                      color: StoryJobTheme.primaryViolet.withValues(alpha: 0.30),
+                      color:
+                          StoryJobTheme.primaryViolet.withValues(alpha: 0.30),
                       blurRadius: 18,
                       offset: const Offset(0, 4),
                     ),
@@ -98,7 +99,9 @@ class GlassButton extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (icon != null) ...[
-                        Icon(icon, color: textColor ?? StoryJobTheme.textPrimary, size: 19),
+                        Icon(icon,
+                            color: textColor ?? StoryJobTheme.textPrimary,
+                            size: 19),
                         const SizedBox(width: 8),
                       ],
                       Text(

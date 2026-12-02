@@ -35,7 +35,8 @@ class EncounterWowStage extends StatefulWidget {
 }
 
 class EncounterWowStageState extends State<EncounterWowStage> {
-  final SubtleConfettiController _confettiController = SubtleConfettiController();
+  final SubtleConfettiController _confettiController =
+      SubtleConfettiController();
   late ExplainableMatchSnapshot _snapshot;
   bool _hasTriggeredInitialEncounter = false;
 
@@ -44,7 +45,8 @@ class EncounterWowStageState extends State<EncounterWowStage> {
   @override
   void initState() {
     super.initState();
-    _recomputeSnapshot(triggerEncounterIfEligible: widget.celebrateOnFirstBuild);
+    _recomputeSnapshot(
+        triggerEncounterIfEligible: widget.celebrateOnFirstBuild);
   }
 
   @override
@@ -76,7 +78,8 @@ class EncounterWowStageState extends State<EncounterWowStage> {
   /// Löst bei einer Erledigung (Gesprächsimpuls übernommen, Nachricht gesendet,
   /// Story abgeschlossen) ein subtiles Erfolgserlebnis + klare Rückmeldung aus.
   void celebrateCompletion({
-    String message = 'Erledigt – der nächste Schritt für euren Austausch ist gesetzt.',
+    String message =
+        'Erledigt – der nächste Schritt für euren Austausch ist gesetzt.',
   }) {
     if (!mounted) return;
     _confettiController.celebrate(haptic: true);

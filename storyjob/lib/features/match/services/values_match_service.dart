@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:storyjob/features/identity/models/story_identity.dart';
 
 class ValuesMatchResult {
@@ -17,10 +17,12 @@ class ValuesMatchService {
     required StoryIdentity targetIdentity,
   }) {
     final shared = sourceIdentity.findSharedValues(targetIdentity);
-    final base = targetIdentity.values.isEmpty ? 0.72 : (0.65 + (shared.length * 0.12));
+    final base =
+        targetIdentity.values.isEmpty ? 0.72 : (0.65 + (shared.length * 0.12));
     return ValuesMatchResult(
       totalScore: base.clamp(0.55, 0.98),
-      sharedValues: shared.isNotEmpty ? shared : const ['Teamgeist', 'Verlässlichkeit'],
+      sharedValues:
+          shared.isNotEmpty ? shared : const ['Teamgeist', 'Verlässlichkeit'],
     );
   }
 

@@ -70,7 +70,8 @@ class AppointmentRequestWidget extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, color: StoryJobTheme.textSecondary, size: 20),
+                        icon: const Icon(Icons.close_rounded,
+                            color: StoryJobTheme.textSecondary, size: 20),
                         onPressed: () => Navigator.of(ctx).pop(),
                       ),
                     ],
@@ -91,8 +92,10 @@ class AppointmentRequestWidget extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: StoryJobTheme.textPrimary,
                       side: const BorderSide(color: StoryJobTheme.cardBorder),
-                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 14, horizontal: 16),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
                       backgroundColor: StoryJobTheme.cardSurface,
                     ),
                     onPressed: () async {
@@ -119,12 +122,14 @@ class AppointmentRequestWidget extends StatelessWidget {
                         setModalState(() => selectedDate = picked);
                       }
                     },
-                    icon: const Icon(Icons.calendar_today_rounded, color: StoryJobTheme.cyanAccent, size: 18),
+                    icon: const Icon(Icons.calendar_today_rounded,
+                        color: StoryJobTheme.cyanAccent, size: 18),
                     label: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
                         'Datum: ${selectedDate.day.toString().padLeft(2, '0')}.${selectedDate.month.toString().padLeft(2, '0')}.${selectedDate.year}',
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+                        style: const TextStyle(
+                            fontSize: 13.5, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ),
@@ -135,8 +140,10 @@ class AppointmentRequestWidget extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: StoryJobTheme.textPrimary,
                       side: const BorderSide(color: StoryJobTheme.cardBorder),
-                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 14, horizontal: 16),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
                       backgroundColor: StoryJobTheme.cardSurface,
                     ),
                     onPressed: () async {
@@ -161,12 +168,14 @@ class AppointmentRequestWidget extends StatelessWidget {
                         setModalState(() => selectedTime = picked);
                       }
                     },
-                    icon: const Icon(Icons.access_time_rounded, color: StoryJobTheme.primaryViolet, size: 18),
+                    icon: const Icon(Icons.access_time_rounded,
+                        color: StoryJobTheme.primaryViolet, size: 18),
                     label: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
                         'Uhrzeit: ${selectedTime.format(modalContext)} Uhr',
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+                        style: const TextStyle(
+                            fontSize: 13.5, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ),
@@ -179,13 +188,15 @@ class AppointmentRequestWidget extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: StoryJobTheme.primaryViolet,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24)),
                         elevation: 0,
                       ),
                       onPressed: () async {
                         HapticFeedback.mediumImpact();
 
-                        final formattedTimeStr = selectedTime.format(modalContext);
+                        final formattedTimeStr =
+                            selectedTime.format(modalContext);
 
                         final appointmentDateTime = DateTime(
                           selectedDate.year,
@@ -196,7 +207,9 @@ class AppointmentRequestWidget extends StatelessWidget {
                         );
 
                         // 1. Termin in Firestore anlegen
-                        await FirebaseFirestore.instance.collection('appointments').add({
+                        await FirebaseFirestore.instance
+                            .collection('appointments')
+                            .add({
                           'chatId': chatId,
                           'senderId': currentUserId,
                           'partnerName': partnerName,
@@ -229,19 +242,22 @@ class AppointmentRequestWidget extends StatelessWidget {
                         messenger.hideCurrentSnackBar();
                         messenger.showSnackBar(
                           SnackBar(
-                            content: const Text('Terminvorschlag erfolgreich gesendet! 🤝'),
+                            content: const Text(
+                                'Terminvorschlag erfolgreich gesendet! 🤝'),
                             backgroundColor: const Color(0xFF1E222B),
                             behavior: SnackBarBehavior.floating,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
-                              side: const BorderSide(color: StoryJobTheme.cardBorder),
+                              side: const BorderSide(
+                                  color: StoryJobTheme.cardBorder),
                             ),
                           ),
                         );
                       },
                       child: const Text(
                         'Terminvorschlag senden ✨',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5),
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 14.5),
                       ),
                     ),
                   ),
@@ -262,8 +278,10 @@ class AppointmentRequestWidget extends StatelessWidget {
       child: OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
           foregroundColor: StoryJobTheme.cyanAccent,
-          side: BorderSide(color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          side: BorderSide(
+              color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 16),
           backgroundColor: StoryJobTheme.cardSurfaceElevated,
         ),

@@ -1,4 +1,4 @@
-﻿// lib/core/theme/storyjob_theme.dart
+// lib/core/theme/storyjob_theme.dart
 import 'package:flutter/material.dart';
 import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 
@@ -44,7 +44,8 @@ class StoryJobTheme {
   static const Color lightTextMuted = Color(0xFF6F7B8E);
 
   static Color surfaceFor(BuildContext context, {bool elevated = false}) {
-    final isLight = StoryJobThemeController.instance.resolveIsLightAiry(context);
+    final isLight =
+        StoryJobThemeController.instance.resolveIsLightAiry(context);
     if (isLight) {
       return elevated ? lightCardSurfaceElevated : lightCardSurface;
     }
@@ -52,7 +53,8 @@ class StoryJobTheme {
   }
 
   static Color backgroundFor(BuildContext context, {bool elevated = false}) {
-    final isLight = StoryJobThemeController.instance.resolveIsLightAiry(context);
+    final isLight =
+        StoryJobThemeController.instance.resolveIsLightAiry(context);
     if (isLight) {
       return elevated ? lightBackgroundElevated : lightBackgroundBase;
     }
@@ -355,4 +357,3 @@ class StoryJobTheme {
     );
   }
 }
-

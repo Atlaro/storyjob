@@ -137,8 +137,9 @@ class TeamDna {
 
     final valueRatio =
         totalPossibleWeight > 0 ? (matchedWeight / totalPossibleWeight) : 0.0;
-    final secondaryRatio =
-        totalSecondary > 0 ? ((sharedComms + sharedWork) / totalSecondary) : 0.0;
+    final secondaryRatio = totalSecondary > 0
+        ? ((sharedComms + sharedWork) / totalSecondary)
+        : 0.0;
 
     final combinedRatio = (totalPossibleWeight > 0 && totalSecondary > 0)
         ? ((valueRatio * 0.75) + (secondaryRatio * 0.25))
@@ -290,7 +291,8 @@ class TeamDna {
     final parsedValues = _parseList(map['values']);
     final fallbackValues =
         parsedValues.isNotEmpty ? parsedValues : _parseList(map['cultureTags']);
-    final normalizedValues = StoryValuesCanon.normalizeLabelList(fallbackValues);
+    final normalizedValues =
+        StoryValuesCanon.normalizeLabelList(fallbackValues);
 
     return TeamDna(
       teamId: id,

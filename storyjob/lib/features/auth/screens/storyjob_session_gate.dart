@@ -1,4 +1,4 @@
-﻿// lib/features/auth/screens/storyjob_session_gate.dart
+// lib/features/auth/screens/storyjob_session_gate.dart
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';

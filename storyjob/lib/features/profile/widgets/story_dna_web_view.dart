@@ -58,12 +58,14 @@ class StoryDnaWebView extends StatelessWidget {
           ),
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: StoryJobTheme.textPrimaryFor(context), size: 18),
+          icon: Icon(Icons.arrow_back_ios_new_rounded,
+              color: StoryJobTheme.textPrimaryFor(context), size: 18),
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.share_rounded, color: StoryJobTheme.accentSecondaryFor(context)),
+            icon: Icon(Icons.share_rounded,
+                color: StoryJobTheme.accentSecondaryFor(context)),
             tooltip: 'Profil teilen',
             onPressed: () => _shareProfile(context),
           ),
@@ -79,7 +81,8 @@ class StoryDnaWebView extends StatelessWidget {
               color: StoryJobTheme.surfaceFor(context, elevated: true),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
-                color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.35),
+                color: StoryJobTheme.accentSecondaryFor(context)
+                    .withValues(alpha: 0.35),
                 width: 0.8,
               ),
               boxShadow: [
@@ -101,7 +104,8 @@ class StoryDnaWebView extends StatelessWidget {
                     gradient: StoryJobTheme.brandGradient,
                     boxShadow: [
                       BoxShadow(
-                        color: StoryJobTheme.accentPrimaryFor(context).withValues(alpha: 0.35),
+                        color: StoryJobTheme.accentPrimaryFor(context)
+                            .withValues(alpha: 0.35),
                         blurRadius: 16,
                       ),
                     ],
@@ -159,7 +163,8 @@ class StoryDnaWebView extends StatelessWidget {
                     icon: Icon(Icons.copy_rounded, size: 17),
                     label: Text(
                       'Profil-Link kopieren ✨',
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                      style:
+                          TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                     ),
                   ),
                 ),
@@ -171,6 +176,3 @@ class StoryDnaWebView extends StatelessWidget {
     );
   }
 }
-
-
-

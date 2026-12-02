@@ -5,12 +5,14 @@ import 'package:storyjob/core/theme/storyjob_theme.dart';
 
 class NotificationService {
   /// Registriert den Vordergrund-Listener für In-App-Hinweise
-  static void bindForegroundListener(BuildContext context, {Function(RemoteMessage)? onBannerTap}) {
+  static void bindForegroundListener(BuildContext context,
+      {Function(RemoteMessage)? onBannerTap}) {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       if (!context.mounted) return;
 
       final title = message.notification?.title ?? 'Neue Werte-Passung';
-      final body = message.notification?.body ?? 'Es gibt Neuigkeiten zu deinen Matches.';
+      final body = message.notification?.body ??
+          'Es gibt Neuigkeiten zu deinen Matches.';
 
       showInAppBanner(
         context,
@@ -122,17 +124,20 @@ class NotificationService {
   }
 
   /// Vorlagen für strukturierte Mitteilungen
-  static Map<String, String> createAudioMessageNotification({required String senderName}) {
+  static Map<String, String> createAudioMessageNotification(
+      {required String senderName}) {
     return {
       'title': '🎤 Neue Sprachnachricht',
       'body': '$senderName hat dir eine Sprachnachricht gesendet.',
     };
   }
 
-  static Map<String, String> createMatchNotification({required String teamName}) {
+  static Map<String, String> createMatchNotification(
+      {required String teamName}) {
     return {
       'title': '🤝 Neuer Werte-Match',
-      'body': '$teamName passt zu deinen Werten. Eine neue Chance wartet auf dich.',
+      'body':
+          '$teamName passt zu deinen Werten. Eine neue Chance wartet auf dich.',
     };
   }
 }

@@ -16,7 +16,8 @@ class StoryResonanceAnalysis {
     this.resonanceReason = 'Gemeinsame Werte & Haltung',
   });
 
-  bool get hasResonance => sharedValues.isNotEmpty || sharedCommunities.isNotEmpty;
+  bool get hasResonance =>
+      sharedValues.isNotEmpty || sharedCommunities.isNotEmpty;
 }
 
 class StoryIdentityService {
@@ -25,7 +26,8 @@ class StoryIdentityService {
   /// Lädt die Identität eines Nutzers einmalig per Future[cite: 21]
   Future<StoryIdentity?> getIdentity(String userId) async {
     try {
-      final doc = await _firestore.collection('user_identities').doc(userId).get();
+      final doc =
+          await _firestore.collection('user_identities').doc(userId).get();
       if (doc.exists && doc.data() != null) {
         return StoryIdentity.fromFirestore(doc);
       }
@@ -97,11 +99,13 @@ class StoryIdentityService {
       }
 
       final sharedValues = myIdentity.findSharedValues(targetIdentity);
-      final sharedCommunities = myIdentity.findSharedCommunities(targetIdentity);
+      final sharedCommunities =
+          myIdentity.findSharedCommunities(targetIdentity);
 
       String reason = 'Gleiche Wellenlänge im Team';
       if (sharedValues.isNotEmpty && sharedCommunities.isNotEmpty) {
-        reason = 'Geteilte Werte (${sharedValues.first}) & gemeinsame Initiative';
+        reason =
+            'Geteilte Werte (${sharedValues.first}) & gemeinsame Initiative';
       } else if (sharedValues.isNotEmpty) {
         reason = 'Verbindung über Werte: ${sharedValues.take(2).join(', ')}';
       } else if (sharedCommunities.isNotEmpty) {

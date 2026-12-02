@@ -30,7 +30,8 @@ class StoryAiProcessor {
     required String transcriptText,
   }) async {
     try {
-      debugPrint('StoryAiProcessor: Starte wertebasierte Analyse für User: $userId');
+      debugPrint(
+          'StoryAiProcessor: Starte wertebasierte Analyse für User: $userId');
 
       final Set<String> communities = {};
       final Set<String> values = {};
@@ -147,22 +148,26 @@ class StoryAiProcessor {
         };
 
         if (result.extractedValues.isNotEmpty) {
-          identityUpdates['values'] = FieldValue.arrayUnion(result.extractedValues);
+          identityUpdates['values'] =
+              FieldValue.arrayUnion(result.extractedValues);
         }
         if (result.extractedCommunities.isNotEmpty) {
-          identityUpdates['communities'] = FieldValue.arrayUnion(result.extractedCommunities);
+          identityUpdates['communities'] =
+              FieldValue.arrayUnion(result.extractedCommunities);
         }
         if (result.extractedWorkstyle.isNotEmpty) {
-          identityUpdates['workstyle'] = FieldValue.arrayUnion(result.extractedWorkstyle);
+          identityUpdates['workstyle'] =
+              FieldValue.arrayUnion(result.extractedWorkstyle);
         }
         if (result.extractedMotivators.isNotEmpty) {
-          identityUpdates['motivators'] = FieldValue.arrayUnion(result.extractedMotivators);
+          identityUpdates['motivators'] =
+              FieldValue.arrayUnion(result.extractedMotivators);
         }
 
         await firestore.collection('user_identities').doc(userId).set(
-          identityUpdates,
-          SetOptions(merge: true),
-        );
+              identityUpdates,
+              SetOptions(merge: true),
+            );
       }
 
       debugPrint(

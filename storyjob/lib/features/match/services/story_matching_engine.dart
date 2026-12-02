@@ -45,26 +45,28 @@ class StoryResonanceEngine {
     final source = sourceIdentity ?? userIdentity;
     final target = targetIdentity;
 
-    final List<String> valList = targetValues ?? teamValues ?? target?.values ?? [];
+    final List<String> valList =
+        targetValues ?? teamValues ?? target?.values ?? [];
     final List<String> intList =
         targetInterests ?? teamFocusAreas ?? target?.interests ?? [];
-    final List<String> commList = targetCommunities ?? target?.communities ?? [];
+    final List<String> commList =
+        targetCommunities ?? target?.communities ?? [];
 
     final matchingValues = source?.values
-            .where((v) =>
-                valList.any((t) => t.trim().toLowerCase() == v.trim().toLowerCase()))
+            .where((v) => valList
+                .any((t) => t.trim().toLowerCase() == v.trim().toLowerCase()))
             .toList() ??
         [];
 
     final matchingInterests = source?.interests
-            .where((i) =>
-                intList.any((t) => t.trim().toLowerCase() == i.trim().toLowerCase()))
+            .where((i) => intList
+                .any((t) => t.trim().toLowerCase() == i.trim().toLowerCase()))
             .toList() ??
         [];
 
     final matchingCommunities = source?.communities
-            .where((c) =>
-                commList.any((t) => t.trim().toLowerCase() == c.trim().toLowerCase()))
+            .where((c) => commList
+                .any((t) => t.trim().toLowerCase() == c.trim().toLowerCase()))
             .toList() ??
         [];
 
@@ -89,8 +91,8 @@ class StoryResonanceEngine {
         candidateSkills != null &&
         candidateSkills.isNotEmpty) {
       int commonCount = candidateSkills
-          .where((s) =>
-              requiredSkills.any((r) => r.trim().toLowerCase() == s.trim().toLowerCase()))
+          .where((s) => requiredSkills
+              .any((r) => r.trim().toLowerCase() == s.trim().toLowerCase()))
           .length;
       double ratio = commonCount / requiredSkills.length;
       baseScore += (ratio * 8.0);

@@ -367,7 +367,8 @@ class StoryLevelTrackerWidget extends StatelessWidget {
                         horizontal: 14, vertical: 10),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
-                      side: BorderSide(color: tier.color.withValues(alpha: 0.45)),
+                      side:
+                          BorderSide(color: tier.color.withValues(alpha: 0.45)),
                     ),
                   ),
                   onPressed: () {

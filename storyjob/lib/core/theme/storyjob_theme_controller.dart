@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum StoryJobVisualMode {
@@ -22,8 +24,7 @@ class StoryJobThemeController extends ChangeNotifier {
 
   bool get isDarkFocused => _mode == StoryJobVisualMode.darkFocused;
 
-  bool get isLightAiry =>
-      _mode == StoryJobVisualMode.lightAiryWithDarkAccents;
+  bool get isLightAiry => _mode == StoryJobVisualMode.lightAiryWithDarkAccents;
 
   Future<void> loadSavedMode() async {
     try {
@@ -70,13 +71,17 @@ class StoryJobThemeController extends ChangeNotifier {
     }
   }
 
-  Future<void> setMode(StoryJobVisualMode newMode) async {
+  void setMode(StoryJobVisualMode newMode) {
     if (_mode == newMode) return;
     _mode = newMode;
     notifyListeners();
+    unawaited(_persistMode(newMode));
+  }
+
+  Future<void> _persistMode(StoryJobVisualMode targetMode) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final value = switch (newMode) {
+      final value = switch (targetMode) {
         StoryJobVisualMode.lightAiryWithDarkAccents => 'light',
         StoryJobVisualMode.systemAuto => 'system',
         StoryJobVisualMode.darkFocused => 'dark',
@@ -85,16 +90,16 @@ class StoryJobThemeController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> cycleMode() async {
+  void cycleMode() {
     switch (_mode) {
       case StoryJobVisualMode.darkFocused:
-        await setMode(StoryJobVisualMode.lightAiryWithDarkAccents);
+        setMode(StoryJobVisualMode.lightAiryWithDarkAccents);
         break;
       case StoryJobVisualMode.lightAiryWithDarkAccents:
-        await setMode(StoryJobVisualMode.systemAuto);
+        setMode(StoryJobVisualMode.systemAuto);
         break;
       case StoryJobVisualMode.systemAuto:
-        await setMode(StoryJobVisualMode.darkFocused);
+        setMode(StoryJobVisualMode.darkFocused);
         break;
     }
   }
@@ -153,8 +158,10 @@ class StoryJobPalette {
   Color get accentCardTextSecondary => const Color(0xFFCBD5E1);
   Color get backgroundBase => workspaceBackground;
   Color get cardBorder => borderSubtle;
-  Color get cyanAccent => isLightAiry ? const Color(0xFF0F766E) : const Color(0xFF00F0FF);
-  Color get primaryViolet => isLightAiry ? const Color(0xFF6D28D9) : const Color(0xFF9B51E0);
+  Color get cyanAccent =>
+      isLightAiry ? const Color(0xFF0F766E) : const Color(0xFF00F0FF);
+  Color get primaryViolet =>
+      isLightAiry ? const Color(0xFF6D28D9) : const Color(0xFF9B51E0);
   Color get mintSuccess => const Color(0xFF00F5A0);
   Color get amberEnergy => const Color(0xFFFF9F43);
   Color get pinkMagenta => const Color(0xFFFF2E93);
@@ -164,4 +171,3 @@ class StoryJobPalette {
   Color get textSecondary => secondaryText;
   Color get textMuted => mutedText;
 }
-

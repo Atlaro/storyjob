@@ -288,8 +288,8 @@ class _GrowthJourneyScreenState extends State<GrowthJourneyScreen> {
                         padding: const EdgeInsets.all(18),
                         borderRadius: 22,
                         hasNeonGlow: false,
-                        borderColor: StoryJobTheme.primaryViolet
-                            .withValues(alpha: 0.25),
+                        borderColor:
+                            StoryJobTheme.primaryViolet.withValues(alpha: 0.25),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

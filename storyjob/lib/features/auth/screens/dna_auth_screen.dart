@@ -44,11 +44,11 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
   Color _roleAccent(StoryJobPalette palette) {
     if (_isTeam) {
       return palette.isLightAiry
-          ? Color(0xFF2563EB)
+          ? const Color(0xFF2563EB)
           : StoryJobTheme.accentPrimaryFor(context);
     }
     return palette.isLightAiry
-        ? Color(0xFF0E7490)
+        ? const Color(0xFF0E7490)
         : StoryJobTheme.accentSecondaryFor(context);
   }
 
@@ -116,7 +116,8 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
   }
 
   Future<void> _ensureUserBackbone(User user, {String? customName}) async {
-    final userRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+    final userRef =
+        FirebaseFirestore.instance.collection('users').doc(user.uid);
     final snapshot = await userRef.get();
 
     if (!snapshot.exists) {
@@ -389,9 +390,40 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Color(0xFFDC2626),
+        backgroundColor: const Color(0xFFDC2626),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  Widget _buildHeaderLogo(BuildContext context, StoryJobPalette palette) {
+    final isDark = !palette.isLightAiry;
+    final primaryAsset = isDark
+        ? 'assets/images/splash/branding_dark.png'
+        : 'assets/images/splash/branding.png';
+    final fallbackAsset = isDark
+        ? 'assets/images/splash/branding.png'
+        : 'assets/images/splash/branding_dark.png';
+
+    return SizedBox(
+      height: 30,
+      child: Image.asset(
+        primaryAsset,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Image.asset(
+          fallbackAsset,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => Text(
+            'StoryJob®',
+            style: TextStyle(
+              color: palette.primaryText,
+              fontWeight: FontWeight.w800,
+              fontSize: 17,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -411,6 +443,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             elevation: 0,
             scrolledUnderElevation: 0,
             centerTitle: true,
+            toolbarHeight: 62,
             leading: IconButton(
               tooltip: _showEmailForm ? 'Zurück zur Auswahl' : 'Zurück',
               icon: Icon(
@@ -426,29 +459,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                 }
               },
             ),
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: accent,
-                  ),
-                ),
-                SizedBox(width: 8),
-                Text(
-                  'StoryJob®',
-                  style: TextStyle(
-                    color: palette.primaryText,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16.5,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-              ],
-            ),
+            title: _buildHeaderLogo(context, palette),
             actions: [
               IconButton(
                 tooltip: 'Darstellung wechseln',
@@ -466,23 +477,24 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
               ),
             ],
             bottom: PreferredSize(
-              preferredSize: Size.fromHeight(1),
+              preferredSize: const Size.fromHeight(1),
               child: Container(height: 1, color: palette.borderSubtle),
             ),
           ),
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 460),
+                constraints: const BoxConstraints(maxWidth: 460),
                 child: SingleChildScrollView(
-                  physics: ClampingScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(24, 24, 24, 32),
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 36),
                   child: Container(
-                    padding: EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(28),
                     decoration: BoxDecoration(
                       color: palette.surfaceStandard,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: palette.borderSubtle, width: 0.8),
+                      borderRadius: BorderRadius.circular(22),
+                      border:
+                          Border.all(color: palette.borderSubtle, width: 0.8),
                     ),
                     child: _showEmailForm
                         ? _buildEmailFormView(palette, accent)
@@ -505,7 +517,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
           borderRadius: BorderRadius.circular(8),
           onTap: _isLoading ? null : () => _switchAuthMode(targetLogin),
           child: Container(
-            padding: EdgeInsets.symmetric(vertical: 9),
+            padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               color: active ? palette.surfaceStandard : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
@@ -528,7 +540,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
     }
 
     return Container(
-      padding: EdgeInsets.all(3),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: palette.surfaceElevated,
         borderRadius: BorderRadius.circular(11),
@@ -549,7 +561,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
       children: [
         Center(
           child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
               color: accent.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(999),
@@ -563,7 +575,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                   size: 15,
                   color: accent,
                 ),
-                SizedBox(width: 6),
+                const SizedBox(width: 6),
                 Text(
                   _isTeam ? 'STORYJOB® TEAMS' : 'STORYJOB® DNA',
                   style: TextStyle(
@@ -577,14 +589,14 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             ),
           ),
         ),
-        SizedBox(height: 18),
+        const SizedBox(height: 22),
         Text(
           _isLogin
               ? (_isTeam
-                  ? 'Willkommen zurück im Team-Raum.'
+                  ? 'Willkommen zurück im Team-Bereich.'
                   : 'Willkommen zurück bei deiner Story.')
               : (_isTeam
-                  ? 'Eure Teamkultur sichtbar machen.'
+                  ? 'Gemeinsames Wirken sichtbar machen.'
                   : 'Deine Werte und Stimme sichtbar machen.'),
           textAlign: TextAlign.center,
           style: TextStyle(
@@ -592,32 +604,31 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             fontWeight: FontWeight.w800,
             color: palette.primaryText,
             letterSpacing: -0.4,
-            height: 1.2,
+            height: 1.24,
           ),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 10),
         Text(
           _isLogin
               ? 'Melde dich an, um Resonanzen und Gespräche auf Augenhöhe fortzuführen.'
               : (_isTeam
-                  ? 'Zeigt euren echten Arbeitsalltag und lernt passende Menschen kennen.'
+                  ? 'Zeigt euren Arbeitsalltag und lernt passende Menschen kennen.'
                   : 'Kein Lebenslauf-Upload nötig – starte mit deiner Haltung in wenigen Schritten.'),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13.5,
             color: palette.secondaryText,
-            height: 1.48,
+            height: 1.5,
           ),
         ),
-        SizedBox(height: 20),
+        const SizedBox(height: 24),
         _buildModeToggleTabs(palette, accent),
-        SizedBox(height: 18),
+        const SizedBox(height: 22),
         SizedBox(
           height: 50,
           child: FilledButton.icon(
-            onPressed: _isLoading
-                ? null
-                : () => setState(() => _showEmailForm = true),
+            onPressed:
+                _isLoading ? null : () => setState(() => _showEmailForm = true),
             style: FilledButton.styleFrom(
               backgroundColor: accent,
               foregroundColor: palette.isLightAiry
@@ -628,17 +639,17 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            icon: Icon(Icons.mail_outline_rounded, size: 18),
+            icon: const Icon(Icons.mail_outline_rounded, size: 18),
             label: Text(
               _isLogin ? 'Mit E-Mail anmelden' : 'Mit E-Mail registrieren',
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
         ),
-        SizedBox(height: 11),
+        const SizedBox(height: 14),
         SizedBox(
           height: 50,
           child: SignInWithAppleButton(
@@ -647,19 +658,18 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             style: palette.isLightAiry
                 ? SignInWithAppleButtonStyle.black
                 : SignInWithAppleButtonStyle.white,
-            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderRadius: const BorderRadius.all(Radius.circular(12)),
           ),
         ),
-        SizedBox(height: 11),
+        const SizedBox(height: 14),
         InkWell(
           onTap: _isLoading ? null : _signInWithGoogle,
           borderRadius: BorderRadius.circular(12),
           child: Container(
             height: 50,
             decoration: BoxDecoration(
-              color: palette.isLightAiry
-                  ? palette.surfaceElevated
-                  : Colors.white,
+              color:
+                  palette.isLightAiry ? palette.surfaceElevated : Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: palette.borderSubtle),
             ),
@@ -672,15 +682,15 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                   child: SvgPicture.asset(
                     'assets/icons/google-color.svg',
                     fit: BoxFit.contain,
-                    placeholderBuilder: (_) => Icon(
+                    placeholderBuilder: (_) => const Icon(
                       Icons.g_mobiledata_rounded,
                       color: Color(0xFF0F172A),
                       size: 22,
                     ),
                   ),
                 ),
-                SizedBox(width: 10),
-                Text(
+                const SizedBox(width: 10),
+                const Text(
                   'Weiter mit Google',
                   style: TextStyle(
                     color: Color(0xFF0F172A),
@@ -693,12 +703,13 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
           ),
         ),
         if (!_isTeam) ...[
-          SizedBox(height: 16),
+          const SizedBox(height: 22),
           Row(
             children: [
-              Expanded(child: Container(height: 1, color: palette.borderSubtle)),
+              Expanded(
+                  child: Container(height: 1, color: palette.borderSubtle)),
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
                   'oder unverbindlich testen',
                   style: TextStyle(
@@ -707,17 +718,18 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                   ),
                 ),
               ),
-              Expanded(child: Container(height: 1, color: palette.borderSubtle)),
+              Expanded(
+                  child: Container(height: 1, color: palette.borderSubtle)),
             ],
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 12),
           TextButton(
             onPressed: _isLoading ? null : _continueAsGuest,
             style: TextButton.styleFrom(
               foregroundColor: accent,
-              padding: EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.symmetric(vertical: 12),
             ),
-            child: Text(
+            child: const Text(
               'Als Gast fortfahren →',
               style: TextStyle(
                 fontSize: 13.5,
@@ -726,7 +738,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             ),
           ),
         ],
-        SizedBox(height: 12),
+        const SizedBox(height: 20),
         Wrap(
           alignment: WrapAlignment.center,
           children: [
@@ -736,7 +748,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
               style: TextStyle(
                 color: palette.mutedText,
                 fontSize: 11.5,
-                height: 1.45,
+                height: 1.5,
               ),
             ),
             GestureDetector(
@@ -798,7 +810,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
               letterSpacing: -0.3,
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             _isTeam ? 'Bereich: StoryJob® Teams' : 'Bereich: StoryJob® DNA',
             style: TextStyle(
@@ -807,17 +819,16 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          SizedBox(height: 18),
+          const SizedBox(height: 22),
           _buildModeToggleTabs(palette, accent),
-          SizedBox(height: 18),
+          const SizedBox(height: 22),
           if (!_isLogin) ...[
             _buildTextField(
               palette: palette,
               accent: accent,
               controller: _nameController,
-              hintText: _isTeam
-                  ? 'Name des Teams oder Unternehmens'
-                  : 'Dein Name',
+              hintText:
+                  _isTeam ? 'Name des Teams oder Unternehmens' : 'Dein Name',
               icon: _isTeam
                   ? Icons.groups_outlined
                   : Icons.person_outline_rounded,
@@ -826,7 +837,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                   ? 'Bitte Namen eingeben'
                   : null,
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 14),
           ],
           _buildTextField(
             palette: palette,
@@ -839,7 +850,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                 ? 'Gültige E-Mail-Adresse eingeben'
                 : null,
           ),
-          SizedBox(height: 12),
+          const SizedBox(height: 14),
           _buildTextField(
             palette: palette,
             accent: accent,
@@ -850,12 +861,11 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             obscureText: _obscurePassword,
             onToggleVisibility: () =>
                 setState(() => _obscurePassword = !_obscurePassword),
-            validator: (val) => val != null && val.length < 6
-                ? 'Mindestens 6 Zeichen'
-                : null,
+            validator: (val) =>
+                val != null && val.length < 6 ? 'Mindestens 6 Zeichen' : null,
           ),
           if (!_isLogin) ...[
-            SizedBox(height: 12),
+            const SizedBox(height: 14),
             _buildTextField(
               palette: palette,
               accent: accent,
@@ -878,14 +888,15 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
               },
             ),
           ],
-          if (_isLogin)
+          if (_isLogin) ...[
+            const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _resetPassword,
                 style: TextButton.styleFrom(
                   padding:
-                      EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -899,7 +910,8 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                 ),
               ),
             ),
-          SizedBox(height: 18),
+          ],
+          const SizedBox(height: 24),
           SizedBox(
             height: 50,
             child: FilledButton(
@@ -927,13 +939,11 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
                     )
                   : Text(
                       _isLogin
-                          ? (_isTeam
-                              ? 'Als Team anmelden'
-                              : 'StoryJob® öffnen')
+                          ? (_isTeam ? 'Als Team anmelden' : 'StoryJob® öffnen')
                           : (_isTeam
                               ? 'StoryJob® Teams starten'
                               : 'StoryJob® DNA starten'),
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -980,7 +990,7 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
             : null,
         filled: true,
         fillColor: palette.surfaceElevated,
-        contentPadding: EdgeInsets.symmetric(vertical: 15),
+        contentPadding: const EdgeInsets.symmetric(vertical: 15),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: palette.borderSubtle),
@@ -991,15 +1001,14 @@ class _DnaAuthScreenState extends State<DnaAuthScreen> {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Color(0xFFDC2626)),
+          borderSide: const BorderSide(color: Color(0xFFDC2626)),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Color(0xFFDC2626)),
+          borderSide: const BorderSide(color: Color(0xFFDC2626)),
         ),
       ),
       validator: validator,
     );
   }
 }
-

@@ -9,7 +9,10 @@ import 'package:flutter/services.dart';
 
 import 'package:storyjob/core/services/app_services.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 import 'package:storyjob/core/widgets/glass_card.dart';
+import 'package:storyjob/core/widgets/glow_orb.dart';
+import 'package:storyjob/features/auth/screens/guest_upgrade_screen.dart';
 import 'package:storyjob/features/record/screens/story_success_screen.dart';
 
 class StoryRecordingScreen extends StatefulWidget {
@@ -65,18 +68,18 @@ class _StoryRecordingScreenState extends State<StoryRecordingScreen>
   List<String> _defaultPromptsForRole(bool isteam) {
     if (isteam) {
       return const [
-        '„Welche Werte und Haltung prägen euer Team im täglichen Miteinander?“',
-        '„Auf welchen gemeinsamen Erfolg oder Projekt seid ihr als Team stolz?“',
-        '„Wie gestaltet ihr Zusammenarbeit auf Augenhöhe und Raum für neue Ideen?“',
-        '„Welche Menschen passen zu euch – gerade auch bei Neuorientierung?“',
+        '„Welche Ankerpunkte und Haltung prägen das Team im Alltag?“',
+        '„Worauf ist das Team besonders stolz?“',
+        '„Wie wird Zusammenarbeit auf Augenhöhe und Raum für Ideen gestaltet?“',
+        '„Welche Menschen passen ins Team – gerade auch bei Neuorientierung?“',
       ];
     }
     return const [
-      '„Wer bist du und was bewegt dich im Alltag, Ehrenamt oder Beruf?“',
-      '„Auf welches Erlebnis oder Projekt mit anderen bist du stolz?“',
-      '„Welche Werte und welches Miteinander sind dir für deinen nächsten Schritt wichtig?“',
-      '„Worin liegt deine Stärke, wenn du gemeinsam mit einem Team anpackst?“',
-      '„Was möchtest du in deiner nächsten Zusammenarbeit wirklich bewegen?“',
+      '„Was bewegt dich im Alltag, Ehrenamt oder Beruf?“',
+      '„Auf welches Projekt oder Erlebnis mit anderen blickst du gern zurück?“',
+      '„Welche Werte und welches Miteinander sind dir wichtig?“',
+      '„Worin liegt deine Stärke, wenn du mit anderen anpackst?“',
+      '„Was möchtest du in deiner nächsten Zusammenarbeit bewegen?“',
     ];
   }
 
@@ -105,12 +108,12 @@ class _StoryRecordingScreenState extends State<StoryRecordingScreen>
       final customPrompts = <String>[
         if (values.isNotEmpty)
           widget.isteam
-              ? '„Wie lebt euer Team ${values.first} im Alltag – und woran merkt man das?“'
-              : '„Wann hast du gespürt, dass ${values.first} für dich wirklich zählt?“',
+              ? '„Wie wird ${values.first} im Team-Alltag gelebt?“'
+              : '„Wann zeigt sich im Alltag, dass ${values.first} trägt?“',
         if (goals.isNotEmpty)
           widget.isteam
-              ? '„Wie arbeitet ihr gemeinsam auf „${goals.first}“ hin?“'
-              : '„Was ist dein nächster Schritt in Richtung „${goals.first}“?“',
+              ? '„Wie wird auf „${goals.first}“ hingearbeitet?“'
+              : '„Was ist der nächste Schritt in Richtung „${goals.first}“?“',
         ..._defaultPromptsForRole(widget.isteam),
       ];
 
@@ -121,6 +124,20 @@ class _StoryRecordingScreenState extends State<StoryRecordingScreen>
         });
       }
     } catch (_) {}
+  }
+
+  bool _ensureAccountForRecording() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.isAnonymous) {
+      HapticFeedback.lightImpact();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const GuestUpgradeScreen(),
+        ),
+      );
+      return false;
+    }
+    return true;
   }
 
   @override
@@ -154,16 +171,17 @@ class _StoryRecordingScreenState extends State<StoryRecordingScreen>
   void _startTimer() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_isRecording) {
+      if (_isRecording && mounted) {
+        final nextSeconds = _secondsElapsed + 1;
         setState(() {
-          _secondsElapsed++;
-          if (_secondsElapsed % 8 == 0 && _recordingPrompts.isNotEmpty) {
+          _secondsElapsed = nextSeconds;
+          if (nextSeconds % 8 == 0 && _recordingPrompts.isNotEmpty) {
             _activePromptIndex =
                 (_activePromptIndex + 1) % _recordingPrompts.length;
           }
         });
 
-        if (_secondsElapsed >= _recommendedMaxSeconds) {
+        if (nextSeconds >= _recommendedMaxSeconds) {
           _finishStory();
         }
       }
@@ -179,7 +197,8 @@ class _StoryRecordingScreenState extends State<StoryRecordingScreen>
     super.dispose();
   }
 
-  Future<void> _togglePauseRecording() async {
+  Future<void> _togglePauseRecording(StoryJobPalette palette) async {
+    if (!_isRecording && !_ensureAccountForRecording()) return;
     HapticFeedback.selectionClick();
 
     if (_isRecording) {
@@ -213,9 +232,9 @@ class _StoryRecordingScreenState extends State<StoryRecordingScreen>
           SnackBar(
             content: Text(
               'Mikrofon konnte nicht gestartet werden: $e',
-              style: const TextStyle(fontSize: 13),
+              style: TextStyle(fontSize: 13, color: palette.textPrimary),
             ),
-            backgroundColor: StoryJobTheme.cardSurfaceElevated,
+            backgroundColor: palette.cardSurfaceElevated,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -224,19 +243,23 @@ class _StoryRecordingScreenState extends State<StoryRecordingScreen>
   }
 
   Future<void> _finishStory() async {
+    if (!_ensureAccountForRecording()) return;
+
     if (_secondsElapsed < 3) {
       HapticFeedback.selectionClick();
+      if (!mounted) return;
+      final palette = StoryJobPalette.resolve(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text(
-            'Sprich bitte mindestens 3 Sekunden ein, damit deine Stimme spürbar wird.',
-            style: TextStyle(fontSize: 13, color: StoryJobTheme.textPrimary),
+          content: Text(
+            'Bitte mindestens 3 Sekunden aufnehmen.',
+            style: TextStyle(fontSize: 13, color: palette.textPrimary),
           ),
-          backgroundColor: StoryJobTheme.cardSurfaceElevated,
+          backgroundColor: palette.cardSurfaceElevated,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
+            side: BorderSide(color: palette.borderSubtle, width: 0.8),
           ),
         ),
       );
@@ -245,6 +268,8 @@ class _StoryRecordingScreenState extends State<StoryRecordingScreen>
 
     HapticFeedback.selectionClick();
     _timer?.cancel();
+    _pulseController.stop();
+    _waveAnimController.stop();
 
     if (_isRecording) {
       try {
@@ -257,11 +282,10 @@ class _StoryRecordingScreenState extends State<StoryRecordingScreen>
 
     if (!mounted) return;
 
-    final currentUserId =
-        FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => StorySuccessScreen(
           userId: currentUserId,
           audioFilePath: _recordedFilePath ?? '',
@@ -297,299 +321,349 @@ class _StoryRecordingScreenState extends State<StoryRecordingScreen>
     ];
     final double progressRatio =
         (_secondsElapsed / _recommendedMaxSeconds).clamp(0.0, 1.0);
-    final accent =
-        widget.isteam ? StoryJobTheme.primaryViolet : StoryJobTheme.cyanAccent;
 
-    return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: StoryJobTheme.textPrimary,
-            size: 18,
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final accent =
+            widget.isteam ? palette.primaryViolet : palette.cyanAccent;
+        final primaryFill = palette.primaryViolet;
+        final isBrightPrimary = primaryFill.computeLuminance() > 0.45;
+        final buttonFg =
+            isBrightPrimary ? const Color(0xFF0A0B10) : Colors.white;
+
+        return Scaffold(
+          backgroundColor: palette.workspaceBackground,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            leading: IconButton(
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: palette.textPrimary,
+                size: 18,
+              ),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                Navigator.of(context).pop();
+              },
+            ),
+            title: Text(
+              widget.isteam ? 'Team-Audio' : 'Audio-Story',
+              style: TextStyle(
+                color: palette.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            centerTitle: true,
           ),
-          onPressed: () {
-            HapticFeedback.selectionClick();
-            Navigator.of(context).pop();
-          },
-        ),
-        title: Text(
-          widget.isteam ? 'Team-Audio-Studio' : 'Deine Audio-Story',
-          style: const TextStyle(
-            color: StoryJobTheme.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 22.0, vertical: 12.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  GlassCard(
-                    borderRadius: 22,
-                    borderGradient: StoryJobTheme.dnaCardBorder,
-                    hasNeonGlow: false,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 18,
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.auto_awesome_rounded,
-                              color: accent,
-                              size: 15,
+          body: Stack(
+            children: [
+              Positioned(
+                top: -75,
+                right: -50,
+                child: GlowOrb(
+                  color: accent,
+                  size: 220,
+                ),
+              ),
+              SafeArea(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 22.0, vertical: 12.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          GlassCard(
+                            borderRadius: 22,
+                            borderGradient: StoryJobTheme.dnaCardBorder,
+                            hasNeonGlow: false,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 18,
                             ),
-                            const SizedBox(width: 7),
-                            Text(
-                              widget.isteam
-                                  ? 'KI-IMPULS • TEAM-DNA'
-                                  : 'KI-IMPULS • STÄRKEN-DNA',
-                              style: TextStyle(
-                                color: accent,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.7,
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.graphic_eq_rounded,
+                                      color: accent,
+                                      size: 15,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Text(
+                                      widget.isteam
+                                          ? 'IMPULS · TEAM-DNA'
+                                          : 'IMPULS · STÄRKEN-DNA',
+                                      style: TextStyle(
+                                        color: accent,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.7,
+                                      ),
+                                    ),
+                                    if (_recordingPrompts.length > 1) ...[
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '${_activePromptIndex + 1}/${_recordingPrompts.length}',
+                                        style: TextStyle(
+                                          color: palette.textMuted,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      GestureDetector(
+                                        onTap: () {
+                                          HapticFeedback.selectionClick();
+                                          setState(() {
+                                            _activePromptIndex =
+                                                (_activePromptIndex + 1) %
+                                                    _recordingPrompts.length;
+                                          });
+                                        },
+                                        child: Icon(
+                                          Icons.refresh_rounded,
+                                          size: 16,
+                                          color: accent,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 250),
+                                  child: Text(
+                                    _recordingPrompts[_activePromptIndex],
+                                    key: ValueKey<int>(_activePromptIndex),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: palette.textPrimary,
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w500,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            children: [
+                              Text(
+                                _formatTime(_secondsElapsed),
+                                style: TextStyle(
+                                  fontSize: 52,
+                                  fontWeight: FontWeight.w800,
+                                  color: palette.textPrimary,
+                                  letterSpacing: 1.0,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
-                            ),
-                            if (_recordingPrompts.length > 1) ...[
-                              const SizedBox(width: 10),
-                              GestureDetector(
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  setState(() {
-                                    _activePromptIndex = (_activePromptIndex + 1) %
-                                        _recordingPrompts.length;
-                                  });
-                                },
-                                child: Icon(
-                                  Icons.refresh_rounded,
-                                  size: 16,
-                                  color: accent,
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      color: _isRecording
+                                          ? const Color(0xFFEF4444)
+                                          : palette.textMuted,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _isRecording
+                                        ? 'Aufnahme läuft...'
+                                        : (_secondsElapsed > 0
+                                            ? 'Pausiert'
+                                            : 'Bereit (max. 60 Sek.)'),
+                                    style: TextStyle(
+                                      color: palette.textSecondary,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: SizedBox(
+                                  width: 170,
+                                  height: 5,
+                                  child: LinearProgressIndicator(
+                                    value: progressRatio,
+                                    backgroundColor: palette.borderSubtle,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      progressRatio >= 1.0
+                                          ? const Color(0xFFEF4444)
+                                          : accent,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 250),
-                          child: Text(
-                            _recordingPrompts[_activePromptIndex],
-                            key: ValueKey<int>(_activePromptIndex),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: StoryJobTheme.textPrimary,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w500,
-                              height: 1.45,
-                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    children: [
-                      Text(
-                        _formatTime(_secondsElapsed),
-                        style: const TextStyle(
-                          fontSize: 52,
-                          fontWeight: FontWeight.w800,
-                          color: StoryJobTheme.textPrimary,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: _isRecording
-                                  ? const Color(0xFFEF4444)
-                                  : StoryJobTheme.textMuted,
-                              shape: BoxShape.circle,
-                            ),
+                          AnimatedBuilder(
+                            animation: _waveAnimController,
+                            builder: (context, child) {
+                              return Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16),
+                                child: ShaderMask(
+                                  shaderCallback: (bounds) => StoryJobTheme
+                                      .soundWaveGradient
+                                      .createShader(bounds),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: List.generate(waveHeights.length,
+                                        (index) {
+                                      final double baseHeight =
+                                          waveHeights[index];
+                                      double currentHeight = baseHeight;
+
+                                      if (_isRecording) {
+                                        final waveFactor = math.sin(
+                                          (_waveAnimController.value *
+                                                  2 *
+                                                  math.pi) +
+                                              (index * 0.5),
+                                        );
+                                        currentHeight = math.max(
+                                          6.0,
+                                          baseHeight + (waveFactor * 12.0),
+                                        );
+                                      }
+
+                                      return AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 90),
+                                        width: 3.5,
+                                        height: currentHeight,
+                                        margin: const EdgeInsets.symmetric(
+                                            horizontal: 3),
+                                        decoration: BoxDecoration(
+                                          color: _isRecording
+                                              ? Colors.white
+                                              : Colors.white
+                                                  .withValues(alpha: 0.18),
+                                          borderRadius:
+                                              BorderRadius.circular(2),
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            _isRecording
-                                ? 'Aufnahme läuft...'
-                                : (_secondsElapsed > 0
-                                    ? 'Pausiert'
-                                    : 'Bereit für deine Aufnahme (max. 60 Sek.)'),
-                            style: const TextStyle(
-                              color: StoryJobTheme.textSecondary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w400,
-                            ),
+                          Column(
+                            children: [
+                              AnimatedBuilder(
+                                animation: _pulseAnimation,
+                                builder: (context, child) {
+                                  return Transform.scale(
+                                    scale: _isRecording
+                                        ? _pulseAnimation.value
+                                        : 1.0,
+                                    child: GestureDetector(
+                                      onTap: () =>
+                                          _togglePauseRecording(palette),
+                                      child: Container(
+                                        width: 84,
+                                        height: 84,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: palette.cardSurfaceElevated,
+                                          border: Border.all(
+                                            color: _isRecording
+                                                ? const Color(0xFFEF4444)
+                                                    .withValues(alpha: 0.75)
+                                                : accent.withValues(
+                                                    alpha: 0.55),
+                                            width: 1.2,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: (_isRecording
+                                                      ? const Color(0xFFEF4444)
+                                                      : accent)
+                                                  .withValues(alpha: 0.16),
+                                              blurRadius: 20,
+                                            ),
+                                          ],
+                                        ),
+                                        child: Icon(
+                                          _isRecording
+                                              ? Icons.pause_rounded
+                                              : (_secondsElapsed > 0
+                                                  ? Icons.play_arrow_rounded
+                                                  : Icons.mic_rounded),
+                                          color: _isRecording
+                                              ? const Color(0xFFEF4444)
+                                              : accent,
+                                          size: 35,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 22),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: primaryFill,
+                                    foregroundColor: buttonFg,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(24),
+                                    ),
+                                  ),
+                                  onPressed: _finishStory,
+                                  child: const Text(
+                                    'Audio-Story abschließen',
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: SizedBox(
-                          width: 170,
-                          height: 4.5,
-                          child: LinearProgressIndicator(
-                            value: progressRatio,
-                            backgroundColor:
-                                Colors.white.withValues(alpha: 0.08),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              progressRatio >= 1.0
-                                  ? const Color(0xFFEF4444)
-                                  : accent,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                  AnimatedBuilder(
-                    animation: _waveAnimController,
-                    builder: (context, child) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: ShaderMask(
-                          shaderCallback: (bounds) => StoryJobTheme
-                              .soundWaveGradient
-                              .createShader(bounds),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children:
-                                List.generate(waveHeights.length, (index) {
-                              final double baseHeight = waveHeights[index];
-                              double currentHeight = baseHeight;
-
-                              if (_isRecording) {
-                                final waveFactor = math.sin(
-                                  (_waveAnimController.value * 2 * math.pi) +
-                                      (index * 0.5),
-                                );
-                                currentHeight = math.max(
-                                  6.0,
-                                  baseHeight + (waveFactor * 12.0),
-                                );
-                              }
-
-                              return AnimatedContainer(
-                                duration: const Duration(milliseconds: 90),
-                                width: 3.5,
-                                height: currentHeight,
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 3),
-                                decoration: BoxDecoration(
-                                  color: _isRecording
-                                      ? Colors.white
-                                      : Colors.white.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              );
-                            }),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  Column(
-                    children: [
-                      AnimatedBuilder(
-                        animation: _pulseAnimation,
-                        builder: (context, child) {
-                          return Transform.scale(
-                            scale: _isRecording ? _pulseAnimation.value : 1.0,
-                            child: GestureDetector(
-                              onTap: _togglePauseRecording,
-                              child: Container(
-                                width: 84,
-                                height: 84,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: StoryJobTheme.cardSurfaceElevated,
-                                  border: Border.all(
-                                    color: _isRecording
-                                        ? const Color(0xFFEF4444)
-                                            .withValues(alpha: 0.75)
-                                        : accent.withValues(alpha: 0.55),
-                                    width: 1.2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: (_isRecording
-                                              ? const Color(0xFFEF4444)
-                                              : accent)
-                                          .withValues(alpha: 0.16),
-                                      blurRadius: 20,
-                                    ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  _isRecording
-                                      ? Icons.pause_rounded
-                                      : (_secondsElapsed > 0
-                                          ? Icons.play_arrow_rounded
-                                          : Icons.mic_rounded),
-                                  color: _isRecording
-                                      ? const Color(0xFFEF4444)
-                                      : accent,
-                                  size: 35,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 22),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: StoryJobTheme.primaryViolet,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                          ),
-                          onPressed: _finishStory,
-                          child: const Text(
-                            'Audio-Story abschließen',
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

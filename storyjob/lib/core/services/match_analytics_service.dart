@@ -5,7 +5,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
 
 class MatchAnalyticsService with WidgetsBindingObserver {
-  static final MatchAnalyticsService _instance = MatchAnalyticsService._internal();
+  static final MatchAnalyticsService _instance =
+      MatchAnalyticsService._internal();
   factory MatchAnalyticsService() => _instance;
 
   MatchAnalyticsService._internal() {
@@ -22,7 +23,8 @@ class MatchAnalyticsService with WidgetsBindingObserver {
   static const int maxQueueCapacity = 100;
   static const Duration flushInterval = Duration(seconds: 20);
 
-  String get _currentUserId => FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
+  String get _currentUserId =>
+      FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
 
   void _startBatchTimer() {
     _flushTimer?.cancel();
@@ -38,7 +40,8 @@ class MatchAnalyticsService with WidgetsBindingObserver {
     bool immediateFlush = false,
   }) {
     final event = {
-      'eventId': 'evt_${DateTime.now().millisecondsSinceEpoch}_${_eventQueue.length}',
+      'eventId':
+          'evt_${DateTime.now().millisecondsSinceEpoch}_${_eventQueue.length}',
       'eventType': eventType,
       'timestamp': FieldValue.serverTimestamp(),
       'actorId': _currentUserId,
@@ -77,7 +80,8 @@ class MatchAnalyticsService with WidgetsBindingObserver {
       }
 
       await batch.commit();
-      debugPrint('⚡ [MatchAnalytics] ${eventsToSend.length} Signale erfolgreich gespeichert.');
+      debugPrint(
+          '⚡ [MatchAnalytics] ${eventsToSend.length} Signale erfolgreich gespeichert.');
     } catch (e) {
       debugPrint('❌ [MatchAnalytics] Fehler beim Batch-Schreiben: $e');
       final remainingCapacity = maxQueueCapacity - _eventQueue.length;
@@ -91,7 +95,8 @@ class MatchAnalyticsService with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       flush();
     }
   }

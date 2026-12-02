@@ -314,7 +314,8 @@ class _StoryPulseStatusBarState extends State<StoryPulseStatusBar> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: pickVideo,
-                              icon: const Icon(Icons.videocam_rounded, size: 17),
+                              icon:
+                                  const Icon(Icons.videocam_rounded, size: 17),
                               label: const Text(
                                 'Video wählen',
                                 style: TextStyle(fontSize: 12.5),
@@ -1007,7 +1008,8 @@ class _PulseStatusViewerOverlayState extends State<_PulseStatusViewerOverlay> {
       );
     }
 
-    if (widget.item.mediaUrl != null && widget.item.mediaUrl!.trim().isNotEmpty) {
+    if (widget.item.mediaUrl != null &&
+        widget.item.mediaUrl!.trim().isNotEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: Image.network(
@@ -1054,7 +1056,8 @@ class _PulseStatusViewerOverlayState extends State<_PulseStatusViewerOverlay> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: widget.item.accentColor.withValues(alpha: 0.16),
+                          color:
+                              widget.item.accentColor.withValues(alpha: 0.16),
                           border: Border.all(
                             color:
                                 widget.item.accentColor.withValues(alpha: 0.5),
@@ -1201,9 +1204,11 @@ class _PulseStatusViewerOverlayState extends State<_PulseStatusViewerOverlay> {
                           (reply) => Padding(
                             padding: const EdgeInsets.only(bottom: 8),
                             child: ElevatedButton(
-                              onPressed: () => _replyWithImpulse(context, reply),
+                              onPressed: () =>
+                                  _replyWithImpulse(context, reply),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: StoryJobTheme.cardSurfaceElevated,
+                                backgroundColor:
+                                    StoryJobTheme.cardSurfaceElevated,
                                 foregroundColor: StoryJobTheme.textPrimary,
                                 elevation: 0,
                                 padding: const EdgeInsets.symmetric(

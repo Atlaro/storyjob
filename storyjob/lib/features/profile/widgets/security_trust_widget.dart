@@ -25,7 +25,8 @@ class SecurityTrustWidget extends StatelessWidget {
               color: StoryJobTheme.surfaceFor(context, elevated: true),
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.35),
+                color: StoryJobTheme.accentSecondaryFor(context)
+                    .withValues(alpha: 0.35),
                 width: 0.8,
               ),
               boxShadow: [
@@ -52,7 +53,8 @@ class SecurityTrustWidget extends StatelessWidget {
                           color: StoryJobTheme.surfaceFor(context),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.35),
+                            color: StoryJobTheme.accentSecondaryFor(context)
+                                .withValues(alpha: 0.35),
                           ),
                         ),
                         child: Center(
@@ -106,7 +108,8 @@ class SecurityTrustWidget extends StatelessWidget {
                     height: 46,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: StoryJobTheme.accentPrimaryFor(context),
+                        backgroundColor:
+                            StoryJobTheme.accentPrimaryFor(context),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -150,7 +153,7 @@ class SecurityTrustWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildFeatureCard(
-        context: context,
+          context: context,
           icon: Icons.lock_outline_rounded,
           iconColor: StoryJobTheme.emeraldGreen,
           title: 'Geprüfte Datensicherheit',
@@ -158,7 +161,7 @@ class SecurityTrustWidget extends StatelessWidget {
         ),
         SizedBox(height: 10),
         _buildFeatureCard(
-        context: context,
+          context: context,
           icon: Icons.shield_outlined,
           iconColor: StoryJobTheme.accentSecondaryFor(context),
           title: 'DSGVO & Vertraulichkeit',
@@ -168,7 +171,8 @@ class SecurityTrustWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildFeatureCard({ required BuildContext context,
+  Widget _buildFeatureCard({
+    required BuildContext context,
     required IconData icon,
     required Color iconColor,
     required String title,
@@ -223,9 +227,3 @@ class SecurityTrustWidget extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-

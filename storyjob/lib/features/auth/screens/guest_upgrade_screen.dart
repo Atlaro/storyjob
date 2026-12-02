@@ -1,8 +1,10 @@
 // lib/features/auth/screens/guest_upgrade_screen.dart
 import 'package:flutter/material.dart';
-import 'package:storyjob/core/theme/storyjob_theme.dart';
-import 'package:storyjob/core/widgets/mystic_scaffold.dart';
+import 'package:flutter/services.dart';
+
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 import 'package:storyjob/core/widgets/glass_button.dart';
+import 'package:storyjob/core/widgets/mystic_scaffold.dart';
 import 'package:storyjob/features/auth/screens/dna_auth_screen.dart';
 import 'package:storyjob/features/talent/screens/talent_navigation_screen.dart';
 
@@ -11,110 +13,118 @@ class GuestUpgradeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MysticScaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: StoryJobTheme.textPrimaryFor(context)),
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 440),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    padding: EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: StoryJobTheme.accentPrimaryFor(context).withValues(alpha: 0.15),
-                      border: Border.all(
-                        color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.5),
-                        width: 0.8,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.25),
-                          blurRadius: 24,
-                          spreadRadius: 4,
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final accent = palette.cyanAccent;
+
+        return MysticScaffold(
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            iconTheme: IconThemeData(color: palette.textPrimary),
+          ),
+          body: Center(
+            child: SingleChildScrollView(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: accent.withValues(alpha: 0.14),
+                          border: Border.all(
+                            color: accent.withValues(alpha: 0.45),
+                            width: 0.8,
+                          ),
                         ),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 52,
-                      color: StoryJobTheme.accentSecondaryFor(context),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 28),
-                Text(
-                  'Mach dein Potenzial dauerhaft sichtbar',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.bold,
-                    color: StoryJobTheme.textPrimaryFor(context),
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                SizedBox(height: 12),
-                Text(
-                  'Lege jetzt dein StoryJob®-Konto an, um deine StoryJob® DNA, Teams-Perspektiven und Resonanzen dauerhaft zu sichern.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: StoryJobTheme.textSecondaryFor(context),
-                    height: 1.4,
-                  ),
-                ),
-                SizedBox(height: 36),
-                GlassButton(
-                  label: 'Konto jetzt erstellen',
-                  isPrimaryGlow: true,
-                  height: 54,
-                  borderRadius: 16,
-                  icon: Icons.person_add_rounded,
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            DnaAuthScreen(selectedRole: 'talent'),
-                      ),
-                    );
-                  },
-                ),
-                SizedBox(height: 14),
-                SizedBox(
-                  height: 50,
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(
-                          builder: (context) => TalentNavigationScreen(),
+                        child: Icon(
+                          Icons.verified_user_outlined,
+                          size: 48,
+                          color: accent,
                         ),
-                        (route) => false,
-                      );
-                    },
-                    child: Text(
-                      'Weiterhin als Gast fortfahren',
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      'Stände dauerhaft sichern',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: StoryJobTheme.textSecondaryFor(context),
-                        fontSize: 15,
+                        fontSize: 25,
+                        fontWeight: FontWeight.w800,
+                        color: palette.textPrimary,
+                        letterSpacing: -0.4,
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Mit einem Konto bleiben deine DNA-Angaben, Aufnahmen und Dialoge geräteübergreifend erhalten.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: palette.textSecondary,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 36),
+                    GlassButton(
+                      label: 'Konto erstellen',
+                      isPrimaryGlow: true,
+                      height: 54,
+                      borderRadius: 16,
+                      icon: Icons.person_add_rounded,
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                const DnaAuthScreen(selectedRole: 'talent'),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 50,
+                      child: TextButton(
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          if (Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          } else {
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const TalentNavigationScreen(),
+                              ),
+                            );
+                          }
+                        },
+                        child: Text(
+                          'Als Gast weiter ansehen',
+                          style: TextStyle(
+                            color: palette.textSecondary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

@@ -111,7 +111,8 @@ class GrowthService {
   /// Lädt die Wachstumsreise eines Nutzers per Future
   Future<GrowthJourney?> fetchGrowthJourney(String userId) async {
     try {
-      final doc = await _firestore.collection('growth_journeys').doc(userId).get();
+      final doc =
+          await _firestore.collection('growth_journeys').doc(userId).get();
       if (doc.exists && doc.data() != null) {
         return GrowthJourney.fromFirestore(doc);
       }

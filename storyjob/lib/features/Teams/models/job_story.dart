@@ -53,7 +53,8 @@ class JobStory {
   List<String> get values => requiredValues;
 
   Map<String, dynamic> toMap() {
-    final normalizedValues = StoryValuesCanon.normalizeLabelList(requiredValues);
+    final normalizedValues =
+        StoryValuesCanon.normalizeLabelList(requiredValues);
     final normalizedValueKeys =
         StoryValuesCanon.toKeySet(normalizedValues).toList();
 

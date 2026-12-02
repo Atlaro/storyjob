@@ -81,7 +81,8 @@ class _TalentteamFilterSheetState extends State<TalentteamFilterSheet> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, color: StoryJobTheme.textSecondary, size: 20),
+                icon: const Icon(Icons.close_rounded,
+                    color: StoryJobTheme.textSecondary, size: 20),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -89,7 +90,8 @@ class _TalentteamFilterSheetState extends State<TalentteamFilterSheet> {
           const SizedBox(height: 4),
           const Text(
             'Finde Teams, die dir echte Wertschätzung und planbare Absicherung bieten.',
-            style: TextStyle(color: StoryJobTheme.textSecondary, fontSize: 13, height: 1.4),
+            style: TextStyle(
+                color: StoryJobTheme.textSecondary, fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 18),
 
@@ -104,14 +106,18 @@ class _TalentteamFilterSheetState extends State<TalentteamFilterSheet> {
                 selectedColor: StoryJobTheme.cyanAccent.withValues(alpha: 0.16),
                 backgroundColor: StoryJobTheme.cardSurface,
                 labelStyle: TextStyle(
-                  color: isSelected ? StoryJobTheme.cyanAccent : StoryJobTheme.textSecondary,
+                  color: isSelected
+                      ? StoryJobTheme.cyanAccent
+                      : StoryJobTheme.textSecondary,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                   fontSize: 12.5,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                   side: BorderSide(
-                    color: isSelected ? StoryJobTheme.cyanAccent : StoryJobTheme.cardBorder,
+                    color: isSelected
+                        ? StoryJobTheme.cyanAccent
+                        : StoryJobTheme.cardBorder,
                   ),
                 ),
                 onSelected: (_) => _toggleBenefit(benefit),
@@ -128,7 +134,8 @@ class _TalentteamFilterSheetState extends State<TalentteamFilterSheet> {
                 backgroundColor: StoryJobTheme.primaryViolet,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24)),
               ),
               onPressed: () {
                 HapticFeedback.mediumImpact();

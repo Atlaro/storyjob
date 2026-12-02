@@ -7,7 +7,8 @@ class ResonanceInsightBadge extends StatelessWidget {
   final String matchPercentage;
   final Map<String, dynamic> storyJobDnaData; // Greift auf die StoryJob DNA zu
   final bool isForteam;
-  final bool showArcGraphic; // Neu: Schaltet den großen Leucht-Bogen aus den Mockups ein
+  final bool
+      showArcGraphic; // Neu: Schaltet den großen Leucht-Bogen aus den Mockups ein
 
   const ResonanceInsightBadge({
     super.key,
@@ -25,7 +26,8 @@ class ResonanceInsightBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = isForteam ? StoryJobTheme.primaryViolet : StoryJobTheme.cyanAccent;
+    final accentColor =
+        isForteam ? StoryJobTheme.primaryViolet : StoryJobTheme.cyanAccent;
     final double numericPercentage = _parsePercentage(matchPercentage);
 
     // Werte-Passung-Begründung
@@ -34,10 +36,11 @@ class ResonanceInsightBadge extends StatelessWidget {
         'Eure StoryJob DNA zeigt starke Schnittmengen bei gelebten Werten und Teamkultur.';
 
     // Optionale geteilte Werte für direkte visuelle Untermauerung
-    final List<String> sharedValues = (storyJobDnaData['sharedValues'] as List<dynamic>?)
-            ?.map((e) => e.toString())
-            .toList() ??
-        [];
+    final List<String> sharedValues =
+        (storyJobDnaData['sharedValues'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            [];
 
     final String displayBadge = matchPercentage.contains('%')
         ? '$matchPercentage Werte-Passung'
@@ -75,7 +78,8 @@ class ResonanceInsightBadge extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.auto_awesome_rounded, color: accentColor, size: 16),
+                  Icon(Icons.auto_awesome_rounded,
+                      color: accentColor, size: 16),
                   const SizedBox(width: 8),
                   const Text(
                     'StoryJob DNA Werte-Passung',
@@ -88,7 +92,8 @@ class ResonanceInsightBadge extends StatelessWidget {
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: accentColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(14),
@@ -166,7 +171,8 @@ class ResonanceInsightBadge extends StatelessWidget {
                 runSpacing: 6,
                 children: sharedValues.map((val) {
                   return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(
                       color: StoryJobTheme.cardSurface,
                       borderRadius: BorderRadius.circular(10),
@@ -236,7 +242,8 @@ class _NeonArcPainter extends CustomPainter {
     );
 
     final activePaint = Paint()
-      ..shader = sweepGradient.createShader(Rect.fromCircle(center: center, radius: radius))
+      ..shader = sweepGradient
+          .createShader(Rect.fromCircle(center: center, radius: radius))
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
@@ -251,5 +258,6 @@ class _NeonArcPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _NeonArcPainter oldDelegate) => oldDelegate.progress != progress;
+  bool shouldRepaint(covariant _NeonArcPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }

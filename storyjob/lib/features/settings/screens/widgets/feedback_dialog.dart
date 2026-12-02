@@ -65,7 +65,8 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
         SnackBar(
           content: Row(
             children: const [
-              Icon(Icons.auto_awesome_rounded, color: StoryJobTheme.cyanAccent, size: 18),
+              Icon(Icons.auto_awesome_rounded,
+                  color: StoryJobTheme.cyanAccent, size: 18),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -136,7 +137,8 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                       Container(
                         padding: const EdgeInsets.all(9),
                         decoration: BoxDecoration(
-                          color: StoryJobTheme.cyanAccent.withValues(alpha: 0.14),
+                          color:
+                              StoryJobTheme.cyanAccent.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -173,7 +175,8 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                       IconButton(
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        icon: const Icon(Icons.close_rounded, color: StoryJobTheme.textMuted, size: 20),
+                        icon: const Icon(Icons.close_rounded,
+                            color: StoryJobTheme.textMuted, size: 20),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
@@ -209,9 +212,12 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                             ),
                           ),
                           labelStyle: TextStyle(
-                            color: isSelected ? Colors.white : StoryJobTheme.textSecondary,
+                            color: isSelected
+                                ? Colors.white
+                                : StoryJobTheme.textSecondary,
                             fontSize: 11.5,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w400,
                           ),
                           showCheckmark: false,
                         );
@@ -227,7 +233,8 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: StoryJobTheme.cardBorder),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: TextField(
                       controller: _feedbackController,
                       maxLines: 4,
@@ -237,7 +244,8 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                         height: 1.4,
                       ),
                       decoration: const InputDecoration(
-                        hintText: 'Was begeistert dich? Was können wir noch verbessern?',
+                        hintText:
+                            'Was begeistert dich? Was können wir noch verbessern?',
                         hintStyle: TextStyle(
                           color: StoryJobTheme.textMuted,
                           fontSize: 12.5,
@@ -259,7 +267,8 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                           },
                           style: OutlinedButton.styleFrom(
                             foregroundColor: StoryJobTheme.textSecondary,
-                            side: const BorderSide(color: StoryJobTheme.cardBorder),
+                            side: const BorderSide(
+                                color: StoryJobTheme.cardBorder),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(22),
                             ),
@@ -267,7 +276,8 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                           ),
                           child: const Text(
                             'Abbrechen',
-                            style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                            style: TextStyle(
+                                fontWeight: FontWeight.w500, fontSize: 13),
                           ),
                         ),
                       ),
@@ -279,12 +289,14 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                               ? const SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white),
                                 )
                               : const Icon(Icons.send_rounded, size: 15),
                           label: Text(
                             _isSending ? 'Senden...' : 'Absenden ✨',
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600, fontSize: 13),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: StoryJobTheme.primaryViolet,

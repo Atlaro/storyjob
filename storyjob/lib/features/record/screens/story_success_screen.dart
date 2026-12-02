@@ -29,7 +29,8 @@ class StorySuccessScreen extends StatefulWidget {
 }
 
 class _StorySuccessScreenState extends State<StorySuccessScreen> {
-  final SubtleConfettiController _confettiController = SubtleConfettiController();
+  final SubtleConfettiController _confettiController =
+      SubtleConfettiController();
   bool _isPublishing = false;
 
   String get _effectiveUserId =>

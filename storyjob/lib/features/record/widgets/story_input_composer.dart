@@ -162,8 +162,7 @@ class _StoryInputComposerState extends State<StoryInputComposer> {
     final cleaned = input.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (cleaned.isEmpty) return cleaned;
     final capitalized = cleaned[0].toUpperCase() + cleaned.substring(1);
-    final endsWithPunctuation =
-        capitalized.endsWith('.') ||
+    final endsWithPunctuation = capitalized.endsWith('.') ||
         capitalized.endsWith('!') ||
         capitalized.endsWith('?');
     return endsWithPunctuation ? capitalized : '$capitalized.';
@@ -233,9 +232,8 @@ class _StoryInputComposerState extends State<StoryInputComposer> {
                         : StoryJobTheme.cardSurface,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: _isListening
-                          ? accentColor
-                          : StoryJobTheme.cardBorder,
+                      color:
+                          _isListening ? accentColor : StoryJobTheme.cardBorder,
                     ),
                   ),
                   child: Row(
@@ -278,7 +276,8 @@ class _StoryInputComposerState extends State<StoryInputComposer> {
                     color: StoryJobTheme.primaryViolet.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: StoryJobTheme.primaryViolet.withValues(alpha: 0.42),
+                      color:
+                          StoryJobTheme.primaryViolet.withValues(alpha: 0.42),
                     ),
                   ),
                   child: Row(

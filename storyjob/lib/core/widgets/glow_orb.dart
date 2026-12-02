@@ -80,11 +80,11 @@ class _GlowOrbState extends State<GlowOrb> with SingleTickerProviderStateMixin {
         child: AnimatedBuilder(
           animation: _controller,
           builder: (context, child) {
-            final currentScale = widget.enablePulse ? _scaleAnimation.value : 1.0;
-            final currentOpacity = (widget.enablePulse
-                    ? _opacityAnimation.value
-                    : widget.opacity)
-                .clamp(0.0, 1.0);
+            final currentScale =
+                widget.enablePulse ? _scaleAnimation.value : 1.0;
+            final currentOpacity =
+                (widget.enablePulse ? _opacityAnimation.value : widget.opacity)
+                    .clamp(0.0, 1.0);
 
             return Transform.scale(
               scale: currentScale,

@@ -150,11 +150,12 @@ class StoryResonanceMatchBridge extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: StoryJobTheme.primaryViolet.withValues(alpha: 0.16),
+                      color:
+                          StoryJobTheme.primaryViolet.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: StoryJobTheme.primaryViolet
-                            .withValues(alpha: 0.35),
+                        color:
+                            StoryJobTheme.primaryViolet.withValues(alpha: 0.35),
                         width: 0.8,
                       ),
                     ),

@@ -46,9 +46,7 @@ class GlassCard extends StatelessWidget {
             ? StoryJobTheme.cardSurface
             : palette.surfaceStandard;
         final Color effectiveBorderColor = borderColor ??
-            (useDarkSurface
-                ? StoryJobTheme.cardBorder
-                : palette.borderSubtle);
+            (useDarkSurface ? StoryJobTheme.cardBorder : palette.borderSubtle);
 
         final Widget innerContent = Container(
           padding: padding,

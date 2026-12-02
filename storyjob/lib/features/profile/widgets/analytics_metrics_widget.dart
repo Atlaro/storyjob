@@ -18,9 +18,8 @@ class AnalyticsMetricsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double resonanceConversionRate = totalMatches > 0
-        ? (scheduledAppointments / totalMatches) * 100
-        : 0.0;
+    final double resonanceConversionRate =
+        totalMatches > 0 ? (scheduledAppointments / totalMatches) * 100 : 0.0;
 
     return Container(
       padding: EdgeInsets.all(20.0),
@@ -51,7 +50,8 @@ class AnalyticsMetricsWidget extends StatelessWidget {
                   letterSpacing: 0.8,
                 ),
               ),
-              Icon(Icons.auto_awesome_rounded, color: StoryJobTheme.accentSecondaryFor(context), size: 16),
+              Icon(Icons.auto_awesome_rounded,
+                  color: StoryJobTheme.accentSecondaryFor(context), size: 16),
             ],
           ),
           SizedBox(height: 16),
@@ -59,7 +59,7 @@ class AnalyticsMetricsWidget extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildMetricItem(
-        context: context,
+                  context: context,
                   title: 'Dialog-Quote',
                   value: '${resonanceConversionRate.toStringAsFixed(0)}%',
                   subtitle: 'Werte-Passung zu Gespräch',
@@ -70,7 +70,7 @@ class AnalyticsMetricsWidget extends StatelessWidget {
               SizedBox(width: 12),
               Expanded(
                 child: _buildMetricItem(
-        context: context,
+                  context: context,
                   title: 'Antwortzeit',
                   value: responseTime,
                   subtitle: 'Ø im Austausch',
@@ -102,10 +102,12 @@ class AnalyticsMetricsWidget extends StatelessWidget {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
-                    color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.14),
+                    color: StoryJobTheme.accentSecondaryFor(context)
+                        .withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: StoryJobTheme.accentSecondaryFor(context).withValues(alpha: 0.35),
+                      color: StoryJobTheme.accentSecondaryFor(context)
+                          .withValues(alpha: 0.35),
                     ),
                   ),
                   child: Text(
@@ -125,7 +127,8 @@ class AnalyticsMetricsWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildMetricItem({ required BuildContext context,
+  Widget _buildMetricItem({
+    required BuildContext context,
     required String title,
     required String value,
     required String subtitle,
@@ -181,9 +184,3 @@ class AnalyticsMetricsWidget extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-

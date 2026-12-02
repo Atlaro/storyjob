@@ -1,4 +1,4 @@
-﻿// lib/features/profile/screens/profile_detail_screen.dart
+// lib/features/profile/screens/profile_detail_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
@@ -512,8 +512,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen>
                                 value: visibilityPercent / 100.0,
                                 strokeWidth: 2.5,
                                 backgroundColor: Colors.white12,
-                                valueColor:
-                                    const AlwaysStoppedAnimation<Color>(
+                                valueColor: const AlwaysStoppedAnimation<Color>(
                                   StoryJobTheme.mintSuccess,
                                 ),
                               ),
@@ -635,7 +634,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen>
           height: 32,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: SweepGradient(colors: [outerColor, innerColor, outerColor]),
+            gradient:
+                SweepGradient(colors: [outerColor, innerColor, outerColor]),
           ),
           child: const Padding(
             padding: EdgeInsets.all(3.0),

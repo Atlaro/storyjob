@@ -134,8 +134,8 @@ class StoryMediaShowcaseSection extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 9, vertical: 3.5),
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
@@ -201,9 +201,32 @@ class StoryMediaShowcaseSection extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: List.generate(26, (i) {
                             const heights = [
-                              6, 12, 18, 10, 24, 16, 28, 20, 12, 26, 18, 10,
-                              22, 14, 26, 18, 10, 16, 22, 12, 18, 10, 14, 8,
-                              16, 10,
+                              6,
+                              12,
+                              18,
+                              10,
+                              24,
+                              16,
+                              28,
+                              20,
+                              12,
+                              26,
+                              18,
+                              10,
+                              22,
+                              14,
+                              26,
+                              18,
+                              10,
+                              16,
+                              22,
+                              12,
+                              18,
+                              10,
+                              14,
+                              8,
+                              16,
+                              10,
                             ];
                             final factor = isPrimaryPlaying ? 1.0 : 0.65;
                             return Container(

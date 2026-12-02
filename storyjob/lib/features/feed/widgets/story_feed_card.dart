@@ -263,7 +263,6 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
             ],
           ),
           const SizedBox(height: 14),
-
           InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: _toggleAudio,
@@ -362,7 +361,6 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
             ),
           ),
           const SizedBox(height: 12),
-
           if (widget.highlights.isNotEmpty) ...[
             Wrap(
               spacing: 6,
@@ -377,7 +375,8 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
                     color: StoryJobTheme.cardSurfaceElevated,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: StoryJobTheme.primaryViolet.withValues(alpha: 0.28),
+                      color:
+                          StoryJobTheme.primaryViolet.withValues(alpha: 0.28),
                       width: 0.8,
                     ),
                   ),
@@ -394,7 +393,6 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
             ),
             const SizedBox(height: 14),
           ],
-
           SizedBox(
             width: double.infinity,
             height: 44,
@@ -436,7 +434,9 @@ class _StoryFeedCardState extends State<StoryFeedCard> {
   Widget _buildFallbackAvatar() {
     return Center(
       child: Text(
-        widget.name.isNotEmpty ? widget.name.substring(0, 1).toUpperCase() : 'S',
+        widget.name.isNotEmpty
+            ? widget.name.substring(0, 1).toUpperCase()
+            : 'S',
         style: TextStyle(
           color: widget.avatarColor,
           fontSize: 17,

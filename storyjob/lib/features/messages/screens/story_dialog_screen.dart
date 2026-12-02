@@ -1,4 +1,4 @@
-﻿// lib/features/messages/screens/story_dialog_screen.dart
+// lib/features/messages/screens/story_dialog_screen.dart
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -12,13 +12,14 @@ import 'package:storyjob/core/services/match_analytics_service.dart';
 import 'package:storyjob/core/services/story_symbiosis_service.dart';
 import 'package:storyjob/core/services/story_symbiosis_telemetry.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 import 'package:storyjob/core/widgets/glass_card.dart';
 import 'package:storyjob/core/widgets/story_waveform_widget.dart';
 import 'package:storyjob/core/widgets/subtle_confetti_burst.dart';
+import 'package:storyjob/features/auth/screens/guest_upgrade_screen.dart';
 import 'package:storyjob/features/match/services/match_intelligence_service.dart';
 import 'package:storyjob/features/messages/models/message_model.dart';
 import 'package:storyjob/features/messages/widgets/appointment_request_widget.dart';
-import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 
 class StoryDialogScreen extends StatefulWidget {
   final String chatId;
@@ -43,7 +44,7 @@ class StoryDialogScreen extends StatefulWidget {
     this.teamName,
     this.roleContext = '',
     this.roleTitle,
-    this.matchScore = 'Dialog auf AugenhÃ¶he âœ¨',
+    this.matchScore = 'Dialog auf Augenhhe',
     this.initialResonanceTopic,
     this.sharedValues = const [],
     this.startWithVoice = false,
@@ -53,8 +54,9 @@ class StoryDialogScreen extends StatefulWidget {
   String get effectiveName =>
       targetName ?? partnerName ?? teamName ?? 'Partner';
 
-  String get effectiveRole => roleTitle ??
-      (roleContext.isNotEmpty ? roleContext : 'Begegnung auf AugenhÃ¶he');
+  String get effectiveRole =>
+      roleTitle ??
+      (roleContext.isNotEmpty ? roleContext : 'Begegnung auf Augenhhe');
 
   @override
   State<StoryDialogScreen> createState() => _StoryDialogScreenState();
@@ -65,7 +67,8 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
   final ScrollController _scrollController = ScrollController();
   final MatchAnalyticsService _analytics = MatchAnalyticsService();
   final MatchIntelligenceService _resonanceService = MatchIntelligenceService();
-  final SubtleConfettiController _confettiController = SubtleConfettiController();
+  final SubtleConfettiController _confettiController =
+      SubtleConfettiController();
 
   bool _isRecording = false;
   int _recordSeconds = 0;
@@ -76,7 +79,6 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
   String? _activePromptAnchor;
   DateTime? _screenEnterTime;
 
-  // Vinted-style Ãœbersetzung im Dialog
   bool _autoTranslateIncoming = false;
   String _targetLanguageCode = 'EN';
   final Set<String> _expandedTranslationIds = <String>{};
@@ -105,7 +107,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
   static const List<String> _conversationStarters = [
     'Wie sieht euer Alltag im Team wirklich aus?',
     'Kurz per Stimme: Was treibt dich gerade an?',
-    'Worauf legen wir im Miteinander den grÃ¶ÃŸten Wert?',
+    'Worauf legen wir im Miteinander den grten Wert?',
     'Lust auf ein lockeres Kennenlernen per Stimme?',
   ];
 
@@ -152,6 +154,20 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
     super.dispose();
   }
 
+  bool _ensureAccountForDialog() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.isAnonymous) {
+      HapticFeedback.lightImpact();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const GuestUpgradeScreen(),
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
   String _buildTranslatedPreview(String source, String targetLang) {
     final cacheKey = '$targetLang::$source';
     if (_translationCache.containsKey(cacheKey)) {
@@ -176,12 +192,13 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
       );
     });
     _triggerSubtleCompletion(
-      'Nachricht fÃ¼r $_targetLanguageCode vorbereitet â€“ vor dem Senden prÃ¼fbar.',
+      'Entwurf fr $_targetLanguageCode vorbereitet.',
     );
   }
 
   void _triggerSubtleCompletion(String message) {
     if (!mounted) return;
+    final palette = StoryJobPalette.resolve(context);
     _confettiController.celebrate(haptic: true);
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
@@ -191,17 +208,17 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
         SnackBar(
           content: Row(
             children: [
-              const Icon(
-                Icons.auto_awesome_rounded,
+              Icon(
+                Icons.check_circle_outline_rounded,
                 size: 16,
-                color: StoryJobTheme.cyanAccent,
+                color: palette.cyanAccent,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   message,
-                  style: const TextStyle(
-                    color: StoryJobTheme.textPrimary,
+                  style: TextStyle(
+                    color: palette.textPrimary,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
                   ),
@@ -209,12 +226,12 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
               ),
             ],
           ),
-          backgroundColor: StoryJobTheme.cardSurfaceElevated,
+          backgroundColor: palette.cardSurfaceElevated,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(milliseconds: 2000),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: StoryJobTheme.cardBorder),
+            side: BorderSide(color: palette.cardBorder, width: 0.8),
           ),
         ),
       );
@@ -228,7 +245,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
         widget.initialResonanceTopic!.trim().isNotEmpty) {
       return [widget.initialResonanceTopic!.trim()];
     }
-    return const ['AugenhÃ¶he', 'Eigenverantwortung', 'Praxis'];
+    return const ['Augenhhe', 'Eigenverantwortung', 'Praxis'];
   }
 
   void _selectConversationStarter(String starter) {
@@ -242,10 +259,11 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
         );
       }
     });
-    _triggerSubtleCompletion('GesprÃ¤chsimpuls Ã¼bernommen â€“ bereit zum Senden.');
+    _triggerSubtleCompletion('Gesprchsimpuls bernommen.');
   }
 
   Future<void> _sendTextMessage([String? presetText]) async {
+    if (!_ensureAccountForDialog()) return;
     final text = presetText ?? _textController.text.trim();
     if (text.isEmpty) return;
 
@@ -255,7 +273,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
     HapticFeedback.lightImpact();
 
     final isAppointmentResponse =
-        text.startsWith('âœ…') || text.startsWith('Passt mir leider nicht');
+        text.startsWith('Zusage:') || text.startsWith('Passt mir leider nicht');
     final latencySec = _screenEnterTime != null
         ? DateTime.now().difference(_screenEnterTime!).inSeconds
         : 0;
@@ -298,22 +316,24 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
       }
       _triggerSubtleCompletion(
         isAppointmentResponse
-            ? 'Termin-Antwort gesendet â€“ nÃ¤chster Schritt gesetzt.'
-            : 'Nachricht gesendet â€“ Dialog auf AugenhÃ¶he lÃ¤uft.',
+            ? 'Termin-Antwort gesendet.'
+            : 'Nachricht gesendet.',
       );
       _scrollToBottom();
     } catch (e) {
       if (!mounted) return;
+      final palette = StoryJobPalette.resolve(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Fehler beim Senden: $e'),
-          backgroundColor: StoryJobTheme.cardSurfaceElevated,
+          backgroundColor: palette.cardSurfaceElevated,
         ),
       );
     }
   }
 
   Future<void> _toggleVoiceRecording() async {
+    if (!_isRecording && !_ensureAccountForDialog()) return;
     HapticFeedback.mediumImpact();
 
     if (_isRecording) {
@@ -332,7 +352,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
               '${recordedSec ~/ 60}:${(recordedSec % 60).toString().padLeft(2, '0')}';
           final anchorSuffix =
               (anchorSnapshot != null && anchorSnapshot.trim().isNotEmpty)
-                  ? ' â€¢ ${anchorSnapshot.trim()}'
+                  ? '  ${anchorSnapshot.trim()}'
                   : '';
 
           _analytics.track(
@@ -353,7 +373,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
 
           await AppServices.sendMessage(
             widget.chatId,
-            'ðŸŽ¤ Sprachnachricht ($durationLabel Min.$anchorSuffix)',
+            'Sprachnachricht ($durationLabel Min.$anchorSuffix)',
             type: 'audio',
             audioUrl: path,
           );
@@ -368,17 +388,16 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
           if (mounted) {
             setState(() => _activePromptAnchor = null);
           }
-          _triggerSubtleCompletion(
-            'Sprachnachricht geteilt â€“ echte Stimme schafft Verbindung.',
-          );
+          _triggerSubtleCompletion('Sprachnachricht geteilt.');
           _scrollToBottom();
         }
       } catch (e) {
         if (!mounted) return;
+        final palette = StoryJobPalette.resolve(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Aufnahme abgeschlossen: $e'),
-            backgroundColor: StoryJobTheme.cardSurfaceElevated,
+            backgroundColor: palette.cardSurfaceElevated,
           ),
         );
       }
@@ -401,10 +420,11 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
         });
       } catch (e) {
         if (!mounted) return;
+        final palette = StoryJobPalette.resolve(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Mikrofonfehler: $e'),
-            backgroundColor: StoryJobTheme.cardSurfaceElevated,
+            backgroundColor: palette.cardSurfaceElevated,
           ),
         );
       }
@@ -449,6 +469,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
   }
 
   Future<void> _sendQuickImpulseToPartner() async {
+    if (!_ensureAccountForDialog()) return;
     final recipient = widget.recipientId?.trim() ?? '';
     if (recipient.isEmpty) return;
 
@@ -457,14 +478,12 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
       recipientId: recipient,
       targetName: widget.effectiveName,
       storyTitle: widget.effectiveRole,
-      matchScore: 'Dialog-Impuls âœ¨',
+      matchScore: 'Dialog-Impuls',
       type: 'dialog_spark',
     );
 
     if (!mounted) return;
-    _triggerSubtleCompletion(
-      'Impuls an ${widget.effectiveName} gesendet âœ¨',
-    );
+    _triggerSubtleCompletion('Impuls an ${widget.effectiveName} gesendet.');
   }
 
   void _scrollToBottom() {
@@ -479,87 +498,97 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = StoryJobPalette.resolve(context);
-    final currentUserId =
-        FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final currentUserId =
+            FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
 
-    return SubtleConfettiOverlay(
-      controller: _confettiController,
-      child: Scaffold(
-        backgroundColor: palette.backgroundBase,
-        body: Stack(
-          children: [
-            Positioned(
-              top: -90,
-              left: -70,
-              child: Container(
-                width: 250,
-                height: 250,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: palette.primaryViolet.withValues(alpha: 0.14),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 70,
-              right: -80,
-              child: Container(
-                width: 230,
-                height: 230,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: palette.cyanAccent.withValues(alpha: 0.10),
-                ),
-              ),
-            ),
-            SafeArea(
-              child: Column(
-                children: [
-                  _buildCustomHeader(context),
-                  Expanded(
-                    child: StreamBuilder<QuerySnapshot>(
-                      stream: AppServices.getChatMessages(widget.chatId),
-                      builder: (context, snapshot) {
-                        final docs = snapshot.data?.docs ?? [];
-                        final messages = docs
-                            .map((d) => MessageModel.fromFirestore(d))
-                            .toList();
-
-                        return ListView(
-                          controller: _scrollController,
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-                          children: [
-                            _buildSystemSparkCard(palette),
-                            const SizedBox(height: 16),
-                            ...messages.map((message) {
-                              final isMe = message.isMine(currentUserId);
-                              return _buildMessageBubble(message, isMe, palette);
-                            }),
-                          ],
-                        );
-                      },
+        return SubtleConfettiOverlay(
+          controller: _confettiController,
+          child: Scaffold(
+            backgroundColor: palette.backgroundBase,
+            body: Stack(
+              children: [
+                Positioned(
+                  top: -90,
+                  left: -70,
+                  child: Container(
+                    width: 250,
+                    height: 250,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: palette.primaryViolet.withValues(alpha: 0.14),
                     ),
                   ),
-                  AppointmentRequestWidget(
-                    chatId: widget.chatId,
-                    currentUserId: currentUserId,
-                    partnerName: widget.effectiveName,
+                ),
+                Positioned(
+                  bottom: 70,
+                  right: -80,
+                  child: Container(
+                    width: 230,
+                    height: 230,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: palette.cyanAccent.withValues(alpha: 0.10),
+                    ),
                   ),
-                  if (!_isRecording) _buildConversationStarterStrip(palette),
-                  _buildBottomInputBar(palette),
-                ],
-              ),
+                ),
+                SafeArea(
+                  child: Column(
+                    children: [
+                      _buildCustomHeader(context, palette),
+                      Expanded(
+                        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                              stream:
+                                  AppServices.getChatMessages(widget.chatId),
+                              builder: (context, snapshot) {
+                                final docs = snapshot.data?.docs ?? [];
+                                final messages = docs
+                                    .map((d) => MessageModel.fromFirestore(d))
+                                    .toList();
+
+                                return ListView(
+                                  controller: _scrollController,
+                                  physics: const BouncingScrollPhysics(),
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                                  children: [
+                                    _buildSystemSparkCard(
+                                        palette, messages.length),
+                                    const SizedBox(height: 16),
+                                    ...messages.map((message) {
+                                      final isMe =
+                                          message.isMine(currentUserId);
+                                      return _buildMessageBubble(
+                                          message, isMe, palette);
+                                    }),
+                                  ],
+                                );
+                              },
+                            ),
+                      ),
+                      AppointmentRequestWidget(
+                        chatId: widget.chatId,
+                        currentUserId: currentUserId,
+                        partnerName: widget.effectiveName,
+                      ),
+                      if (!_isRecording)
+                        _buildConversationStarterStrip(palette),
+                      _buildBottomInputBar(palette),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildCustomHeader(BuildContext context) {
-    final palette = StoryJobPalette.resolve(context);
+  Widget _buildCustomHeader(BuildContext context, StoryJobPalette palette) {
     final values = _resolvedValues;
 
     return Container(
@@ -586,7 +615,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
           Row(
             children: [
               Semantics(
-                label: 'ZurÃ¼ck',
+                label: 'Zurck',
                 button: true,
                 child: IconButton(
                   padding: EdgeInsets.zero,
@@ -639,7 +668,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
                             ),
                           ),
                           child: Text(
-                            widget.isProfileUnlocked ? 'Freigegeben' : 'Anonym',
+                            widget.isProfileUnlocked ? 'Freigegeben' : 'Gast',
                             style: TextStyle(
                               color: widget.isProfileUnlocked
                                   ? palette.mintSuccess
@@ -698,7 +727,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
                   child: Text(
                     _autoTranslateIncoming
                         ? 'Auto $_targetLanguageCode'
-                        : 'Ãœbersetzen',
+                        : 'bersetzen',
                     style: TextStyle(
                       color: _autoTranslateIncoming
                           ? palette.cyanAccent
@@ -730,10 +759,9 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
             stream: _resonanceService.streamPairData(widget.chatId),
             builder: (context, snapshot) {
               final pair = snapshot.data;
-              final stageLabel =
-                  pair?.stageLabel ?? 'Im Dialog auf AugenhÃ¶he';
+              final stageLabel = pair?.stageLabel ?? 'Dialog auf Augenhhe';
               final badgeText = widget.matchScore.contains('%')
-                  ? 'StoryJobÂ® Symbiose'
+                  ? 'StoryJob Dialog'
                   : widget.matchScore;
 
               return Container(
@@ -887,9 +915,9 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
     );
   }
 
-  Widget _buildSystemSparkCard(StoryJobPalette palette) {
-    final topic =
-        widget.initialResonanceTopic ?? 'Gemeinsame Werte & Miteinander';
+  Widget _buildSystemSparkCard(StoryJobPalette palette, int messageCount) {
+    final topic = widget.initialResonanceTopic ?? 'Arbeitsweise & Miteinander';
+    final progressRatio = ((messageCount + 1) / 8).clamp(0.15, 1.0);
 
     return GlassCard(
       borderRadius: 20,
@@ -899,32 +927,54 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(
-                Icons.graphic_eq_rounded,
-                color: palette.cyanAccent,
-                size: 16,
+              Row(
+                children: [
+                  Icon(
+                    Icons.graphic_eq_rounded,
+                    color: palette.cyanAccent,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'GESPRCHS-ANKER',
+                    style: TextStyle(
+                      color: palette.cyanAccent,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
               Text(
-                'StoryJobÂ® Begegnungs-Impuls',
+                '$messageCount Beitrge',
                 style: TextStyle(
-                  color: palette.cyanAccent,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
+                  color: palette.mutedText,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            'Verbindender Anker: â€ž$topicâ€œ. Sprecht gerne kurz per Stimme ein, was euch wirklich bewegt â€“ echt, offen und ohne Lebenslauf-Floskeln.',
+            '$topic  kurz per Stimme oder Text austauschen, was im Alltag zhlt.',
             style: TextStyle(
               color: palette.textPrimary,
               fontSize: 12.5,
-              height: 1.45,
-              fontWeight: FontWeight.w400,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progressRatio,
+              minHeight: 4,
+              backgroundColor: palette.borderSubtle,
+              valueColor: AlwaysStoppedAnimation<Color>(palette.cyanAccent),
             ),
           ),
         ],
@@ -950,7 +1000,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Aktiver GesprÃ¤chs-Anker: ${_activePromptAnchor!}',
+                    'Aktiver Impuls: ${_activePromptAnchor!}',
                     style: TextStyle(
                       color: palette.cyanAccent,
                       fontSize: 11,
@@ -1050,7 +1100,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
           ),
           const SizedBox(height: 2),
           Text(
-            'Automatisch Ã¼bersetzt Â· $_targetLanguageCode',
+            'bersetzt  $_targetLanguageCode',
             style: TextStyle(
               color: isMe ? Colors.white70 : palette.textMuted,
               fontSize: 10,
@@ -1069,7 +1119,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
             });
           },
           child: Text(
-            isExpanded ? 'Original anzeigen' : 'Ãœbersetzen',
+            isExpanded ? 'Original' : 'bersetzen',
             style: TextStyle(
               color: isMe ? Colors.white70 : palette.cyanAccent,
               fontSize: 11,
@@ -1087,7 +1137,13 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
     bool isMe,
     StoryJobPalette palette,
   ) {
-    if (message.text.startsWith('ðŸ“… Terminvorschlag:')) {
+    final isAppointmentCard = message.text.startsWith('Terminvorschlag:') ||
+        message.text.contains('Terminvorschlag:');
+
+    if (isAppointmentCard) {
+      final cleanBody = message.text
+          .replaceFirst(RegExp(r'^.*?Terminvorschlag:\s*'), '')
+          .trim();
       return Align(
         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
         child: Container(
@@ -1134,7 +1190,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                message.text.replaceFirst('ðŸ“… Terminvorschlag:', '').trim(),
+                cleanBody,
                 style: TextStyle(
                   color: palette.textPrimary,
                   fontSize: 13.5,
@@ -1163,7 +1219,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
                           elevation: 0,
                         ),
                         onPressed: () => _sendTextMessage(
-                          'âœ… Passt perfekt! Ich freue mich auf das Kennenlernen.',
+                          'Zusage: Passt gut fr ein Kennenlernen.',
                         ),
                         child: const Text(
                           'Annehmen',
@@ -1189,7 +1245,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
                           ),
                         ),
                         onPressed: () => _sendTextMessage(
-                          'Passt mir leider nicht ganz. KÃ¶nnen wir einen Alternativtermin finden?',
+                          'Passt mir leider nicht ganz. Gibt es einen Alternativtermin?',
                         ),
                         child: const Text(
                           'Verschieben',
@@ -1211,13 +1267,13 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
 
     if (message.isAudio) {
       final isPlaying = _currentlyPlayingAudioUrl == message.audioUrl;
-      final parts = message.text.split('â€¢');
+      final parts = message.text.split('');
       final durationMeta = parts.first
-          .replaceAll('ðŸŽ¤ Sprachnachricht', '')
+          .replaceAll('Sprachnachricht', '')
           .replaceAll('(', '')
           .replaceAll(')', '')
           .trim();
-      final topicTag = parts.length > 1 ? parts.sublist(1).join('â€¢').trim() : '';
+      final topicTag = parts.length > 1 ? parts.sublist(1).join('').trim() : '';
 
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
@@ -1227,7 +1283,8 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             if (!isMe) ...[
-              _buildPartnerAvatar(palette: palette, size: 32, showOnlineDot: false),
+              _buildPartnerAvatar(
+                  palette: palette, size: 32, showOnlineDot: false),
               const SizedBox(width: 8),
             ],
             Flexible(
@@ -1260,7 +1317,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
                     children: [
                       if (topicTag.isNotEmpty) ...[
                         Text(
-                          'ðŸŽ™ï¸ $topicTag',
+                          topicTag,
                           style: TextStyle(
                             color: palette.cyanAccent,
                             fontSize: 10.5,
@@ -1318,8 +1375,8 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
                               isPlaying: isPlaying,
                               progress: isPlaying ? _playbackProgress : 0.0,
                               interactiveSeek: true,
-                              onSeek: (ratio) =>
-                                  _playAudio(message.audioUrl, seekRatio: ratio),
+                              onSeek: (ratio) => _playAudio(message.audioUrl,
+                                  seekRatio: ratio),
                               barCount: 22,
                               maxHeight: 28,
                               activeColor: palette.cyanAccent,
@@ -1519,7 +1576,7 @@ class _StoryDialogScreenState extends State<StoryDialogScreen> {
                           ),
                         ),
                         Semantics(
-                          label: 'Entwurf Ã¼bersetzen',
+                          label: 'Entwurf bersetzen',
                           button: true,
                           child: IconButton(
                             padding: const EdgeInsets.only(right: 6),

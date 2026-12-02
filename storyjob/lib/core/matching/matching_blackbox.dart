@@ -104,7 +104,8 @@ class MatchingBlackbox {
 
     final canonical =
         normalizeValues != null ? normalizeValues(raw) : List<String>.from(raw);
-    final unknownCount = countUnknownValues != null ? countUnknownValues(raw) : 0;
+    final unknownCount =
+        countUnknownValues != null ? countUnknownValues(raw) : 0;
 
     final missing = <String>[];
     final partyLabel = declaration.role == DnaPartyRole.team
@@ -152,10 +153,9 @@ class MatchingBlackbox {
       }
     }
 
-    final confidence = ((completeness * 0.50) +
-            (evidenceBoost * 0.30) +
-            (recencyScore * 0.20))
-        .clamp(0.0, 1.0);
+    final confidence =
+        ((completeness * 0.50) + (evidenceBoost * 0.30) + (recencyScore * 0.20))
+            .clamp(0.0, 1.0);
 
     return DnaSystemInterpretation(
       rawCoreValues: raw,
@@ -433,7 +433,8 @@ class MatchingBlackbox {
           .join(' und ');
       buffer.write('Gute Passung bei $titles. ');
     } else {
-      buffer.write('Erste Anknüpfungspunkte für ein Kennenlernen sind vorhanden. ');
+      buffer.write(
+          'Erste Anknüpfungspunkte für ein Kennenlernen sind vorhanden. ');
     }
 
     if (clarifications.isNotEmpty) {

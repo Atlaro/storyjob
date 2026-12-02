@@ -50,7 +50,8 @@ class _StoryMatchScreenState extends State<StoryMatchScreen> {
       'resonanceReason':
           'Ihr sucht beide sinnstiftende Wirkung vor starren Hierarchien. Bright Minds schätzt deine Hands-on-Mentalität.',
       'resonancePillars': ['Eigenverantwortung', 'Sinnstiftung', 'Teamfit'],
-      'cultureAudioSnippet': '„Hör dir unseren Gründer-Pitch zu flexibler Führung an...“',
+      'cultureAudioSnippet':
+          '„Hör dir unseren Gründer-Pitch zu flexibler Führung an...“',
       'cultureAudioDuration': '0:35',
       'audioUrl': '',
       'benefits': ['Remote', 'bKV Gesundheit', '30 Tage', 'Flexible Zeit'],
@@ -68,7 +69,8 @@ class _StoryMatchScreenState extends State<StoryMatchScreen> {
       'resonanceReason':
           'Dein Engagement und deine Ausdauer passen genau zu den Transformationsprojekten des Teams.',
       'resonancePillars': ['Krisenfestigkeit', 'Ehrenamt', 'Lernbereitschaft'],
-      'cultureAudioSnippet': '„Wie wir als Team bei neuen Wegen zusammenstehen...“',
+      'cultureAudioSnippet':
+          '„Wie wir als Team bei neuen Wegen zusammenstehen...“',
       'cultureAudioDuration': '0:26',
       'audioUrl': '',
       'benefits': ['Nachhaltigkeit', 'bAV Vorsorge', 'Hybrid', 'Weiterbildung'],
@@ -86,7 +88,8 @@ class _StoryMatchScreenState extends State<StoryMatchScreen> {
       'resonanceReason':
           'Ihr teilt dieselbe Vision über zukunftsorientierte Technologie im Einklang mit der Natur.',
       'resonancePillars': ['GreenTech', 'Teamfit', 'Innovation'],
-      'cultureAudioSnippet': '„Unsere Vision für nachhaltige Software & offene Teamstrukturen...“',
+      'cultureAudioSnippet':
+          '„Unsere Vision für nachhaltige Software & offene Teamstrukturen...“',
       'cultureAudioDuration': '0:42',
       'audioUrl': '',
       'benefits': ['Echter Impact', 'E-Auto Budget', '30 Tage'],
@@ -111,9 +114,13 @@ class _StoryMatchScreenState extends State<StoryMatchScreen> {
 
   List<Map<String, dynamic>> _getFilteredMatches() {
     if (_selectedFilterIndex == 1) {
-      return _talentMatches.where((m) => (m['scoreValue'] as int) >= 85).toList();
+      return _talentMatches
+          .where((m) => (m['scoreValue'] as int) >= 85)
+          .toList();
     } else if (_selectedFilterIndex == 2) {
-      return _talentMatches.where((m) => m['category'] == 'sinn' || m['category'] == 'kultur').toList();
+      return _talentMatches
+          .where((m) => m['category'] == 'sinn' || m['category'] == 'kultur')
+          .toList();
     } else if (_selectedFilterIndex == 3) {
       return _talentMatches.where((m) => m['isRemote'] == true).toList();
     }
@@ -138,7 +145,8 @@ class _StoryMatchScreenState extends State<StoryMatchScreen> {
                 children: [
                   Container(
                     height: 38,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: StoryJobTheme.cardSurfaceElevated,
                       borderRadius: BorderRadius.circular(14),
@@ -173,17 +181,21 @@ class _StoryMatchScreenState extends State<StoryMatchScreen> {
                       widget.onOpenDna?.call();
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.primaryViolet.withValues(alpha: 0.16),
+                        color:
+                            StoryJobTheme.primaryViolet.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: StoryJobTheme.primaryViolet.withValues(alpha: 0.35),
+                          color: StoryJobTheme.primaryViolet
+                              .withValues(alpha: 0.35),
                         ),
                       ),
                       child: Row(
                         children: const [
-                          Icon(Icons.fingerprint_rounded, color: StoryJobTheme.primaryViolet, size: 15),
+                          Icon(Icons.fingerprint_rounded,
+                              color: StoryJobTheme.primaryViolet, size: 15),
                           SizedBox(width: 6),
                           Text(
                             'StoryJob DNA aktiv',
@@ -252,21 +264,26 @@ class _StoryMatchScreenState extends State<StoryMatchScreen> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? StoryJobTheme.primaryViolet.withValues(alpha: 0.22)
+                              ? StoryJobTheme.primaryViolet
+                                  .withValues(alpha: 0.22)
                               : StoryJobTheme.cardSurfaceElevated,
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
                             color: isSelected
-                                ? StoryJobTheme.primaryViolet.withValues(alpha: 0.50)
+                                ? StoryJobTheme.primaryViolet
+                                    .withValues(alpha: 0.50)
                                 : StoryJobTheme.cardBorder,
                           ),
                         ),
                         child: Text(
                           _filters[index],
                           style: TextStyle(
-                            color: isSelected ? StoryJobTheme.textPrimary : StoryJobTheme.textSecondary,
+                            color: isSelected
+                                ? StoryJobTheme.textPrimary
+                                : StoryJobTheme.textSecondary,
                             fontSize: 12.5,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w400,
                           ),
                         ),
                       ),
@@ -283,16 +300,19 @@ class _StoryMatchScreenState extends State<StoryMatchScreen> {
                   ? const Center(
                       child: Text(
                         'Keine Chancen für diesen Filter gefunden.',
-                        style: TextStyle(color: StoryJobTheme.textMuted, fontSize: 13),
+                        style: TextStyle(
+                            color: StoryJobTheme.textMuted, fontSize: 13),
                       ),
                     )
                   : ListView.separated(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(18.0, 6.0, 18.0, 100.0),
+                      padding:
+                          const EdgeInsets.fromLTRB(18.0, 6.0, 18.0, 100.0),
                       itemCount: filteredMatches.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 14),
                       itemBuilder: (context, index) {
-                        return _MatchCardItem(matchData: filteredMatches[index]);
+                        return _MatchCardItem(
+                            matchData: filteredMatches[index]);
                       },
                     ),
             ),
@@ -336,9 +356,12 @@ class _MatchCardItemState extends State<_MatchCardItem> {
     final team = widget.matchData['team'] as String;
     final matchScoreStr = widget.matchData['matchScore'] as String;
     final resonanceReason = widget.matchData['resonanceReason'] as String;
-    final resonancePillars = widget.matchData['resonancePillars'] as List<String>? ?? [];
-    final cultureAudioSnippet = widget.matchData['cultureAudioSnippet'] as String;
-    final cultureAudioDuration = widget.matchData['cultureAudioDuration'] as String;
+    final resonancePillars =
+        widget.matchData['resonancePillars'] as List<String>? ?? [];
+    final cultureAudioSnippet =
+        widget.matchData['cultureAudioSnippet'] as String;
+    final cultureAudioDuration =
+        widget.matchData['cultureAudioDuration'] as String;
     final benefits = widget.matchData['benefits'] as List<String>;
     final location = widget.matchData['location'] as String;
 
@@ -391,11 +414,13 @@ class _MatchCardItemState extends State<_MatchCardItem> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: StoryJobTheme.cyanAccent.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35)),
+                  border: Border.all(
+                      color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35)),
                 ),
                 child: Text(
                   matchScoreStr,
@@ -413,8 +438,12 @@ class _MatchCardItemState extends State<_MatchCardItem> {
                   setState(() => _isBookmarked = !_isBookmarked);
                 },
                 child: Icon(
-                  _isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
-                  color: _isBookmarked ? StoryJobTheme.champagneGold : StoryJobTheme.textMuted,
+                  _isBookmarked
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_outline_rounded,
+                  color: _isBookmarked
+                      ? StoryJobTheme.champagneGold
+                      : StoryJobTheme.textMuted,
                   size: 20,
                 ),
               ),
@@ -443,7 +472,8 @@ class _MatchCardItemState extends State<_MatchCardItem> {
                 return Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.check_rounded, size: 12, color: StoryJobTheme.cyanAccent),
+                    const Icon(Icons.check_rounded,
+                        size: 12, color: StoryJobTheme.cyanAccent),
                     const SizedBox(width: 4),
                     Text(
                       pillar,
@@ -489,7 +519,9 @@ class _MatchCardItemState extends State<_MatchCardItem> {
                     child: Text(
                       cultureAudioSnippet,
                       style: TextStyle(
-                        color: _isPlaying ? StoryJobTheme.cyanAccent : StoryJobTheme.textPrimary,
+                        color: _isPlaying
+                            ? StoryJobTheme.cyanAccent
+                            : StoryJobTheme.textPrimary,
                         fontSize: 12,
                         fontStyle: FontStyle.italic,
                         fontWeight: FontWeight.w400,
@@ -549,17 +581,21 @@ class _MatchCardItemState extends State<_MatchCardItem> {
                     HapticFeedback.selectionClick();
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => StoryMatchDetailScreen(matchData: widget.matchData),
+                        builder: (_) =>
+                            StoryMatchDetailScreen(matchData: widget.matchData),
                       ),
                     );
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: StoryJobTheme.textPrimary,
                     side: const BorderSide(color: StoryJobTheme.cardBorder),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20)),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  child: const Text('Chance ansehen', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  child: const Text('Chance ansehen',
+                      style: TextStyle(
+                          fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -570,7 +606,8 @@ class _MatchCardItemState extends State<_MatchCardItem> {
                     final team = widget.matchData['team'] as String;
                     final role = widget.matchData['role'] as String;
                     final matchScore = widget.matchData['matchScore'] as String;
-                    final cleanChatId = 'chat_${team.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}';
+                    final cleanChatId =
+                        'chat_${team.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}';
 
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -584,7 +621,9 @@ class _MatchCardItemState extends State<_MatchCardItem> {
                     );
                   },
                   icon: const Icon(Icons.forum_rounded, size: 15),
-                  label: const Text('Dialog starten', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  label: const Text('Dialog starten',
+                      style: TextStyle(
+                          fontSize: 12.5, fontWeight: FontWeight.w600)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: StoryJobTheme.primaryViolet,
                     foregroundColor: Colors.white,

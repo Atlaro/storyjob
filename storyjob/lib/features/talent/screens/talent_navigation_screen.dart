@@ -7,9 +7,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 import 'package:storyjob/core/widgets/glass_card.dart';
 import 'package:storyjob/core/widgets/story_pulse_status_bar.dart';
 import 'package:storyjob/core/widgets/storyjob_crown_header.dart';
+import 'package:storyjob/features/auth/screens/guest_upgrade_screen.dart';
 import 'package:storyjob/features/identity/models/story_identity.dart';
 import 'package:storyjob/features/match/screens/story_match_screen.dart';
 import 'package:storyjob/features/messages/screens/dialog_list_screen.dart';
@@ -66,6 +68,22 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
     super.dispose();
   }
 
+  /// Erzwingt das Konto erst bei Speichern, Aufnehmen oder Dialog-Start –
+  /// Erkunden und Filtern bleiben als Gast frei.
+  bool _ensureAuthenticatedForAction() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.isAnonymous) {
+      HapticFeedback.lightImpact();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const GuestUpgradeScreen(),
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
   void _onItemTapped(int index) {
     HapticFeedback.selectionClick();
     setState(() {
@@ -82,9 +100,11 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
     }
   }
 
-  void _openStoryCreationHub() {
+  void _openStoryCreationHub(StoryJobPalette palette) {
+    if (!_ensureAuthenticatedForAction()) return;
     HapticFeedback.selectionClick();
-    showModalBottomSheet(
+
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.72),
@@ -96,12 +116,12 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 36),
             decoration: BoxDecoration(
-              color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.96),
+              color: palette.cardSurfaceElevated.withValues(alpha: 0.96),
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(28)),
               border: Border(
                 top: BorderSide(
-                  color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
+                  color: palette.cyanAccent.withValues(alpha: 0.35),
                   width: 0.8,
                 ),
               ),
@@ -113,42 +133,43 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
                   width: 36,
                   height: 3.5,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.20),
+                    color: palette.borderSubtle,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
-                  'Wähle deine Story',
+                Text(
+                  'Story aufnehmen',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: StoryJobTheme.textPrimary,
+                    color: palette.textPrimary,
                     fontSize: 21,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.4,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Haltung & Stimme zählen mehr als starre Lebensläufe.',
+                Text(
+                  'Stimme und Haltung im Alltag zeigen.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: StoryJobTheme.textSecondary,
+                    color: palette.textSecondary,
                     fontSize: 13,
                   ),
                 ),
                 const SizedBox(height: 24),
                 _buildModernStoryCard(
+                  palette: palette,
                   icon: Icons.mic_rounded,
-                  iconColor: StoryJobTheme.cyanAccent,
+                  iconColor: palette.cyanAccent,
                   badgeText: '30 Sek.',
                   title: 'Voice Story',
-                  subtitle: 'Deine Stimme. Deine Geschichte.',
+                  subtitle: 'Kurz per Stimme einsprechen',
                   onTap: () {
                     Navigator.pop(ctx);
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      MaterialPageRoute<void>(
                         builder: (_) =>
                             const VoiceStoryRecorderScreen(isTeam: false),
                       ),
@@ -157,16 +178,17 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
                 ),
                 const SizedBox(height: 14),
                 _buildModernStoryCard(
+                  palette: palette,
                   icon: Icons.videocam_rounded,
-                  iconColor: StoryJobTheme.pinkMagenta,
+                  iconColor: palette.pinkMagenta,
                   badgeText: 'Kurzclip',
                   title: 'Video Story',
-                  subtitle: 'Zeige, wer du wirklich bist.',
+                  subtitle: 'Einblick in deinen Arbeitsalltag',
                   onTap: () {
                     Navigator.pop(ctx);
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      MaterialPageRoute<void>(
                         builder: (_) => const VideoRecordingScreen(),
                       ),
                     );
@@ -181,6 +203,7 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
   }
 
   Widget _buildModernStoryCard({
+    required StoryJobPalette palette,
     required IconData icon,
     required Color iconColor,
     required String badgeText,
@@ -219,8 +242,8 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
                     Expanded(
                       child: Text(
                         title,
-                        style: const TextStyle(
-                          color: StoryJobTheme.textPrimary,
+                        style: TextStyle(
+                          color: palette.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.3,
@@ -254,8 +277,8 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    color: StoryJobTheme.textSecondary,
+                  style: TextStyle(
+                    color: palette.textSecondary,
                     fontSize: 12.5,
                     height: 1.3,
                   ),
@@ -266,7 +289,7 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
           const SizedBox(width: 8),
           Icon(
             Icons.arrow_forward_ios_rounded,
-            color: StoryJobTheme.textMuted.withValues(alpha: 0.7),
+            color: palette.textMuted.withValues(alpha: 0.7),
             size: 14,
           ),
         ],
@@ -276,129 +299,146 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
 
   @override
   Widget build(BuildContext context) {
-    final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
 
-    final pages = [
-      _TalentStoriesTab(
-        onOpenCreationHub: _openStoryCreationHub,
-        onNavigateToTab: _onItemTapped,
-      ),
-      StoryMatchScreen(
-        onOpenDna: () => _onItemTapped(2),
-      ),
-      _LiveDnaTab(userId: currentUserId),
-      const MyStoryScreen(),
-    ];
+        final pages = [
+          _TalentStoriesTab(
+            palette: palette,
+            onOpenCreationHub: () => _openStoryCreationHub(palette),
+            onNavigateToTab: _onItemTapped,
+            onEnsureAuth: _ensureAuthenticatedForAction,
+          ),
+          StoryMatchScreen(
+            onOpenDna: () => _onItemTapped(2),
+          ),
+          _LiveDnaTab(userId: currentUserId),
+          const MyStoryScreen(),
+        ];
 
-    return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: pages,
-      ),
-      extendBody: true,
-      bottomNavigationBar: SizedBox(
-        height: 74,
-        child: Stack(
-          alignment: Alignment.topCenter,
-          clipBehavior: Clip.none,
-          children: [
-            ClipRRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: CustomPaint(
-                  size: const Size(double.infinity, 74),
-                  painter: _NotchedNavBorderPainter(),
-                ),
-              ),
-            ),
-            SizedBox(
-              height: 70,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildNavItem(
-                    icon: Icons.explore_outlined,
-                    activeIcon: Icons.explore_rounded,
-                    label: 'Stories',
-                    index: 0,
-                    activeColor: StoryJobTheme.cyanAccent,
-                  ),
-                  _buildNavItem(
-                    icon: Icons.bolt_outlined,
-                    activeIcon: Icons.bolt_rounded,
-                    label: 'Match',
-                    index: 1,
-                    activeColor: StoryJobTheme.primaryViolet,
-                    badgeCount: _matchBadgeCount,
-                  ),
-                  const SizedBox(width: 56),
-                  _buildNavItem(
-                    icon: Icons.fingerprint_rounded,
-                    activeIcon: Icons.fingerprint_rounded,
-                    label: 'DNA',
-                    index: 2,
-                    activeColor: StoryJobTheme.pinkMagenta,
-                  ),
-                  _buildNavItem(
-                    icon: Icons.person_outline_rounded,
-                    activeIcon: Icons.person_rounded,
-                    label: 'Profil',
-                    index: 3,
-                    activeColor: StoryJobTheme.cyanAccent,
-                  ),
-                ],
-              ),
-            ),
-            AnimatedBuilder(
-              animation: _pulseAnimation,
-              builder: (context, child) {
-                final double verticalOffset =
-                    -12 + (_pulseAnimation.value - 1.0) * 8;
-
-                return Positioned(
-                  top: verticalOffset,
-                  child: GestureDetector(
-                    onTap: _openStoryCreationHub,
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          colors: [
-                            StoryJobTheme.cyanAccent,
-                            StoryJobTheme.primaryViolet,
-                            StoryJobTheme.pinkMagenta,
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.45),
-                          width: 0.9,
-                        ),
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.add_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
+        return Scaffold(
+          backgroundColor: palette.backgroundBase,
+          body: IndexedStack(
+            index: _currentIndex,
+            children: pages,
+          ),
+          extendBody: true,
+          bottomNavigationBar: SizedBox(
+            height: 74,
+            child: Stack(
+              alignment: Alignment.topCenter,
+              clipBehavior: Clip.none,
+              children: [
+                ClipRRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                    child: CustomPaint(
+                      size: const Size(double.infinity, 74),
+                      painter: _NotchedNavBorderPainter(
+                        fillColor:
+                            palette.backgroundBase.withValues(alpha: 0.92),
+                        borderColor: palette.cardBorder,
                       ),
                     ),
                   ),
-                );
-              },
+                ),
+                SizedBox(
+                  height: 70,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildNavItem(
+                        palette: palette,
+                        icon: Icons.explore_outlined,
+                        activeIcon: Icons.explore_rounded,
+                        label: 'Stories',
+                        index: 0,
+                        activeColor: palette.cyanAccent,
+                      ),
+                      _buildNavItem(
+                        palette: palette,
+                        icon: Icons.bolt_outlined,
+                        activeIcon: Icons.bolt_rounded,
+                        label: 'Match',
+                        index: 1,
+                        activeColor: palette.primaryViolet,
+                        badgeCount: _matchBadgeCount,
+                      ),
+                      const SizedBox(width: 56),
+                      _buildNavItem(
+                        palette: palette,
+                        icon: Icons.fingerprint_rounded,
+                        activeIcon: Icons.fingerprint_rounded,
+                        label: 'DNA',
+                        index: 2,
+                        activeColor: palette.pinkMagenta,
+                      ),
+                      _buildNavItem(
+                        palette: palette,
+                        icon: Icons.person_outline_rounded,
+                        activeIcon: Icons.person_rounded,
+                        label: 'Profil',
+                        index: 3,
+                        activeColor: palette.cyanAccent,
+                      ),
+                    ],
+                  ),
+                ),
+                AnimatedBuilder(
+                  animation: _pulseAnimation,
+                  builder: (context, child) {
+                    final double verticalOffset =
+                        -12 + (_pulseAnimation.value - 1.0) * 8;
+
+                    return Positioned(
+                      top: verticalOffset,
+                      child: GestureDetector(
+                        onTap: () => _openStoryCreationHub(palette),
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [
+                                palette.cyanAccent,
+                                palette.primaryViolet,
+                                palette.pinkMagenta,
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.45),
+                              width: 0.9,
+                            ),
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.add_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
   Widget _buildNavItem({
+    required StoryJobPalette palette,
     required IconData icon,
     required IconData activeIcon,
     required String label,
@@ -419,7 +459,7 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
               children: [
                 Icon(
                   isSelected ? activeIcon : icon,
-                  color: isSelected ? activeColor : StoryJobTheme.textMuted,
+                  color: isSelected ? activeColor : palette.textMuted,
                   size: 21,
                 ),
                 if (badgeCount > 0)
@@ -432,7 +472,7 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
                         vertical: 1.5,
                       ),
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.pinkMagenta,
+                        color: palette.pinkMagenta,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -451,9 +491,7 @@ class _TalentNavigationScreenState extends State<TalentNavigationScreen>
             Text(
               label,
               style: TextStyle(
-                color: isSelected
-                    ? StoryJobTheme.textPrimary
-                    : StoryJobTheme.textMuted,
+                color: isSelected ? palette.textPrimary : palette.textMuted,
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
@@ -479,33 +517,35 @@ class _LiveDnaTab extends StatelessWidget {
       );
     }
 
-    return StreamBuilder(
-      stream: FirebaseFirestore.instance
-          .collection('story_identities')
-          .doc(userId)
-          .snapshots(),
-      builder: (context, snapshot) {
-        final doc = snapshot.data as DocumentSnapshot?;
-        final rawData = doc?.data();
-        final data = rawData is Map<String, dynamic>
-            ? rawData
-            : (rawData is Map
-                ? Map<String, dynamic>.from(rawData)
-                : const <String, dynamic>{});
-        final identity = data.isNotEmpty
-            ? StoryIdentity.fromMap(data)
-            : const StoryIdentity();
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('story_identities')
+              .doc(userId)
+              .snapshots(),
+          builder: (context, snapshot) {
+            final data = snapshot.data?.data() ?? const <String, dynamic>{};
+            final identity = data.isNotEmpty
+                ? StoryIdentity.fromMap(data)
+                : const StoryIdentity();
 
-        return UserGrowthProfileScreen(
-          userId: userId,
-          identity: identity,
+            return UserGrowthProfileScreen(
+              userId: userId,
+              identity: identity,
+            );
+          },
         );
-      },
-    );
   }
 }
 
 class _NotchedNavBorderPainter extends CustomPainter {
+  final Color fillColor;
+  final Color borderColor;
+
+  const _NotchedNavBorderPainter({
+    required this.fillColor,
+    required this.borderColor,
+  });
+
   @override
   void paint(Canvas canvas, Size size) {
     final double width = size.width;
@@ -516,10 +556,10 @@ class _NotchedNavBorderPainter extends CustomPainter {
     const double shoulderWidth = 14.0;
 
     final fillPaint = Paint()
-      ..color = StoryJobTheme.backgroundBase.withValues(alpha: 0.90)
+      ..color = fillColor
       ..style = PaintingStyle.fill;
     final linePaint = Paint()
-      ..color = StoryJobTheme.cardBorder.withValues(alpha: 0.8)
+      ..color = borderColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8;
 
@@ -573,16 +613,22 @@ class _NotchedNavBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _NotchedNavBorderPainter oldDelegate) =>
+      oldDelegate.fillColor != fillColor ||
+      oldDelegate.borderColor != borderColor;
 }
 
 class _TalentStoriesTab extends StatefulWidget {
+  final StoryJobPalette palette;
   final VoidCallback onOpenCreationHub;
   final void Function(int) onNavigateToTab;
+  final bool Function() onEnsureAuth;
 
   const _TalentStoriesTab({
+    required this.palette,
     required this.onOpenCreationHub,
     required this.onNavigateToTab,
+    required this.onEnsureAuth,
   });
 
   @override
@@ -599,32 +645,84 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
     setState(() => _refreshSeed++);
   }
 
+  Widget _buildDimensionBar(
+    StoryJobPalette palette,
+    String label,
+    double value,
+    Color color,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: palette.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              '${(value * 100).round()} %',
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: value.clamp(0.0, 1.0),
+            minHeight: 6,
+            backgroundColor: palette.borderSubtle,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final palette = widget.palette;
     final user = FirebaseAuth.instance.currentUser;
+    final bool isGuest = user == null || user.isAnonymous;
     final firstName =
         (user?.displayName != null && user!.displayName!.isNotEmpty)
             ? user.displayName!.split(' ').first
-            : 'Mitglied';
+            : (isGuest ? 'Gast' : 'Mitglied');
 
     final double screenHeight = MediaQuery.of(context).size.height;
     final bool isSmallScreen = screenHeight < 700;
     final double bottomPadding = isSmallScreen ? 130.0 : 110.0;
 
+    final isBrightCyan = palette.cyanAccent.computeLuminance() > 0.45;
+    final ctaFg = isBrightCyan ? const Color(0xFF0A0B10) : Colors.white;
+    final isBrightViolet = palette.primaryViolet.computeLuminance() > 0.45;
+    final secondaryBtnFg =
+        isBrightViolet ? const Color(0xFF0A0B10) : Colors.white;
+
     return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
+      backgroundColor: palette.backgroundBase,
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          color: StoryJobTheme.cyanAccent,
-          backgroundColor: StoryJobTheme.cardSurfaceElevated,
+          color: palette.cyanAccent,
+          backgroundColor: palette.cardSurfaceElevated,
           onRefresh: _onRefreshTab,
           child: SingleChildScrollView(
             key: ValueKey<int>(_refreshSeed),
             physics: const AlwaysScrollableScrollPhysics(
               parent: ClampingScrollPhysics(),
             ),
-            padding: EdgeInsets.fromLTRB(20, 12, 20, bottomPadding),
+            padding: EdgeInsets.fromLTRB(20, 14, 20, bottomPadding),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -636,21 +734,23 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(11),
                           child: Image.asset(
-                            'assets/branding/app_icon_dark.png',
+                            palette.isLightAiry
+                                ? 'assets/images/splash/branding.png'
+                                : 'assets/images/splash/branding_dark.png',
                             width: 38,
                             height: 38,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(
+                            errorBuilder: (_, __, ___) => Icon(
                               Icons.auto_awesome_rounded,
-                              color: StoryJobTheme.cyanAccent,
+                              color: palette.cyanAccent,
                               size: 28,
                             ),
                           ),
                         ),
                         const SizedBox(width: 10),
                         RichText(
-                          text: const TextSpan(
-                            style: TextStyle(
+                          text: TextSpan(
+                            style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.4,
@@ -658,12 +758,11 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                             children: [
                               TextSpan(
                                 text: 'Story',
-                                style: TextStyle(color: Colors.white),
+                                style: TextStyle(color: palette.textPrimary),
                               ),
                               TextSpan(
                                 text: 'Job®',
-                                style:
-                                    TextStyle(color: StoryJobTheme.cyanAccent),
+                                style: TextStyle(color: palette.cyanAccent),
                               ),
                             ],
                           ),
@@ -675,14 +774,15 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                       label: 'DNA',
                     ),
                     Semantics(
-                      label: 'Benachrichtigungen und aktive Gespräche öffnen',
+                      label: 'Dialoge öffnen',
                       button: true,
                       child: GestureDetector(
                         onTap: () {
+                          if (!widget.onEnsureAuth()) return;
                           HapticFeedback.selectionClick();
                           Navigator.push(
                             context,
-                            MaterialPageRoute(
+                            MaterialPageRoute<void>(
                               builder: (_) => const DialogListScreen(
                                 isTeamView: false,
                                 initialTabIndex: 1,
@@ -694,17 +794,17 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: StoryJobTheme.cardSurfaceElevated,
+                            color: palette.cardSurfaceElevated,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: StoryJobTheme.cardBorder,
+                              color: palette.cardBorder,
                               width: 0.8,
                             ),
                           ),
-                          child: const Icon(
-                            Icons.notifications_none_rounded,
-                            color: StoryJobTheme.textPrimary,
-                            size: 20,
+                          child: Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            color: palette.textPrimary,
+                            size: 19,
                           ),
                         ),
                       ),
@@ -716,276 +816,245 @@ class _TalentStoriesTabState extends State<_TalentStoriesTab> {
                   isteam: false,
                   currentUserName: firstName,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
                 Text(
-                  'Willkommen,\n$firstName',
+                  'Hallo, $firstName',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: StoryJobTheme.textPrimary,
+                  style: TextStyle(
+                    color: palette.textPrimary,
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
                     height: 1.2,
                     letterSpacing: -0.5,
                   ),
                 ),
-                const SizedBox(height: 10),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    'Teile deine Werte und Stimme – kostenlos und auf Augenhöhe, um Teams zu finden, die wirklich zu dir passen.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: StoryJobTheme.textSecondary,
-                      fontSize: 13.5,
-                      height: 1.4,
+                const SizedBox(height: 8),
+                Text(
+                  isGuest
+                      ? 'Erst testen – Konto nur zum Speichern oder für Dialoge.'
+                      : 'Deine Stimme, Ankerpunkte und Impulse im Überblick.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: palette.textSecondary,
+                    fontSize: 13.5,
+                    height: 1.4,
+                  ),
+                ),
+                if (isGuest) ...[
+                  const SizedBox(height: 12),
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.bookmark_add_outlined,
+                      size: 16,
+                      color: palette.cyanAccent,
+                    ),
+                    label: const Text('Stände dauerhaft sichern'),
+                    backgroundColor: palette.cyanAccent.withValues(alpha: 0.12),
+                    side: BorderSide(
+                      color: palette.cyanAccent.withValues(alpha: 0.35),
+                      width: 0.8,
+                    ),
+                    labelStyle: TextStyle(
+                      color: palette.cyanAccent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    onPressed: widget.onEnsureAuth,
+                  ),
+                ],
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton.icon(
+                    onPressed: widget.onOpenCreationHub,
+                    icon: Icon(
+                      Icons.mic_rounded,
+                      size: 21,
+                      color: ctaFg,
+                    ),
+                    label: Text(
+                      'Story aufnehmen',
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: ctaFg,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: palette.cyanAccent,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 24),
-                Semantics(
-                  label: 'Neue Story aufnehmen',
-                  button: true,
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: ElevatedButton.icon(
-                      onPressed: widget.onOpenCreationHub,
-                      icon: const Icon(
-                        Icons.add_circle_outline_rounded,
-                        size: 22,
-                        color: Color(0xFF0A0B10),
-                      ),
-                      label: const Text(
-                        'Neue Story aufnehmen',
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0A0B10),
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: StoryJobTheme.cyanAccent,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 30),
-                Semantics(
-                  label:
-                      'In deiner Wellenlänge. Tippen zum Öffnen der Matches.',
-                  button: true,
-                  child: GestureDetector(
-                    onTap: () => widget.onNavigateToTab(1),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'In deiner Wellenlänge',
-                          style: TextStyle(
-                            color: StoryJobTheme.textPrimary,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: StoryJobTheme.textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
+
+                // Visuelles Resonanz-Schaubild statt langem Textblock
                 GlassCard(
-                  borderRadius: 20,
+                  borderRadius: 22,
+                  borderGradient: StoryJobTheme.dnaCardBorder,
                   hasNeonGlow: false,
                   padding: const EdgeInsets.all(18),
                   onTap: () => widget.onNavigateToTab(1),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Teams auf deiner Wellenlänge entdecken',
-                        style: TextStyle(
-                          color: StoryJobTheme.textPrimary,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Resonanz-Spektrum',
+                            style: TextStyle(
+                              color: palette.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            color: palette.cyanAccent,
+                            size: 18,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Lerne Teams kennen, die deine Haltung zu Teamgeist, Eigenverantwortung und offenem Einstieg teilen.',
-                        style: TextStyle(
-                          color: StoryJobTheme.textSecondary,
-                          fontSize: 13,
-                          height: 1.35,
-                        ),
+                      const SizedBox(height: 16),
+                      _buildDimensionBar(
+                        palette,
+                        'Arbeitsweise & Tempo',
+                        0.72,
+                        palette.cyanAccent,
+                      ),
+                      const SizedBox(height: 12),
+                      _buildDimensionBar(
+                        palette,
+                        'Werte & Haltung',
+                        0.64,
+                        palette.primaryViolet,
+                      ),
+                      const SizedBox(height: 12),
+                      _buildDimensionBar(
+                        palette,
+                        'Entwicklungsziele',
+                        0.58,
+                        palette.pinkMagenta,
                       ),
                       const SizedBox(height: 14),
-                      Semantics(
-                        label: 'Matches ansehen',
-                        button: true,
-                        child: OutlinedButton(
-                          onPressed: () => widget.onNavigateToTab(1),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: StoryJobTheme.textPrimary,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              width: 0.8,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 10,
-                            ),
-                          ),
-                          child: const Text(
-                            'Matches ansehen',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                      Text(
+                        'Gesprächsimpulse aus geteilten Angaben – kein Urteil.',
+                        style: TextStyle(
+                          color: palette.textMuted,
+                          fontSize: 11.5,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
+
+                // Kompakte DNA-Kurzaktion
                 GlassCard(
-                  borderRadius: 20,
-                  borderGradient: StoryJobTheme.dnaCardBorder,
+                  borderRadius: 22,
                   hasNeonGlow: false,
                   padding: const EdgeInsets.all(18),
                   child: Row(
                     children: [
                       Container(
-                        width: 68,
-                        height: 84,
+                        width: 56,
+                        height: 56,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          gradient: const LinearGradient(
+                          borderRadius: BorderRadius.circular(16),
+                          gradient: LinearGradient(
                             colors: [
-                              StoryJobTheme.primaryViolet,
-                              StoryJobTheme.pinkMagenta,
+                              palette.primaryViolet,
+                              palette.pinkMagenta,
                             ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
                           ),
                         ),
-                        child: const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.fingerprint_rounded,
-                              color: Colors.white,
-                              size: 28,
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'DNA',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
+                        child: const Icon(
+                          Icons.fingerprint_rounded,
+                          color: Colors.white,
+                          size: 28,
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Schärfe deine StoryJob® DNA',
+                            Text(
+                              'DNA schärfen',
                               style: TextStyle(
-                                color: StoryJobTheme.textPrimary,
+                                color: palette.textPrimary,
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'Beantworte die Frage des Tages in 30 Sekunden für bessere Treffer – auch bei Neuorientierung.',
+                            const SizedBox(height: 3),
+                            Text(
+                              'Stärken & Impulse in 30 Sek.',
                               style: TextStyle(
-                                color: StoryJobTheme.textSecondary,
+                                color: palette.textSecondary,
                                 fontSize: 12.5,
-                                height: 1.35,
                               ),
                             ),
                             const SizedBox(height: 12),
                             Row(
                               children: [
-                                Semantics(
-                                  label: 'DNA öffnen',
-                                  button: true,
-                                  child: OutlinedButton(
-                                    onPressed: () => widget.onNavigateToTab(2),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor:
-                                          StoryJobTheme.textPrimary,
-                                      side: BorderSide(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.25),
-                                        width: 0.8,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 8,
-                                      ),
+                                OutlinedButton(
+                                  onPressed: () => widget.onNavigateToTab(2),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: palette.textPrimary,
+                                    side: BorderSide(
+                                      color: palette.borderSubtle,
+                                      width: 0.8,
                                     ),
-                                    child: const Text(
-                                      'DNA öffnen',
-                                      style: TextStyle(fontSize: 12.5),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
                                     ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'DNA öffnen',
+                                    style: TextStyle(fontSize: 12.5),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Semantics(
-                                  label: 'DNA Antwort einsprechen',
-                                  button: true,
-                                  child: ElevatedButton(
-                                    onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              const VoiceStoryRecorderScreen(
-                                            isTeam: false,
-                                          ),
+                                ElevatedButton(
+                                  onPressed: () {
+                                    if (!widget.onEnsureAuth()) return;
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            const VoiceStoryRecorderScreen(
+                                          isTeam: false,
                                         ),
-                                      );
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor:
-                                          StoryJobTheme.primaryViolet,
-                                      foregroundColor: Colors.white,
-                                      elevation: 0,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
                                       ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 8,
-                                      ),
+                                    );
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: palette.primaryViolet,
+                                    foregroundColor: secondaryBtnFg,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
                                     ),
-                                    child: const Text(
-                                      'Einsprechen',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Einsprechen',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),

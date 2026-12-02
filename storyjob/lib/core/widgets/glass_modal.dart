@@ -114,7 +114,8 @@ class GlassBottomSheet extends StatelessWidget {
                             color: StoryJobTheme.textSecondary,
                             size: 20,
                           ),
-                          onPressed: onClose ?? () => Navigator.of(context).pop(),
+                          onPressed:
+                              onClose ?? () => Navigator.of(context).pop(),
                         ),
                       ],
                     ),

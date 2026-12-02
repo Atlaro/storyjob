@@ -63,7 +63,8 @@ class AppServices {
     String category = 'Werte & Teamfit',
   }) async {
     final User? user = auth.currentUser;
-    final String userId = user?.uid ?? 'guest_${DateTime.now().millisecondsSinceEpoch}';
+    final String userId =
+        user?.uid ?? 'guest_${DateTime.now().millisecondsSinceEpoch}';
 
     String downloadUrl = '';
 
@@ -111,7 +112,7 @@ class AppServices {
     }
   }
 
-  static Stream<QuerySnapshot> getStoryFeedStream() {
+  static Stream<QuerySnapshot<Map<String, dynamic>>> getStoryFeedStream() {
     return db
         .collection('stories')
         .orderBy('createdAt', descending: true)
@@ -154,15 +155,10 @@ class AppServices {
     String? senderId,
   }) async {
     try {
-      final effectiveSenderId = senderId ?? 
-          auth.currentUser?.uid ?? 
-          'guest_user';
+      final effectiveSenderId =
+          senderId ?? auth.currentUser?.uid ?? 'guest_user';
 
-      await db
-          .collection('chats')
-          .doc(chatId)
-          .collection('messages')
-          .add({
+      await db.collection('chats').doc(chatId).collection('messages').add({
         'senderId': effectiveSenderId,
         'text': text,
         'type': type,
@@ -180,7 +176,8 @@ class AppServices {
     }
   }
 
-  static Stream<QuerySnapshot> getChatMessages(String chatId) {
+  static Stream<QuerySnapshot<Map<String, dynamic>>> getChatMessages(
+      String chatId) {
     return db
         .collection('chats')
         .doc(chatId)
@@ -241,7 +238,8 @@ class AppServices {
     }
   }
 
-  static Future<UserCredential?> loginUser(String email, String password) async {
+  static Future<UserCredential?> loginUser(
+      String email, String password) async {
     try {
       return await auth.signInWithEmailAndPassword(
         email: email,

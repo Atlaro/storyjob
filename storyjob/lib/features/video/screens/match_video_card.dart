@@ -16,16 +16,15 @@ class VideoRecordingScreen extends StatefulWidget {
 
 class _VideoRecordingScreenState extends State<VideoRecordingScreen>
     with TickerProviderStateMixin {
-  
   VideoRecordState _currentState = VideoRecordState.idle;
 
   // Timer & Controller
   int _countdownNumber = 3;
   Timer? _countdownTimer;
-  
+
   // Timer für 60 Sekunden Video
   late AnimationController _recordDurationController;
-  
+
   // Pulsierende Aura für Aufnahme
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
@@ -33,7 +32,7 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
   @override
   void initState() {
     super.initState();
-    
+
     // 60 Sekunden Aufnahme-Timer
     _recordDurationController = AnimationController(
       vsync: this,
@@ -97,7 +96,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
   void _stopRecording() {
     HapticFeedback.mediumImpact();
     _pulseController.stop();
-    _pulseController.animateTo(0.0, duration: const Duration(milliseconds: 300));
+    _pulseController.animateTo(0.0,
+        duration: const Duration(milliseconds: 300));
     _recordDurationController.stop();
 
     setState(() {
@@ -132,7 +132,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
     final bool isCountdown = _currentState == VideoRecordState.countdown;
 
     // Aktuelle Zeit
-    final currentDuration = _recordDurationController.duration! * _recordDurationController.value;
+    final currentDuration =
+        _recordDurationController.duration! * _recordDurationController.value;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -143,7 +144,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
           Container(
             color: const Color(0xFF111116),
             child: const Center(
-              child: Icon(Icons.videocam_off_rounded, color: StoryJobTheme.cardBorder, size: 48),
+              child: Icon(Icons.videocam_off_rounded,
+                  color: StoryJobTheme.cardBorder, size: 48),
             ),
           ),
 
@@ -170,7 +172,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
               children: [
                 // Top Bar
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -185,25 +188,29 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.4),
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                            border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.15)),
                           ),
-                          child: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
+                          child: const Icon(Icons.close_rounded,
+                              color: Colors.white, size: 22),
                         ),
                       ),
-                      
                       AnimatedOpacity(
                         opacity: (isRecording || isReview) ? 1.0 : 0.0,
                         duration: const Duration(milliseconds: 300),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 6),
                           decoration: BoxDecoration(
-                            color: isRecording 
-                                ? const Color(0xFFEF4444).withValues(alpha: 0.25) 
+                            color: isRecording
+                                ? const Color(0xFFEF4444)
+                                    .withValues(alpha: 0.25)
                                 : Colors.black.withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: isRecording 
-                                  ? const Color(0xFFEF4444).withValues(alpha: 0.5) 
+                              color: isRecording
+                                  ? const Color(0xFFEF4444)
+                                      .withValues(alpha: 0.5)
                                   : Colors.white.withValues(alpha: 0.2),
                             ),
                           ),
@@ -233,7 +240,6 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                           ),
                         ),
                       ),
-
                       AnimatedOpacity(
                         opacity: isReview ? 0.0 : 1.0,
                         duration: const Duration(milliseconds: 300),
@@ -245,9 +251,11 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                             decoration: BoxDecoration(
                               color: Colors.black.withValues(alpha: 0.4),
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                              border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.15)),
                             ),
-                            child: const Icon(Icons.flip_camera_ios_rounded, color: Colors.white, size: 20),
+                            child: const Icon(Icons.flip_camera_ios_rounded,
+                                color: Colors.white, size: 20),
                           ),
                         ),
                       ),
@@ -277,7 +285,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                               color: Colors.black.withValues(alpha: 0.35),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: StoryJobTheme.champagneGold.withValues(alpha: 0.3),
+                                color: StoryJobTheme.champagneGold
+                                    .withValues(alpha: 0.3),
                                 width: 1.0,
                               ),
                             ),
@@ -286,7 +295,9 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: const [
-                                    Icon(Icons.auto_awesome_rounded, color: StoryJobTheme.champagneGold, size: 14),
+                                    Icon(Icons.auto_awesome_rounded,
+                                        color: StoryJobTheme.champagneGold,
+                                        size: 14),
                                     SizedBox(width: 8),
                                     Text(
                                       'ZEIGE DEINE HALTUNG',
@@ -308,7 +319,10 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                     height: 1.4,
-                                    shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
+                                    shadows: [
+                                      Shadow(
+                                          color: Colors.black54, blurRadius: 4)
+                                    ],
                                   ),
                                 ),
                               ],
@@ -332,7 +346,9 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                       AnimatedPositioned(
                         duration: const Duration(milliseconds: 400),
                         curve: Curves.easeOutBack,
-                        left: isReview ? 40 : MediaQuery.of(context).size.width / 2 - 25,
+                        left: isReview
+                            ? 40
+                            : MediaQuery.of(context).size.width / 2 - 25,
                         child: AnimatedOpacity(
                           duration: const Duration(milliseconds: 300),
                           opacity: isReview ? 1.0 : 0.0,
@@ -344,14 +360,15 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: Colors.black.withValues(alpha: 0.6),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                                border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.2)),
                               ),
-                              child: const Icon(Icons.delete_outline_rounded, color: Colors.white70, size: 22),
+                              child: const Icon(Icons.delete_outline_rounded,
+                                  color: Colors.white70, size: 22),
                             ),
                           ),
                         ),
                       ),
-
                       GestureDetector(
                         onTap: () {
                           if (_currentState == VideoRecordState.idle) {
@@ -370,13 +387,19 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                                 animation: _pulseAnimation,
                                 builder: (context, child) {
                                   return Transform.scale(
-                                    scale: isRecording ? _pulseAnimation.value : 1.0,
+                                    scale: isRecording
+                                        ? _pulseAnimation.value
+                                        : 1.0,
                                     child: Container(
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         boxShadow: [
                                           BoxShadow(
-                                            color: StoryJobTheme.primaryViolet.withValues(alpha: isRecording ? 0.35 : 0.0),
+                                            color: StoryJobTheme.primaryViolet
+                                                .withValues(
+                                                    alpha: isRecording
+                                                        ? 0.35
+                                                        : 0.0),
                                             blurRadius: 30,
                                             spreadRadius: isRecording ? 10 : 0,
                                           ),
@@ -386,23 +409,26 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                                   );
                                 },
                               ),
-
                               if (isRecording || isReview)
                                 AnimatedBuilder(
                                   animation: _recordDurationController,
                                   builder: (context, child) {
-                                    final progress = _recordDurationController.value;
+                                    final progress =
+                                        _recordDurationController.value;
                                     final ringColor = Color.lerp(
-                                      StoryJobTheme.primaryViolet, 
-                                      const Color(0xFFFCA5A5), 
-                                      progress > 0.8 ? (progress - 0.8) * 5 : 0.0
-                                    )!;
-                                    
+                                        StoryJobTheme.primaryViolet,
+                                        const Color(0xFFFCA5A5),
+                                        progress > 0.8
+                                            ? (progress - 0.8) * 5
+                                            : 0.0)!;
+
                                     return CircularProgressIndicator(
                                       value: progress,
                                       strokeWidth: 4,
-                                      backgroundColor: Colors.white.withValues(alpha: 0.15),
-                                      valueColor: AlwaysStoppedAnimation<Color>(ringColor),
+                                      backgroundColor:
+                                          Colors.white.withValues(alpha: 0.15),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                          ringColor),
                                     );
                                   },
                                 ),
@@ -410,23 +436,30 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                                 Container(
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: StoryJobTheme.primaryViolet.withValues(alpha: 0.6), width: 3),
+                                    border: Border.all(
+                                        color: StoryJobTheme.primaryViolet
+                                            .withValues(alpha: 0.6),
+                                        width: 3),
                                   ),
                                 ),
-                              
                               Padding(
                                 padding: const EdgeInsets.all(10.0),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 300),
                                   decoration: BoxDecoration(
-                                    color: isRecording 
-                                        ? const Color(0xFFEF4444) 
-                                        : (isReview ? StoryJobTheme.primaryViolet : StoryJobTheme.primaryViolet.withValues(alpha: 0.9)),
-                                    borderRadius: BorderRadius.circular(isRecording ? 16 : 40),
+                                    color: isRecording
+                                        ? const Color(0xFFEF4444)
+                                        : (isReview
+                                            ? StoryJobTheme.primaryViolet
+                                            : StoryJobTheme.primaryViolet
+                                                .withValues(alpha: 0.9)),
+                                    borderRadius: BorderRadius.circular(
+                                        isRecording ? 16 : 40),
                                     boxShadow: [
                                       if (!isRecording)
                                         BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.4),
+                                          color: Colors.black
+                                              .withValues(alpha: 0.4),
                                           blurRadius: 10,
                                           offset: const Offset(0, 4),
                                         ),
@@ -434,7 +467,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                                   ),
                                   child: Center(
                                     child: AnimatedSwitcher(
-                                      duration: const Duration(milliseconds: 200),
+                                      duration:
+                                          const Duration(milliseconds: 200),
                                       child: _buildCenterIcon(),
                                     ),
                                   ),
@@ -444,34 +478,41 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                           ),
                         ),
                       ),
-                      
                       AnimatedPositioned(
                         duration: const Duration(milliseconds: 400),
                         curve: Curves.easeOutBack,
-                        right: isReview ? 40 : MediaQuery.of(context).size.width / 2 - 25,
+                        right: isReview
+                            ? 40
+                            : MediaQuery.of(context).size.width / 2 - 25,
                         child: AnimatedOpacity(
                           duration: const Duration(milliseconds: 300),
                           opacity: isReview ? 1.0 : 0.0,
                           child: GestureDetector(
-                            onTap: isReview ? () {
-                              HapticFeedback.mediumImpact();
-                              Navigator.pop(context);
-                            } : null,
+                            onTap: isReview
+                                ? () {
+                                    HapticFeedback.mediumImpact();
+                                    Navigator.pop(context);
+                                  }
+                                : null,
                             child: Container(
                               width: 50,
                               height: 50,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: StoryJobTheme.primaryViolet,
-                                border: Border.all(color: StoryJobTheme.champagneGold.withValues(alpha: 0.5)),
+                                border: Border.all(
+                                    color: StoryJobTheme.champagneGold
+                                        .withValues(alpha: 0.5)),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: StoryJobTheme.primaryViolet.withValues(alpha: 0.4),
+                                    color: StoryJobTheme.primaryViolet
+                                        .withValues(alpha: 0.4),
                                     blurRadius: 12,
                                   )
                                 ],
                               ),
-                              child: const Icon(Icons.check_rounded, color: Colors.white, size: 24),
+                              child: const Icon(Icons.check_rounded,
+                                  color: Colors.white, size: 24),
                             ),
                           ),
                         ),
@@ -488,13 +529,17 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                     _getInstructionText(),
                     key: ValueKey<VideoRecordState>(_currentState),
                     style: TextStyle(
-                      color: isRecording ? const Color(0xFFFCA5A5) : Colors.white70,
+                      color: isRecording
+                          ? const Color(0xFFFCA5A5)
+                          : Colors.white70,
                       fontSize: 13,
-                      fontWeight: (isRecording || isCountdown) ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: (isRecording || isCountdown)
+                          ? FontWeight.w600
+                          : FontWeight.w500,
                     ),
                   ),
                 ),
-                
+
                 const SizedBox(height: 32),
               ],
             ),
@@ -510,12 +555,14 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
         return Text(
           '$_countdownNumber',
           key: ValueKey<int>(_countdownNumber),
-          style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800),
+          style: const TextStyle(
+              color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800),
         );
       case VideoRecordState.recording:
         return const SizedBox(key: ValueKey('recording'));
       case VideoRecordState.review:
-        return const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 36, key: ValueKey('play'));
+        return const Icon(Icons.play_arrow_rounded,
+            color: Colors.white, size: 36, key: ValueKey('play'));
       case VideoRecordState.idle:
         return const SizedBox(key: ValueKey('idle'));
     }

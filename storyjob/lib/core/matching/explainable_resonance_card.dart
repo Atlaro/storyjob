@@ -7,8 +7,8 @@ import 'package:storyjob/core/theme/storyjob_theme.dart';
 import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 
 /// Erlebbare StoryJob™ Match-Karte für Verbindungen zwischen DNA und Teams.
-/// Zeigt, was verbindet, was sich ergänzen könnte, was besprochen werden sollte
-/// und worauf die Einschätzung beruht – ohne Prozent-Score oder Urteil.
+/// Zeigt visuell und sachlich, was verbindet, was sich ergänzt und was
+/// im Gespräch geklärt werden kann – ohne Prozent-Urteil.
 class ExplainableResonanceCard extends StatefulWidget {
   final ExplainableMatchSnapshot snapshot;
   final String partyDisplayName;
@@ -46,57 +46,47 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
   String get _emptySectionText {
     switch (_selectedSection) {
       case 1:
-        return 'Noch keine konkreten Ergänzungen hinterlegt – im Gespräch lassen sich unterschiedliche Stärken und Perspektiven entdecken.';
+        return 'Keine konkreten Ergänzungen hinterlegt – im Dialog lassen sich unterschiedliche Stärken entdecken.';
       case 2:
-        return 'Aktuell keine offenen Fragen zu unterschiedlichen Vorstellungen – ein guter Ausgangspunkt für ein lockeres Gespräch.';
+        return 'Keine offenen Rückfragen zu unterschiedlichen Vorstellungen.';
       case 0:
       default:
-        return 'Noch wenige gemeinsame Punkte erfasst – ein offener Einstieg bringt oft die wichtigsten Gemeinsamkeiten hervor.';
+        return 'Noch wenige gemeinsame Ankerpunkte erfasst – ein offener Einstieg bringt oft die wichtigsten Gemeinsamkeiten hervor.';
     }
   }
 
-  String _dataBasisDescription(double confidence) {
-    if (confidence >= 0.75) {
-      return 'Datenbasis: Auf Basis der vorhandenen Angaben zu Werten & Arbeitsweise';
-    }
-    if (confidence >= 0.45) {
-      return 'Datenbasis: Teilweise Angaben vorhanden – einige Punkte sind noch offen';
-    }
-    return 'Datenbasis: Noch wenige Angaben vorhanden – vieles ist noch unbekannt';
+  String _dataBasisShort(double confidence) {
+    if (confidence >= 0.75) return 'Datenbasis: Vollständig';
+    if (confidence >= 0.45) return 'Datenbasis: Teilweise';
+    return 'Datenbasis: Offen';
   }
 
-  Color _primaryAccent(StoryJobPalette palette) => palette.isLightAiry
-      ? const Color(0xFF0E7490)
-      : StoryJobTheme.cyanAccent;
+  Color _primaryAccent(StoryJobPalette palette) =>
+      palette.isLightAiry ? const Color(0xFF0E7490) : StoryJobTheme.cyanAccent;
 
   Color _cardSurface(StoryJobPalette palette) => palette.isLightAiry
       ? const Color(0xFFFAF9F6)
       : StoryJobTheme.backgroundElevated;
 
-  Color _warmSurface(StoryJobPalette palette) => palette.isLightAiry
-      ? const Color(0xFFF3F1EC)
-      : StoryJobTheme.cardSurface;
+  Color _warmSurface(StoryJobPalette palette) =>
+      palette.isLightAiry ? const Color(0xFFF3F1EC) : StoryJobTheme.cardSurface;
 
-  Color _hairline(StoryJobPalette palette) => palette.isLightAiry
-      ? const Color(0xFFE3E0D8)
-      : StoryJobTheme.cardBorder;
+  Color _hairline(StoryJobPalette palette) =>
+      palette.isLightAiry ? const Color(0xFFE3E0D8) : StoryJobTheme.cardBorder;
 
-  Color _inkPrimary(StoryJobPalette palette) => palette.isLightAiry
-      ? const Color(0xFF14161A)
-      : StoryJobTheme.textPrimary;
+  Color _inkPrimary(StoryJobPalette palette) =>
+      palette.isLightAiry ? const Color(0xFF14161A) : StoryJobTheme.textPrimary;
 
   Color _inkSecondary(StoryJobPalette palette) => palette.isLightAiry
       ? const Color(0xFF4B505A)
       : StoryJobTheme.textSecondary;
 
-  Color _inkMuted(StoryJobPalette palette) => palette.isLightAiry
-      ? const Color(0xFF6E7480)
-      : StoryJobTheme.textMuted;
+  Color _inkMuted(StoryJobPalette palette) =>
+      palette.isLightAiry ? const Color(0xFF6E7480) : StoryJobTheme.textMuted;
 
   Future<void> _handleStarterAction(
     Color surfaceColor,
     Color inkPrimary,
-    Color accent,
   ) async {
     HapticFeedback.selectionClick();
     final starter = widget.snapshot.suggestedMessageStarter;
@@ -116,6 +106,165 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
           'Gesprächsimpuls kopiert – bereit für euer Gespräch.',
           style: TextStyle(color: inkPrimary),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSpectrumChart({
+    required ExplainableMatchSnapshot snap,
+    required Color accent,
+    required Color warmBg,
+    required Color line,
+    required Color ink,
+    required Color inkMuted,
+  }) {
+    final cCount = snap.commonalities.length;
+    final compCount = snap.complementarities.length;
+    final clarCount = snap.clarifications.length;
+    final total = (cCount + compCount + clarCount).clamp(1, 99);
+
+    final cRatio = cCount / total;
+    final compRatio = compCount / total;
+    final clarRatio = clarCount / total;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: warmBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: line, width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'RESONANZ-SPEKTRUM',
+                style: TextStyle(
+                  color: inkMuted,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              Text(
+                _dataBasisShort(snap.combinedSignalConfidence),
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Segmentierter 3-Farben-Balken
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: SizedBox(
+              height: 6,
+              child: Row(
+                children: [
+                  if (cCount > 0)
+                    Expanded(
+                      flex: (cRatio * 100).round().clamp(1, 100),
+                      child: Container(color: accent),
+                    ),
+                  if (compCount > 0) ...[
+                    if (cCount > 0) const SizedBox(width: 2),
+                    Expanded(
+                      flex: (compRatio * 100).round().clamp(1, 100),
+                      child: Container(color: StoryJobTheme.primaryViolet),
+                    ),
+                  ],
+                  if (clarCount > 0) ...[
+                    if (cCount > 0 || compCount > 0) const SizedBox(width: 2),
+                    Expanded(
+                      flex: (clarRatio * 100).round().clamp(1, 100),
+                      child: Container(color: StoryJobTheme.amberEnergy),
+                    ),
+                  ],
+                  if (cCount == 0 && compCount == 0 && clarCount == 0)
+                    Expanded(
+                      child: Container(color: line),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // 3 kompakte Kennzahlen-Spalten
+          Row(
+            children: [
+              _buildMetricColumn(
+                label: 'Verbindet',
+                value: '$cCount',
+                dotColor: accent,
+                ink: ink,
+                inkMuted: inkMuted,
+              ),
+              _buildMetricColumn(
+                label: 'Ergänzung',
+                value: '$compCount',
+                dotColor: StoryJobTheme.primaryViolet,
+                ink: ink,
+                inkMuted: inkMuted,
+              ),
+              _buildMetricColumn(
+                label: 'Besprechen',
+                value: '$clarCount',
+                dotColor: StoryJobTheme.amberEnergy,
+                ink: ink,
+                inkMuted: inkMuted,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricColumn({
+    required String label,
+    required String value,
+    required Color dotColor,
+    required Color ink,
+    required Color inkMuted,
+  }) {
+    return Expanded(
+      child: Row(
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: dotColor,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            value,
+            style: TextStyle(
+              color: ink,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: inkMuted,
+                fontSize: 11,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -143,19 +292,18 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: cardBg,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: line, width: 0.9),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
                     width: 8,
                     height: 8,
-                    margin: const EdgeInsets.only(top: 6),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: accent,
@@ -163,32 +311,23 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'StoryJob™ Match · ${widget.partyDisplayName}',
-                          style: TextStyle(
-                            color: ink,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.25,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _dataBasisDescription(snap.combinedSignalConfidence),
-                          style: TextStyle(
-                            color: inkSub,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      widget.partyDisplayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                   ),
                   if (widget.onOpenFullDetails != null)
                     IconButton(
                       onPressed: widget.onOpenFullDetails,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
                       icon: Icon(
                         Icons.tune_rounded,
                         color: inkSub,
@@ -199,73 +338,72 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
                 ],
               ),
               const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: warmBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: line, width: 0.8),
-                ),
-                child: Text(
-                  snap.explainableSummary,
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 13,
-                    height: 1.48,
-                  ),
+              _buildSpectrumChart(
+                snap: snap,
+                accent: accent,
+                warmBg: warmBg,
+                line: line,
+                ink: ink,
+                inkMuted: inkMuted,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                snap.explainableSummary,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: inkSub,
+                  fontSize: 13,
+                  height: 1.42,
                 ),
               ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  _buildTabChip(
-                    index: 0,
-                    label: 'Verbindet',
-                    count: snap.commonalities.length,
-                    accent: accent,
-                    warmBg: warmBg,
-                    line: line,
-                    ink: ink,
-                    inkSub: inkSub,
-                    inkMuted: inkMuted,
+              const SizedBox(height: 16),
+              // Klare Linien-Tabs statt voller Pill-Buttons
+              Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: line, width: 0.8),
                   ),
-                  const SizedBox(width: 8),
-                  _buildTabChip(
-                    index: 1,
-                    label: 'Ergänzung',
-                    count: snap.complementarities.length,
-                    accent: accent,
-                    warmBg: warmBg,
-                    line: line,
-                    ink: ink,
-                    inkSub: inkSub,
-                    inkMuted: inkMuted,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildTabChip(
-                    index: 2,
-                    label: 'Besprechen',
-                    count: snap.clarifications.length,
-                    accent: accent,
-                    warmBg: warmBg,
-                    line: line,
-                    ink: ink,
-                    inkSub: inkSub,
-                    inkMuted: inkMuted,
-                  ),
-                ],
+                ),
+                child: Row(
+                  children: [
+                    _buildLineTab(
+                      index: 0,
+                      label: 'Verbindet',
+                      count: snap.commonalities.length,
+                      accent: accent,
+                      ink: ink,
+                      inkSub: inkSub,
+                    ),
+                    _buildLineTab(
+                      index: 1,
+                      label: 'Ergänzung',
+                      count: snap.complementarities.length,
+                      accent: accent,
+                      ink: ink,
+                      inkSub: inkSub,
+                    ),
+                    _buildLineTab(
+                      index: 2,
+                      label: 'Besprechen',
+                      count: snap.clarifications.length,
+                      accent: accent,
+                      ink: ink,
+                      inkSub: inkSub,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               if (_activeFindings.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     _emptySectionText,
                     style: TextStyle(
                       color: inkSub,
                       fontSize: 12.5,
-                      height: 1.45,
+                      height: 1.42,
                     ),
                   ),
                 )
@@ -318,11 +456,10 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Noch nicht angegebene Punkte sind als offen markiert und führen nicht zu einer Abwertung.',
+                        'Offene Felder werden nicht abgewertet.',
                         style: TextStyle(
                           color: inkMuted,
                           fontSize: 11.5,
-                          height: 1.4,
                         ),
                       ),
                     ),
@@ -345,11 +482,12 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Vorgeschlagener Gesprächseinstieg',
+                      'Gesprächsimpuls',
                       style: TextStyle(
                         color: accent,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -366,8 +504,7 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: () =>
-                            _handleStarterAction(warmBg, ink, accent),
+                        onPressed: () => _handleStarterAction(warmBg, ink),
                         icon: const Icon(
                           Icons.chat_bubble_outline_rounded,
                           size: 17,
@@ -375,15 +512,17 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
                         label: const Text(
                           'Gespräch beginnen',
                           style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         style: FilledButton.styleFrom(
                           backgroundColor: accent,
-                          foregroundColor: Colors.white,
+                          foregroundColor: palette.isLightAiry
+                              ? Colors.white
+                              : const Color(0xFF0A0B10),
                           elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -400,33 +539,29 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
     );
   }
 
-  Widget _buildTabChip({
+  Widget _buildLineTab({
     required int index,
     required String label,
     required int count,
     required Color accent,
-    required Color warmBg,
-    required Color line,
     required Color ink,
     required Color inkSub,
-    required Color inkMuted,
   }) {
     final bool selected = _selectedSection == index;
     return Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
         onTap: () {
           HapticFeedback.selectionClick();
           setState(() => _selectedSection = index);
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? accent.withValues(alpha: 0.12) : warmBg,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? accent.withValues(alpha: 0.45) : line,
-              width: 0.8,
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? accent : Colors.transparent,
+                width: 2.0,
+              ),
             ),
           ),
           child: Row(
@@ -438,25 +573,18 @@ class _ExplainableResonanceCardState extends State<ExplainableResonanceCard> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: selected ? ink : inkSub,
-                    fontSize: 12,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    fontSize: 12.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
               ),
               const SizedBox(width: 5),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(
-                  color: selected ? accent.withValues(alpha: 0.18) : line,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '$count',
-                  style: TextStyle(
-                    color: selected ? accent : inkMuted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                '($count)',
+                style: TextStyle(
+                  color: selected ? accent : inkSub,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -531,7 +659,7 @@ class _FindingTile extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Gesprächsfrage: „${finding.conversationPrompt}“',
+                    'Frage: „${finding.conversationPrompt}“',
                     style: TextStyle(
                       color: accent,
                       fontSize: 12,

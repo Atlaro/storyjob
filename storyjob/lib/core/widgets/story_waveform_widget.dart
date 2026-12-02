@@ -39,8 +39,28 @@ class _StoryWaveformWidgetState extends State<StoryWaveformWidget>
   late AnimationController _controller;
 
   static const List<double> _basePattern = [
-    0.32, 0.55, 0.82, 0.45, 0.95, 0.60, 0.38, 0.68, 0.88, 0.52, 1.0,
-    0.66, 0.44, 0.75, 0.92, 0.50, 0.80, 0.58, 0.36, 0.65, 0.46, 0.30,
+    0.32,
+    0.55,
+    0.82,
+    0.45,
+    0.95,
+    0.60,
+    0.38,
+    0.68,
+    0.88,
+    0.52,
+    1.0,
+    0.66,
+    0.44,
+    0.75,
+    0.92,
+    0.50,
+    0.80,
+    0.58,
+    0.36,
+    0.65,
+    0.46,
+    0.30,
   ];
 
   @override

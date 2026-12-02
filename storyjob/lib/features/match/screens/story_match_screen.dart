@@ -11,8 +11,11 @@ import 'package:storyjob/core/matching/matching_blackbox.dart';
 import 'package:storyjob/core/services/audio_cache_service.dart';
 import 'package:storyjob/core/services/audio_service.dart';
 import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 import 'package:storyjob/core/widgets/glass_card.dart';
+import 'package:storyjob/core/widgets/glow_orb.dart';
 import 'package:storyjob/core/widgets/subtle_confetti_burst.dart';
+import 'package:storyjob/features/auth/screens/guest_upgrade_screen.dart';
 import 'package:storyjob/features/match/screens/match_screen.dart';
 import 'package:storyjob/features/messages/screens/story_dialog_screen.dart';
 import 'package:storyjob/features/teams/screens/company_public_profile_screen.dart';
@@ -39,28 +42,29 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     with SingleTickerProviderStateMixin {
   late int _selectedFilterIndex;
   final Set<String> _savedMatchIds = <String>{};
-  final SubtleConfettiController _confettiController = SubtleConfettiController();
+  final SubtleConfettiController _confettiController =
+      SubtleConfettiController();
   bool _hasCelebratedInitialEncounter = false;
 
   String? _playingMatchId;
   bool _isAudioLoading = false;
   late AnimationController _waveController;
 
-  PartyDnaDeclaration _myDeclaration = PartyDnaDeclaration(
+  PartyDnaDeclaration _myDeclaration = const PartyDnaDeclaration(
     role: DnaPartyRole.talent,
-    rawCoreValues: const [],
-    workStyleSignals: const [],
+    rawCoreValues: [],
+    workStyleSignals: [],
     paceStructureAxis: 0.5,
     autonomyAxis: 0.5,
     collaborationFocusAxis: 0.5,
-    learningPreferences: const [],
+    learningPreferences: [],
     lateralEntryInterest: true,
-    signalProvenances: const [],
+    signalProvenances: [],
   );
 
   List<String> get _filters => widget.isteam
-      ? const ['Für euer Team', 'Starke Passung', 'Kultur', 'Region']
-      : const ['Für dich', 'Starke Passung', 'Kultur', 'Flexibel'];
+      ? const ['Für euer Team', 'Hohe Resonanz', 'Arbeitsweise', 'Region']
+      : const ['Für dich', 'Hohe Resonanz', 'Arbeitsweise', 'Flexibel'];
 
   @override
   void initState() {
@@ -92,12 +96,28 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     super.dispose();
   }
 
-  Future<void> _toggleMatchAudio(MatchItem match) async {
+  bool _ensureAccountForDialog() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.isAnonymous) {
+      HapticFeedback.lightImpact();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const GuestUpgradeScreen(),
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> _toggleMatchAudio(
+      MatchItem match, StoryJobPalette palette) async {
     final matchId = (match['id'] as String?) ?? '';
     final audioUrl = ((match['audioUrl'] as String?) ?? '').trim();
 
     if (audioUrl.isEmpty) {
       _showCompletionFeedback(
+        palette,
         'Für dieses Profil liegt aktuell noch kein Voice-Intro vor.',
       );
       return;
@@ -138,6 +158,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
           _isAudioLoading = false;
         });
         _showCompletionFeedback(
+          palette,
           'Audio-Vorschau konnte gerade nicht gestartet werden.',
         );
       }
@@ -179,10 +200,9 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
               ((data['collaborationAxis'] as num?) ?? 50).toDouble() / 100.0,
           learningPreferences: const [],
           growthInterests: interests,
-          lateralEntryInterest:
-              (data['welcomesCareerChangers'] as bool?) ??
-                  (data['isOpenForNewPaths'] as bool?) ??
-                  true,
+          lateralEntryInterest: (data['welcomesCareerChangers'] as bool?) ??
+              (data['isOpenForNewPaths'] as bool?) ??
+              true,
           signalProvenances: [
             SignalProvenance(
               origin: widget.isteam
@@ -196,14 +216,13 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     } catch (_) {}
   }
 
-  List<MatchItem> _mapDocsToMatches(QuerySnapshot? snap) {
+  List<MatchItem> _mapDocsToMatches(
+     snap,
+  ) {
     if (snap == null || snap.docs.isEmpty) return const [];
 
     return snap.docs.map((doc) {
-      final raw = doc.data();
-      final data = raw is Map<String, dynamic>
-          ? raw
-          : (raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{});
+      final data = doc.data();
 
       final values = ((data['values'] as List?) ??
               (data['teamValues'] as List?) ??
@@ -211,33 +230,30 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
           .map((e) => e.toString())
           .where((e) => e.isNotEmpty)
           .toList();
-      final tags = ((data['tags'] as List?) ??
-              (data['interests'] as List?) ??
-              values)
-          .map((e) => e.toString())
-          .where((e) => e.isNotEmpty)
-          .take(4)
-          .toList();
+      final tags =
+          ((data['tags'] as List?) ?? (data['interests'] as List?) ?? values)
+              .map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .take(3)
+              .toList();
       final benefits = ((data['benefits'] as List?) ??
               (data['workstyle'] as List?) ??
               const [])
           .map((e) => e.toString())
           .where((e) => e.isNotEmpty)
-          .take(4)
+          .take(3)
           .toList();
 
       final teamName = (data['teamName'] as String?) ??
           (data['organizationName'] as String?) ??
           (data['displayName'] as String?) ??
           (data['name'] as String?) ??
-          (widget.isteam ? 'Talent-Profil' : 'Team');
+          (widget.isteam ? 'Profil' : 'Team');
       final roleTitle = (data['role'] as String?) ??
           (data['headline'] as String?) ??
           (data['impactVision'] as String?) ??
           (data['category'] as String?) ??
-          (widget.isteam
-              ? 'Zusammenarbeit & Kultur'
-              : 'Wirkungsfeld & Zusammenarbeit');
+          'Zusammenarbeit & Alltag';
       final location = (data['location'] as String?) ??
           (data['region'] as String?) ??
           'Region';
@@ -256,10 +272,10 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
         'tags': tags,
         'resonanceReason': (data['resonanceReason'] as String?) ??
             (data['impactVision'] as String?) ??
-            'Gemeinsame Haltung und Wertebasis im Alltag.',
+            'Gemeinsame Ankerpunkte in Arbeitsweise und Zielen.',
         'resonancePillars': values.isNotEmpty ? values : tags,
         'benefits': benefits,
-        'category': (data['category'] as String?) ?? 'kultur',
+        'category': (data['category'] as String?) ?? 'arbeitsweise',
         'isRemote': (data['isRemote'] as bool?) ?? false,
         'saved': _savedMatchIds.contains(doc.id),
         'teamValues': values,
@@ -317,36 +333,36 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
           );
   }
 
-  void _showCompletionFeedback(String message) {
+  void _showCompletionFeedback(StoryJobPalette palette, String message) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          backgroundColor: StoryJobTheme.cardSurfaceElevated,
+          backgroundColor: palette.cardSurfaceElevated,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(milliseconds: 2200),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(
-              color: StoryJobTheme.cardBorder,
+            side: BorderSide(
+              color: palette.cardBorder,
               width: 0.8,
             ),
           ),
           content: Row(
             children: [
-              const Icon(
-                Icons.auto_awesome_rounded,
+              Icon(
+                Icons.check_circle_outline_rounded,
                 size: 16,
-                color: StoryJobTheme.cyanAccent,
+                color: palette.cyanAccent,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   message,
-                  style: const TextStyle(
-                    color: StoryJobTheme.textPrimary,
+                  style: TextStyle(
+                    color: palette.textPrimary,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
                   ),
@@ -358,16 +374,16 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
       );
   }
 
-  void _triggerSuccessPulse(String message) {
+  void _triggerSuccessPulse(StoryJobPalette palette, String message) {
     _confettiController.celebrate(haptic: true);
-    _showCompletionFeedback(message);
+    _showCompletionFeedback(palette, message);
   }
 
   List<MatchItem> _getFilteredMatches(List<MatchItem> source) {
     if (_selectedFilterIndex == 1) {
       return source.where((m) => ((m['score'] as int?) ?? 0) >= 85).toList();
     } else if (_selectedFilterIndex == 2) {
-      return source.where((m) => m['category'] == 'kultur').toList();
+      return source.where((m) => m['category'] == 'arbeitsweise').toList();
     } else if (_selectedFilterIndex == 3) {
       if (widget.isteam) {
         return source
@@ -387,7 +403,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     return source;
   }
 
-  void _openDetail(MatchItem match) {
+  void _openDetail(MatchItem match, StoryJobPalette palette) {
     HapticFeedback.selectionClick();
 
     final snapshot = _snapshotForMatch(match);
@@ -404,7 +420,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: StoryJobTheme.backgroundBase,
+      backgroundColor: palette.backgroundBase,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -427,7 +443,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
                       width: 36,
                       height: 3.5,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.20),
+                        color: palette.borderSubtle,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -437,15 +453,16 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
                     snapshot: snapshot,
                     partyDisplayName: teamName,
                     onUseMessageStarter: (starter) {
+                      if (!_ensureAccountForDialog()) return;
                       Navigator.of(ctx).pop();
                       final cleanChatId =
                           'chat_${teamName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}';
                       Navigator.of(context).push(
-                        MaterialPageRoute(
+                        MaterialPageRoute<void>(
                           builder: (_) => StoryDialogScreen(
                             chatId: cleanChatId,
                             targetName: teamName,
-                            roleContext: '$roleTitle • Impuls: $starter',
+                            roleContext: '$roleTitle · Impuls: $starter',
                             matchScore:
                                 (match['matchScore'] as String?) ?? 'Resonanz',
                           ),
@@ -460,29 +477,28 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
                       onPressed: () {
                         Navigator.of(ctx).pop();
                         Navigator.of(context).push(
-                          MaterialPageRoute(
+                          MaterialPageRoute<void>(
                             builder: (_) => StoryMatchDetailScreen(
                               matchData: match,
                             ),
                           ),
                         );
                       },
-                      icon: const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: StoryJobTheme.primaryViolet,
+                      icon: Icon(
+                        Icons.tune_rounded,
+                        color: palette.primaryViolet,
                         size: 18,
                       ),
-                      label: const Text(
-                        'Werte- & Audio-Details ansehen',
+                      label: Text(
+                        'Angaben & Audio ansehen',
                         style: TextStyle(
-                          color: StoryJobTheme.textPrimary,
+                          color: palette.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(
-                          color: StoryJobTheme.primaryViolet
-                              .withValues(alpha: 0.45),
+                          color: palette.primaryViolet.withValues(alpha: 0.45),
                           width: 0.9,
                         ),
                         shape: RoundedRectangleBorder(
@@ -499,7 +515,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
                         onPressed: () {
                           Navigator.of(ctx).pop();
                           Navigator.of(context).push(
-                            MaterialPageRoute(
+                            MaterialPageRoute<void>(
                               builder: (_) => CompanyPublicProfileScreen(
                                 companyId: companyId,
                                 teamId: teamId,
@@ -508,22 +524,21 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
                             ),
                           );
                         },
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.storefront_outlined,
-                          color: StoryJobTheme.cyanAccent,
+                          color: palette.cyanAccent,
                           size: 18,
                         ),
-                        label: const Text(
-                          'Vollständiges Team-Profil öffnen',
+                        label: Text(
+                          'Team-Profil öffnen',
                           style: TextStyle(
-                            color: StoryJobTheme.textPrimary,
+                            color: palette.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
                           side: BorderSide(
-                            color: StoryJobTheme.cyanAccent
-                                .withValues(alpha: 0.4),
+                            color: palette.cyanAccent.withValues(alpha: 0.4),
                             width: 0.9,
                           ),
                           shape: RoundedRectangleBorder(
@@ -542,16 +557,16 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     );
   }
 
-  Widget _buildAudioWaveStage(MatchItem audioMatch) {
+  Widget _buildAudioWaveStage(MatchItem audioMatch, StoryJobPalette palette) {
     final matchId = (audioMatch['id'] as String?) ?? '';
     final isPlaying = _playingMatchId == matchId && !_isAudioLoading;
     final isLoading = _playingMatchId == matchId && _isAudioLoading;
-    final accent = widget.isteam
-        ? StoryJobTheme.primaryViolet
-        : StoryJobTheme.cyanAccent;
+    final accent = widget.isteam ? palette.primaryViolet : palette.cyanAccent;
     final name = (audioMatch['team'] as String?) ?? 'Profil';
     final role = (audioMatch['role'] as String?) ?? 'Voice-Intro';
     final duration = (audioMatch['cultureAudioDuration'] as String?) ?? '0:35';
+    final isBrightAccent = accent.computeLuminance() > 0.45;
+    final iconFg = isBrightAccent ? const Color(0xFF0A0B10) : Colors.white;
 
     return GlassCard(
       borderRadius: 22,
@@ -566,9 +581,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
               Icon(Icons.graphic_eq_rounded, color: accent, size: 16),
               const SizedBox(width: 8),
               Text(
-                widget.isteam
-                    ? 'TALENT-STIMME DIREKT HÖREN'
-                    : 'TEAM-KULTUR & STIMME HÖREN',
+                widget.isteam ? 'PROFIL-STIMME HÖREN' : 'TEAM-STIMME HÖREN',
                 style: TextStyle(
                   color: accent,
                   fontSize: 11,
@@ -589,6 +602,7 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
                     color: accent,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -596,30 +610,30 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
           ),
           const SizedBox(height: 10),
           Text(
-            '$name • $role',
+            '$name · $role',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: StoryJobTheme.textPrimary,
+            style: TextStyle(
+              color: palette.textPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),
           InkWell(
-            onTap: () => _toggleMatchAudio(audioMatch),
+            onTap: () => _toggleMatchAudio(audioMatch, palette),
             borderRadius: BorderRadius.circular(16),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: isPlaying
                     ? accent.withValues(alpha: 0.12)
-                    : StoryJobTheme.cardSurface,
+                    : palette.cardSurface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: isPlaying
                       ? accent.withValues(alpha: 0.45)
-                      : StoryJobTheme.cardBorder,
+                      : palette.cardBorder,
                   width: 0.8,
                 ),
               ),
@@ -630,26 +644,21 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
                     height: 38,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [
-                          StoryJobTheme.cyanAccent.withValues(alpha: 0.26),
-                          StoryJobTheme.primaryViolet.withValues(alpha: 0.26),
-                        ],
-                      ),
+                      color: accent,
                     ),
                     child: isLoading
-                        ? const Padding(
-                            padding: EdgeInsets.all(10),
+                        ? Padding(
+                            padding: const EdgeInsets.all(10),
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: iconFg,
                             ),
                           )
                         : Icon(
                             isPlaying
                                 ? Icons.pause_rounded
                                 : Icons.play_arrow_rounded,
-                            color: Colors.white,
+                            color: iconFg,
                             size: 21,
                           ),
                   ),
@@ -666,9 +675,32 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: List.generate(26, (i) {
                               const heights = [
-                                8, 14, 22, 12, 26, 18, 28, 20, 12, 26, 18, 10,
-                                24, 14, 28, 18, 10, 16, 22, 12, 18, 10, 14, 8,
-                                16, 10,
+                                8,
+                                14,
+                                22,
+                                12,
+                                26,
+                                18,
+                                28,
+                                20,
+                                12,
+                                26,
+                                18,
+                                10,
+                                24,
+                                14,
+                                28,
+                                18,
+                                10,
+                                16,
+                                22,
+                                12,
+                                18,
+                                10,
+                                14,
+                                8,
+                                16,
+                                10,
                               ];
                               final double base =
                                   heights[i % heights.length].toDouble();
@@ -703,32 +735,30 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     );
   }
 
-  Widget _buildInlineCardWave(MatchItem match) {
+  Widget _buildInlineCardWave(MatchItem match, StoryJobPalette palette) {
     final audioUrl = ((match['audioUrl'] as String?) ?? '').trim();
     if (audioUrl.isEmpty) return const SizedBox.shrink();
 
     final matchId = (match['id'] as String?) ?? '';
     final isPlaying = _playingMatchId == matchId && !_isAudioLoading;
-    final accent = widget.isteam
-        ? StoryJobTheme.primaryViolet
-        : StoryJobTheme.cyanAccent;
+    final accent = widget.isteam ? palette.primaryViolet : palette.cyanAccent;
 
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: InkWell(
-        onTap: () => _toggleMatchAudio(match),
+        onTap: () => _toggleMatchAudio(match, palette),
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
             color: isPlaying
                 ? accent.withValues(alpha: 0.12)
-                : StoryJobTheme.cardSurfaceElevated,
+                : palette.cardSurfaceElevated,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isPlaying
                   ? accent.withValues(alpha: 0.42)
-                  : StoryJobTheme.cardBorder,
+                  : palette.cardBorder,
               width: 0.8,
             ),
           ),
@@ -766,10 +796,11 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
               const SizedBox(width: 8),
               Text(
                 (match['cultureAudioDuration'] as String?) ?? '0:35',
-                style: const TextStyle(
-                  color: StoryJobTheme.textSecondary,
+                style: TextStyle(
+                  color: palette.textSecondary,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -779,571 +810,610 @@ class _StoryMatchScreenState extends State<StoryMatchScreen>
     );
   }
 
+  Widget _buildScoreMeter(int score, StoryJobPalette palette) {
+    final normalized = (score.clamp(0, 100)) / 100.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Resonanz-Linie',
+              style: TextStyle(
+                color: palette.textMuted,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              '$score %',
+              style: TextStyle(
+                color: palette.cyanAccent,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: normalized,
+            minHeight: 5,
+            backgroundColor: palette.borderSubtle,
+            valueColor: AlwaysStoppedAnimation<Color>(palette.cyanAccent),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenTitle = widget.isteam ? 'Team-Resonanz' : 'Werte-Matches';
-    final dnaChipLabel = widget.isteam ? 'Team-DNA aktiv' : 'DNA aktiv';
-    final sourceCollection = widget.isteam ? 'story_identities' : 'team_dnas';
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final screenTitle = widget.isteam ? 'Team-Resonanz' : 'Resonanz';
+        final dnaChipLabel = widget.isteam ? 'Team-DNA' : 'DNA';
+        final sourceCollection =
+            widget.isteam ? 'story_identities' : 'team_dnas';
+        final isBrightCyan = palette.cyanAccent.computeLuminance() > 0.45;
+        final ctaFg = isBrightCyan ? const Color(0xFF0A0B10) : Colors.white;
+        final orbColor =
+            widget.isteam ? palette.primaryViolet : palette.cyanAccent;
 
-    return SubtleConfettiOverlay(
-      controller: _confettiController,
-      child: Scaffold(
-        backgroundColor: StoryJobTheme.backgroundBase,
-        body: SafeArea(
-          bottom: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 780),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          screenTitle,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            color: StoryJobTheme.textPrimary,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        Semantics(
-                          label: '$dnaChipLabel. Tippen zum Öffnen.',
-                          button: true,
-                          child: GestureDetector(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              widget.onOpenDna?.call();
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    StoryJobTheme.primaryViolet
-                                        .withValues(alpha: 0.22),
-                                    StoryJobTheme.cyanAccent
-                                        .withValues(alpha: 0.12),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: StoryJobTheme.primaryViolet
-                                      .withValues(alpha: 0.42),
-                                  width: 0.9,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.fingerprint_rounded,
-                                    color: StoryJobTheme.cyanAccent,
-                                    size: 15,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    dnaChipLabel,
-                                    style: const TextStyle(
-                                      color: StoryJobTheme.textPrimary,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+        return SubtleConfettiOverlay(
+          controller: _confettiController,
+          child: Scaffold(
+            backgroundColor: palette.backgroundBase,
+            body: Stack(
+              children: [
+                Positioned(
+                  top: -75,
+                  right: -50,
+                  child: GlowOrb(
+                    color: orbColor,
+                    size: 220,
                   ),
-                  Container(
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: StoryJobTheme.cardBorder,
-                          width: 0.8,
-                        ),
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: List.generate(_filters.length, (index) {
-                        final isSelected = _selectedFilterIndex == index;
-                        return Semantics(
-                          label: 'Filter ${_filters[index]}',
-                          selected: isSelected,
-                          button: true,
-                          child: GestureDetector(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              setState(() => _selectedFilterIndex = index);
-                            },
-                            behavior: HitTestBehavior.opaque,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                                horizontal: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(
-                                    color: isSelected
-                                        ? StoryJobTheme.cyanAccent
-                                        : Colors.transparent,
-                                    width: 2.0,
+                ),
+                SafeArea(
+                  bottom: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 780),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  screenTitle,
+                                  style: TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                    color: palette.textPrimary,
+                                    letterSpacing: -0.5,
                                   ),
                                 ),
-                              ),
-                              child: Text(
-                                _filters[index],
-                                style: TextStyle(
-                                  color: isSelected
-                                      ? StoryJobTheme.cyanAccent
-                                      : StoryJobTheme.textSecondary,
-                                  fontSize: 13,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-                  Expanded(
-                    child: StreamBuilder<QuerySnapshot>(
-                      stream: FirebaseFirestore.instance
-                          .collection(sourceCollection)
-                          .limit(30)
-                          .snapshots(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                                ConnectionState.waiting &&
-                            !snapshot.hasData) {
-                          return const Center(
-                            child: CircularProgressIndicator(
-                              color: StoryJobTheme.cyanAccent,
-                              strokeWidth: 2,
-                            ),
-                          );
-                        }
-
-                        final mapped = _mapDocsToMatches(snapshot.data);
-                        final filteredMatches = _getFilteredMatches(mapped);
-
-                        if (filteredMatches.isEmpty) {
-                          return _buildEmptyState();
-                        }
-
-                        final featuredMatch = filteredMatches.first;
-                        final featuredSnapshot = _snapshotForMatch(featuredMatch);
-
-                        MatchItem? firstAudioMatch;
-                        for (final m in filteredMatches) {
-                          if (((m['audioUrl'] as String?) ?? '')
-                              .trim()
-                              .isNotEmpty) {
-                            firstAudioMatch = m;
-                            break;
-                          }
-                        }
-
-                        if (!_hasCelebratedInitialEncounter &&
-                            featuredSnapshot
-                                .encounterMoment.triggerSubtleConfetti) {
-                          _hasCelebratedInitialEncounter = true;
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted) {
-                              _confettiController.celebrate(haptic: true);
-                            }
-                          });
-                        }
-
-                        final extraHeaderCount =
-                            firstAudioMatch != null ? 2 : 1;
-
-                        return ListView.separated(
-                          physics: const ClampingScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
-                          itemCount: filteredMatches.length + extraHeaderCount,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (context, index) {
-                            if (index == 0) {
-                              return ExplainableResonanceCard(
-                                snapshot: featuredSnapshot,
-                                partyDisplayName:
-                                    featuredMatch['team'] as String,
-                                onUseMessageStarter: (starter) {
-                                  _triggerSuccessPulse(
-                                    'KI-Gesprächsstarter übernommen – bereit für den Dialog.',
-                                  );
-                                  final teamName =
-                                      featuredMatch['team'] as String;
-                                  final cleanChatId =
-                                      'chat_${teamName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}';
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => StoryDialogScreen(
-                                        chatId: cleanChatId,
-                                        targetName: teamName,
-                                        roleContext:
-                                            '${featuredMatch['role']} • $starter',
-                                        matchScore:
-                                            (featuredMatch['matchScore']
-                                                    as String?) ??
-                                                'Resonanz',
+                                Semantics(
+                                  label: '$dnaChipLabel öffnen',
+                                  button: true,
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      widget.onOpenDna?.call();
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
                                       ),
-                                    ),
-                                  );
-                                },
-                                onOpenFullDetails: () =>
-                                    _openDetail(featuredMatch),
-                              );
-                            }
-
-                            if (firstAudioMatch != null && index == 1) {
-                              return _buildAudioWaveStage(firstAudioMatch);
-                            }
-
-                            final match =
-                                filteredMatches[index - extraHeaderCount];
-                            final matchId =
-                                (match['id'] as String?) ?? '$index';
-                            final matchSnapshot = _snapshotForMatch(match);
-                            final int score = (match['score'] as int?) ?? 0;
-                            final bool isSaved =
-                                _savedMatchIds.contains(matchId);
-                            final List<String> tags =
-                                (match['tags'] as List<String>?) ?? const [];
-                            final String teamName =
-                                (match['team'] as String?) ?? 'Team';
-                            final int confidencePercent =
-                                (matchSnapshot.combinedSignalConfidence * 100)
-                                    .round();
-
-                            return InkWell(
-                              onTap: () => _openDetail(match),
-                              borderRadius: BorderRadius.circular(20),
-                              child: Container(
-                                padding: const EdgeInsets.all(15),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      StoryJobTheme.cardSurfaceElevated
-                                          .withValues(alpha: 0.94),
-                                      StoryJobTheme.cardSurface
-                                          .withValues(alpha: 0.88),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: StoryJobTheme.cardBorder,
-                                    width: 0.8,
-                                  ),
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Column(
-                                      children: [
-                                        Container(
-                                          width: 66,
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 9,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: StoryJobTheme.cyanAccent
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            palette.primaryViolet
+                                                .withValues(alpha: 0.22),
+                                            palette.cyanAccent
                                                 .withValues(alpha: 0.12),
-                                            borderRadius:
-                                                BorderRadius.circular(14),
-                                            border: Border.all(
-                                              color: StoryJobTheme.cyanAccent
-                                                  .withValues(alpha: 0.34),
-                                              width: 0.8,
-                                            ),
-                                          ),
-                                          child: Column(
-                                            children: [
-                                              const Icon(
-                                                Icons.auto_awesome_rounded,
-                                                color: StoryJobTheme.cyanAccent,
-                                                size: 16,
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                '$score%',
-                                                style: const TextStyle(
-                                                  color:
-                                                      StoryJobTheme.cyanAccent,
-                                                  fontSize: 15,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                              Text(
-                                                '$confidencePercent% Klarheit',
-                                                style: const TextStyle(
-                                                  color: StoryJobTheme
-                                                      .textSecondary,
-                                                  fontSize: 9.5,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Semantics(
-                                          label: isSaved
-                                              ? 'Aus Merkliste entfernen'
-                                              : 'Merken',
-                                          button: true,
-                                          child: IconButton(
-                                            onPressed: () {
-                                              setState(() {
-                                                if (isSaved) {
-                                                  _savedMatchIds.remove(matchId);
-                                                } else {
-                                                  _savedMatchIds.add(matchId);
-                                                }
-                                              });
-                                              if (!isSaved) {
-                                                _triggerSuccessPulse(
-                                                  '$teamName gemerkt.',
-                                                );
-                                              } else {
-                                                HapticFeedback.selectionClick();
-                                              }
-                                            },
-                                            icon: Icon(
-                                              isSaved
-                                                  ? Icons.bookmark_rounded
-                                                  : Icons
-                                                      .bookmark_border_rounded,
-                                              color: isSaved
-                                                  ? StoryJobTheme.amberEnergy
-                                                  : StoryJobTheme.textMuted,
-                                              size: 22,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Flexible(
-                                                child: Text(
-                                                  (match['location']
-                                                          as String?) ??
-                                                      'Region',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    color: StoryJobTheme
-                                                        .textSecondary,
-                                                    fontSize: 11.5,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 8,
-                                                  vertical: 2,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: StoryJobTheme
-                                                      .cardSurfaceElevated,
-                                                  borderRadius:
-                                                      BorderRadius.circular(6),
-                                                ),
-                                                child: Text(
-                                                  (match['timeAgo']
-                                                          as String?) ??
-                                                      'Aktuell',
-                                                  style: const TextStyle(
-                                                    color: StoryJobTheme
-                                                        .textMuted,
-                                                    fontSize: 10.5,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            (match['role'] as String?) ??
-                                                'Zusammenarbeit',
-                                            style: const TextStyle(
-                                              color: StoryJobTheme.textPrimary,
-                                              fontSize: 15.5,
-                                              fontWeight: FontWeight.w700,
-                                              height: 1.25,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            teamName,
-                                            style: const TextStyle(
-                                              color:
-                                                  StoryJobTheme.primaryViolet,
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          _buildInlineCardWave(match),
-                                          if (tags.isNotEmpty) ...[
-                                            const SizedBox(height: 8),
-                                            Wrap(
-                                              spacing: 6,
-                                              runSpacing: 4,
-                                              children: tags.map((tag) {
-                                                return Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 3,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: StoryJobTheme
-                                                        .cardSurfaceElevated,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            6),
-                                                  ),
-                                                  child: Text(
-                                                    tag,
-                                                    style: const TextStyle(
-                                                      color: StoryJobTheme
-                                                          .textSecondary,
-                                                      fontSize: 11,
-                                                    ),
-                                                  ),
-                                                );
-                                              }).toList(),
-                                            ),
                                           ],
-                                          const SizedBox(height: 10),
-                                          Text(
-                                            matchSnapshot.explainableSummary,
-                                            style: const TextStyle(
-                                              color:
-                                                  StoryJobTheme.textSecondary,
-                                              fontSize: 12,
-                                              height: 1.35,
-                                            ),
+                                        ),
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: palette.primaryViolet
+                                              .withValues(alpha: 0.42),
+                                          width: 0.9,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.fingerprint_rounded,
+                                            color: palette.cyanAccent,
+                                            size: 15,
                                           ),
-                                          const SizedBox(height: 14),
-                                          Semantics(
-                                            label:
-                                                'Kennenlernen und Details zu $teamName öffnen',
-                                            button: true,
-                                            child: SizedBox(
-                                              width: double.infinity,
-                                              height: 42,
-                                              child: ElevatedButton.icon(
-                                                onPressed: () =>
-                                                    _openDetail(match),
-                                                icon: const Icon(
-                                                  Icons
-                                                      .chat_bubble_outline_rounded,
-                                                  size: 15,
-                                                ),
-                                                label: const Text(
-                                                  'Kennenlernen',
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: 13.5,
-                                                  ),
-                                                ),
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor:
-                                                      StoryJobTheme.cyanAccent,
-                                                  foregroundColor:
-                                                      const Color(0xFF0A0B10),
-                                                  elevation: 0,
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            21),
-                                                  ),
-                                                ),
-                                              ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            dnaChipLabel,
+                                            style: TextStyle(
+                                              color: palette.textPrimary,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
-                                  ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            decoration: BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: palette.cardBorder,
+                                  width: 0.8,
                                 ),
                               ),
-                            );
-                          },
-                        );
-                      },
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: List.generate(_filters.length, (index) {
+                                final isSelected =
+                                    _selectedFilterIndex == index;
+                                return Semantics(
+                                  label: 'Filter ${_filters[index]}',
+                                  selected: isSelected,
+                                  button: true,
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      setState(
+                                          () => _selectedFilterIndex = index);
+                                    },
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                        horizontal: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        border: Border(
+                                          bottom: BorderSide(
+                                            color: isSelected
+                                                ? palette.cyanAccent
+                                                : Colors.transparent,
+                                            width: 2.0,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        _filters[index],
+                                        style: TextStyle(
+                                          color: isSelected
+                                              ? palette.cyanAccent
+                                              : palette.textSecondary,
+                                          fontSize: 13,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w700
+                                              : FontWeight.w400,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
+                          Expanded(
+                            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                                  stream: FirebaseFirestore.instance
+                                      .collection(sourceCollection)
+                                      .limit(30)
+                                      .snapshots(),
+                                  builder: (context, snapshot) {
+                                    if (snapshot.connectionState ==
+                                            ConnectionState.waiting &&
+                                        !snapshot.hasData) {
+                                      return Center(
+                                        child: CircularProgressIndicator(
+                                          color: palette.cyanAccent,
+                                          strokeWidth: 2,
+                                        ),
+                                      );
+                                    }
+
+                                    final mapped =
+                                        _mapDocsToMatches(snapshot.data);
+                                    final filteredMatches =
+                                        _getFilteredMatches(mapped);
+
+                                    if (filteredMatches.isEmpty) {
+                                      return _buildEmptyState(palette);
+                                    }
+
+                                    final featuredMatch = filteredMatches.first;
+                                    final featuredSnapshot =
+                                        _snapshotForMatch(featuredMatch);
+
+                                    MatchItem? firstAudioMatch;
+                                    for (final m in filteredMatches) {
+                                      if (((m['audioUrl'] as String?) ?? '')
+                                          .trim()
+                                          .isNotEmpty) {
+                                        firstAudioMatch = m;
+                                        break;
+                                      }
+                                    }
+
+                                    if (!_hasCelebratedInitialEncounter &&
+                                        featuredSnapshot.encounterMoment
+                                            .triggerSubtleConfetti) {
+                                      _hasCelebratedInitialEncounter = true;
+                                      WidgetsBinding.instance
+                                          .addPostFrameCallback((_) {
+                                        if (mounted) {
+                                          _confettiController.celebrate(
+                                              haptic: true);
+                                        }
+                                      });
+                                    }
+
+                                    final extraHeaderCount =
+                                        firstAudioMatch != null ? 2 : 1;
+
+                                    return ListView.separated(
+                                      physics: const ClampingScrollPhysics(),
+                                      padding: const EdgeInsets.fromLTRB(
+                                          16, 14, 16, 120),
+                                      itemCount: filteredMatches.length +
+                                          extraHeaderCount,
+                                      separatorBuilder: (_, __) =>
+                                          const SizedBox(height: 14),
+                                      itemBuilder: (context, index) {
+                                        if (index == 0) {
+                                          return ExplainableResonanceCard(
+                                            snapshot: featuredSnapshot,
+                                            partyDisplayName:
+                                                featuredMatch['team'] as String,
+                                            onUseMessageStarter: (starter) {
+                                              if (!_ensureAccountForDialog()) {
+                                                return;
+                                              }
+                                              _triggerSuccessPulse(
+                                                palette,
+                                                'Gesprächsimpuls übernommen.',
+                                              );
+                                              final teamName =
+                                                  featuredMatch['team']
+                                                      as String;
+                                              final cleanChatId =
+                                                  'chat_${teamName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}';
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute<void>(
+                                                  builder: (_) =>
+                                                      StoryDialogScreen(
+                                                    chatId: cleanChatId,
+                                                    targetName: teamName,
+                                                    roleContext:
+                                                        '${featuredMatch['role']} · $starter',
+                                                    matchScore: (featuredMatch[
+                                                                'matchScore']
+                                                            as String?) ??
+                                                        'Resonanz',
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                            onOpenFullDetails: () =>
+                                                _openDetail(
+                                                    featuredMatch, palette),
+                                          );
+                                        }
+
+                                        if (firstAudioMatch != null &&
+                                            index == 1) {
+                                          return _buildAudioWaveStage(
+                                              firstAudioMatch, palette);
+                                        }
+
+                                        final match = filteredMatches[
+                                            index - extraHeaderCount];
+                                        final matchId =
+                                            (match['id'] as String?) ??
+                                                '$index';
+                                        final matchSnapshot =
+                                            _snapshotForMatch(match);
+                                        final int score =
+                                            (match['score'] as int?) ?? 0;
+                                        final bool isSaved =
+                                            _savedMatchIds.contains(matchId);
+                                        final List<String> tags =
+                                            (match['tags'] as List<String>?) ??
+                                                const [];
+                                        final String teamName =
+                                            (match['team'] as String?) ??
+                                                'Team';
+
+                                        return InkWell(
+                                          onTap: () =>
+                                              _openDetail(match, palette),
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(16),
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                                colors: [
+                                                  palette.surfaceElevated
+                                                      .withValues(alpha: 0.94),
+                                                  palette.surfaceStandard
+                                                      .withValues(alpha: 0.92),
+                                                ],
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              border: Border.all(
+                                                color: palette.borderSubtle,
+                                                width: 0.8,
+                                              ),
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          Text(
+                                                            teamName,
+                                                            style: TextStyle(
+                                                              color: palette
+                                                                  .primaryViolet,
+                                                              fontSize: 12.5,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              height: 3),
+                                                          Text(
+                                                            (match['role']
+                                                                    as String?) ??
+                                                                'Zusammenarbeit',
+                                                            style: TextStyle(
+                                                              color: palette
+                                                                  .textPrimary,
+                                                              fontSize: 16,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                              height: 1.25,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              height: 3),
+                                                          Text(
+                                                            (match['location']
+                                                                    as String?) ??
+                                                                'Region',
+                                                            style: TextStyle(
+                                                              color: palette
+                                                                  .textSecondary,
+                                                              fontSize: 11.5,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    Semantics(
+                                                      label: isSaved
+                                                          ? 'Aus Merkliste entfernen'
+                                                          : 'Merken',
+                                                      button: true,
+                                                      child: IconButton(
+                                                        onPressed: () {
+                                                          setState(() {
+                                                            if (isSaved) {
+                                                              _savedMatchIds
+                                                                  .remove(
+                                                                      matchId);
+                                                            } else {
+                                                              _savedMatchIds
+                                                                  .add(matchId);
+                                                            }
+                                                          });
+                                                          if (!isSaved) {
+                                                            _triggerSuccessPulse(
+                                                              palette,
+                                                              '$teamName gemerkt.',
+                                                            );
+                                                          } else {
+                                                            HapticFeedback
+                                                                .selectionClick();
+                                                          }
+                                                        },
+                                                        icon: Icon(
+                                                          isSaved
+                                                              ? Icons
+                                                                  .bookmark_rounded
+                                                              : Icons
+                                                                  .bookmark_border_rounded,
+                                                          color: isSaved
+                                                              ? palette
+                                                                  .amberEnergy
+                                                              : palette
+                                                                  .textMuted,
+                                                          size: 22,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 12),
+                                                _buildScoreMeter(
+                                                    score, palette),
+                                                _buildInlineCardWave(
+                                                    match, palette),
+                                                if (tags.isNotEmpty) ...[
+                                                  const SizedBox(height: 10),
+                                                  Wrap(
+                                                    spacing: 6,
+                                                    runSpacing: 4,
+                                                    children: tags.map((tag) {
+                                                      return Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 3,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: palette
+                                                              .surfaceElevated,
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(6),
+                                                        ),
+                                                        child: Text(
+                                                          tag,
+                                                          style: TextStyle(
+                                                            color: palette
+                                                                .textSecondary,
+                                                            fontSize: 11,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    }).toList(),
+                                                  ),
+                                                ],
+                                                const SizedBox(height: 10),
+                                                Text(
+                                                  matchSnapshot
+                                                      .explainableSummary,
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color:
+                                                        palette.textSecondary,
+                                                    fontSize: 12,
+                                                    height: 1.35,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 14),
+                                                Semantics(
+                                                  label:
+                                                      'Einblick zu $teamName öffnen',
+                                                  button: true,
+                                                  child: SizedBox(
+                                                    width: double.infinity,
+                                                    height: 42,
+                                                    child: ElevatedButton.icon(
+                                                      onPressed: () =>
+                                                          _openDetail(
+                                                              match, palette),
+                                                      icon: const Icon(
+                                                        Icons
+                                                            .chat_bubble_outline_rounded,
+                                                        size: 15,
+                                                      ),
+                                                      label: const Text(
+                                                        'Einblick öffnen',
+                                                        style: TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          fontSize: 13.5,
+                                                        ),
+                                                      ),
+                                                      style: ElevatedButton
+                                                          .styleFrom(
+                                                        backgroundColor:
+                                                            palette.cyanAccent,
+                                                        foregroundColor: ctaFg,
+                                                        elevation: 0,
+                                                        shape:
+                                                            RoundedRectangleBorder(
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(21),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  },
+                                ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(StoryJobPalette palette) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.auto_awesome_rounded,
+            Icon(
+              Icons.tune_rounded,
               size: 40,
-              color: StoryJobTheme.cyanAccent,
+              color: palette.cyanAccent,
             ),
             const SizedBox(height: 14),
             Text(
               widget.isteam
-                  ? 'Noch keine passenden Talent-DNA-Profile in dieser Ansicht'
-                  : 'Noch keine passenden Team-DNA-Profile in dieser Ansicht',
+                  ? 'Noch keine passenden Profile in dieser Ansicht'
+                  : 'Noch keine passenden Teams in dieser Ansicht',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: StoryJobTheme.textPrimary,
+              style: TextStyle(
+                color: palette.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Schärfe deine DNA oder wechsle den Filter, sobald neue Profile aktiv sind.',
+            Text(
+              'Passe die DNA an oder wechsle den Filter, sobald neue Profile aktiv sind.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: StoryJobTheme.textSecondary,
+                color: palette.textSecondary,
                 fontSize: 13,
               ),
             ),

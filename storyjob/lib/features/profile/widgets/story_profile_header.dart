@@ -100,10 +100,13 @@ class StoryProfileHeader extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withValues(alpha: 0.40), // Oben für Status-Icons
-                        Colors.transparent,                   // Mitte klar
-                        StoryJobTheme.backgroundFor(context).withValues(alpha: 0.75),
-                        StoryJobTheme.backgroundFor(context),         // Unten 100% Slate Dark
+                        Colors.black
+                            .withValues(alpha: 0.40), // Oben für Status-Icons
+                        Colors.transparent, // Mitte klar
+                        StoryJobTheme.backgroundFor(context)
+                            .withValues(alpha: 0.75),
+                        StoryJobTheme.backgroundFor(
+                            context), // Unten 100% Slate Dark
                       ],
                       stops: [0.0, 0.35, 0.75, 1.0],
                     ),
@@ -156,11 +159,13 @@ class StoryProfileHeader extends StatelessWidget {
                               onEditBanner?.call();
                             },
                             child: Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.camera_alt_outlined, color: Colors.white, size: 15),
+                                  Icon(Icons.camera_alt_outlined,
+                                      color: Colors.white, size: 15),
                                   SizedBox(width: 6),
                                   Text(
                                     'Titelbild',
@@ -223,7 +228,8 @@ class StoryProfileHeader extends StatelessWidget {
                         ? Image.network(
                             avatarImageUrl!,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _buildInitials(context),
+                            errorBuilder: (_, __, ___) =>
+                                _buildInitials(context),
                           )
                         : _buildInitials(context),
                   ),
@@ -244,7 +250,8 @@ class StoryProfileHeader extends StatelessWidget {
                       width: 30,
                       height: 30,
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.surfaceFor(context, elevated: true),
+                        color:
+                            StoryJobTheme.surfaceFor(context, elevated: true),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: StoryJobTheme.borderFor(context),
@@ -282,10 +289,3 @@ class StoryProfileHeader extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-

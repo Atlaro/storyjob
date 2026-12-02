@@ -29,7 +29,8 @@ class LegalLicensesModal extends StatelessWidget {
             height: MediaQuery.of(context).size.height * 0.82,
             decoration: BoxDecoration(
               color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.98),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(28)),
               border: const Border(
                 top: BorderSide(color: StoryJobTheme.cardBorder, width: 0.8),
               ),
@@ -62,14 +63,16 @@ class LegalLicensesModal extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, color: StoryJobTheme.textMuted, size: 22),
+                        icon: const Icon(Icons.close_rounded,
+                            color: StoryJobTheme.textMuted, size: 22),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ],
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
@@ -86,8 +89,10 @@ class LegalLicensesModal extends StatelessWidget {
                       indicatorSize: TabBarIndicatorSize.tab,
                       labelColor: Colors.white,
                       unselectedLabelColor: StoryJobTheme.textSecondary,
-                      labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                      labelStyle: const TextStyle(
+                          fontWeight: FontWeight.w600, fontSize: 13),
+                      unselectedLabelStyle: const TextStyle(
+                          fontWeight: FontWeight.w500, fontSize: 13),
                       dividerColor: Colors.transparent,
                       tabs: const [
                         Tab(text: 'Impressum'),
@@ -110,7 +115,8 @@ class LegalLicensesModal extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: StoryJobTheme.cardSurface,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: StoryJobTheme.cardBorder),
+                              border:
+                                  Border.all(color: StoryJobTheme.cardBorder),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,7 +132,10 @@ class LegalLicensesModal extends StatelessWidget {
                                 SizedBox(height: 2),
                                 Text(
                                   'Human Opportunity Network • Stand 2026',
-                                  style: TextStyle(color: StoryJobTheme.cyanAccent, fontSize: 12, fontWeight: FontWeight.w500),
+                                  style: TextStyle(
+                                      color: StoryJobTheme.cyanAccent,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500),
                                 ),
                                 SizedBox(height: 16),
                                 Text(
@@ -164,13 +173,18 @@ class LegalLicensesModal extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
                         physics: const BouncingScrollPhysics(),
                         children: [
-                          _buildLicenseItem('Flutter SDK', 'Google LLC', 'BSD-3-Clause'),
-                          _buildLicenseItem('firebase_core', 'Firebase / Google', 'BSD-3-Clause'),
-                          _buildLicenseItem('cloud_firestore', 'Firebase / Google', 'BSD-3-Clause'),
+                          _buildLicenseItem(
+                              'Flutter SDK', 'Google LLC', 'BSD-3-Clause'),
+                          _buildLicenseItem('firebase_core',
+                              'Firebase / Google', 'BSD-3-Clause'),
+                          _buildLicenseItem('cloud_firestore',
+                              'Firebase / Google', 'BSD-3-Clause'),
                           _buildLicenseItem('record', 'Lukas Klingsbo', 'MIT'),
                           _buildLicenseItem('audioplayers', 'Blue Fire', 'MIT'),
-                          _buildLicenseItem('confetti', 'Funwithflutter', 'MIT'),
-                          _buildLicenseItem('shared_preferences', 'Flutter Team', 'BSD-3-Clause'),
+                          _buildLicenseItem(
+                              'confetti', 'Funwithflutter', 'MIT'),
+                          _buildLicenseItem('shared_preferences',
+                              'Flutter Team', 'BSD-3-Clause'),
                           const SizedBox(height: 14),
                           Center(
                             child: TextButton.icon(
@@ -182,7 +196,8 @@ class LegalLicensesModal extends StatelessWidget {
                                   applicationVersion: '1.0.0',
                                 );
                               },
-                              icon: const Icon(Icons.open_in_new_rounded, size: 15, color: StoryJobTheme.cyanAccent),
+                              icon: const Icon(Icons.open_in_new_rounded,
+                                  size: 15, color: StoryJobTheme.cyanAccent),
                               label: const Text(
                                 'Vollständige Lizenztexte öffnen',
                                 style: TextStyle(
@@ -233,7 +248,8 @@ class LegalLicensesModal extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   author,
-                  style: const TextStyle(color: StoryJobTheme.textSecondary, fontSize: 11.5),
+                  style: const TextStyle(
+                      color: StoryJobTheme.textSecondary, fontSize: 11.5),
                 ),
               ],
             ),

@@ -2,11 +2,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:storyjob/core/theme/storyjob_theme.dart';
 import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
+import 'package:storyjob/features/auth/screens/guest_upgrade_screen.dart';
 
 enum VoiceRecordState { idle, countdown, recording, paused, review }
 
@@ -51,13 +53,13 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
         ? const [
             '„Was macht eure Zusammenarbeit im Alltag wirklich besonders?“',
             '„Wofür steht euer Team, wenn es mal anspruchsvoll wird?“',
-            '„Welchen Menschen gebt ihr Raum, sich zu entfalten?“',
-            '„Beschreibt eure Teamkultur in drei Worten – und warum?“',
+            '„Welchen Menschen gebt ihr Raum, euch kennenzulernen?“',
+            '„Beschreibt eure Zusammenarbeit und Arbeitsweise in drei Punkten – und warum?“',
           ]
         : const [
             '„Erzähl von einem prägenden Moment und was dich im Alltag antreibt.“',
-            '„Welchen Wert wünschst du dir in der Zusammenarbeit am meisten?“',
-            '„Was hast du aus einem schwierigen Projekt für dich mitgenommen?“',
+            '„Welchen Ankerpunkt wünschst du dir in der Zusammenarbeit am meisten?“',
+            '„Was hast du aus einem anspruchsvollen Projekt für dich mitgenommen?“',
             '„Wie sieht ein Arbeitsalltag aus, in dem du gern Verantwortung übernimmst?“',
           ];
 
@@ -109,6 +111,20 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
     super.dispose();
   }
 
+  bool _ensureAccountForVoice() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.isAnonymous) {
+      HapticFeedback.lightImpact();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const GuestUpgradeScreen(),
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
   void _shuffleImpulse() {
     HapticFeedback.lightImpact();
     setState(() {
@@ -117,6 +133,7 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
   }
 
   void _startCountdown() {
+    if (!_ensureAccountForVoice()) return;
     _countdownTimer?.cancel();
     HapticFeedback.selectionClick();
     setState(() {
@@ -140,6 +157,7 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
   }
 
   void _startRecording({required bool resume}) {
+    if (!resume && !_ensureAccountForVoice()) return;
     HapticFeedback.heavyImpact();
     setState(() {
       _currentState = VoiceRecordState.recording;
@@ -239,11 +257,14 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
         final secondaryAccent = palette.isLightAiry
             ? const Color(0xFF2563EB)
             : StoryJobTheme.primaryViolet;
+        final isBrightAccent = accent.computeLuminance() > 0.45;
+        final actionFg =
+            isBrightAccent ? const Color(0xFF0A0B10) : Colors.white;
 
         Duration currentDuration = Duration.zero;
         if (isRecording || isPaused) {
-          currentDuration =
-              _recordDurationController.duration! * _recordDurationController.value;
+          currentDuration = _recordDurationController.duration! *
+              _recordDurationController.value;
         } else if (isReview) {
           currentDuration =
               _playbackController.duration! * _playbackController.value;
@@ -331,8 +352,17 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
                                     letterSpacing: 1.2,
                                   ),
                                 ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${_impulseIndex + 1}/${_impulses.length}',
+                                  style: TextStyle(
+                                    color: palette.mutedText,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                                 if (!isRecording && !isCountdown) ...[
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 6),
                                   InkWell(
                                     borderRadius: BorderRadius.circular(12),
                                     onTap: _shuffleImpulse,
@@ -389,7 +419,8 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(
                             color: isRecording
-                                ? const Color(0xFFDC2626).withValues(alpha: 0.55)
+                                ? const Color(0xFFDC2626)
+                                    .withValues(alpha: 0.55)
                                 : palette.borderSubtle,
                           ),
                         ),
@@ -403,7 +434,7 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
                                       : isPaused
                                           ? 'Kurz pausiert'
                                           : isReview
-                                              ? 'Deine Aufnahme ist bereit'
+                                              ? 'Aufnahme bereit'
                                               : 'Tippe zum Einsprechen',
                               style: TextStyle(
                                 color: palette.secondaryText,
@@ -547,6 +578,9 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
                                   child: isReview
                                       ? FilledButton.icon(
                                           onPressed: () {
+                                            if (!_ensureAccountForVoice()) {
+                                              return;
+                                            }
                                             HapticFeedback.mediumImpact();
                                             Navigator.pop(
                                               context,
@@ -555,9 +589,7 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
                                           },
                                           style: FilledButton.styleFrom(
                                             backgroundColor: accent,
-                                            foregroundColor: palette.isLightAiry
-                                                ? Colors.white
-                                                : StoryJobTheme.backgroundBase,
+                                            foregroundColor: actionFg,
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 12,
                                               vertical: 10,
@@ -582,7 +614,7 @@ class _VoiceStoryRecorderScreenState extends State<VoiceStoryRecorderScreen>
                             if (_currentState == VoiceRecordState.idle) ...[
                               const SizedBox(height: 16),
                               Text(
-                                'Vorschau-Modus ohne Audio-Upload – du kannst auch direkt Text hinterlegen.',
+                                'Vorschau-Modus – du kannst zusätzlich eine Kernaussage notieren.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: palette.mutedText,
@@ -746,7 +778,6 @@ class _SmoothWavePainter extends CustomPainter {
     for (int i = 0; i <= steps; i++) {
       final t = i / steps;
       final x = 8 + t * (size.width - 16);
-      // Glatte Einhüllende, damit die Welle an den Rändern sanft ausläuft
       final envelope = math.sin(t * math.pi);
       final wave = math.sin((t * 4.5 * math.pi) + theta) +
           0.45 * math.cos((t * 2.5 * math.pi) - theta * 1.4);

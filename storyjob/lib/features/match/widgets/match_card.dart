@@ -45,7 +45,8 @@ class _MatchCardState extends State<MatchCard> {
       await AudioService.stopAudio();
       if (mounted) setState(() => _isPlayingAudio = false);
     } else {
-      if (widget.audioSnippetUrl != null && widget.audioSnippetUrl!.isNotEmpty) {
+      if (widget.audioSnippetUrl != null &&
+          widget.audioSnippetUrl!.isNotEmpty) {
         await AudioService.playAudio(widget.audioSnippetUrl!);
       }
       if (mounted) setState(() => _isPlayingAudio = true);
@@ -105,9 +106,11 @@ class _MatchCardState extends State<MatchCard> {
                       height: 44,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: StoryJobTheme.primaryViolet.withValues(alpha: 0.18),
+                        color:
+                            StoryJobTheme.primaryViolet.withValues(alpha: 0.18),
                         border: Border.all(
-                          color: StoryJobTheme.primaryViolet.withValues(alpha: 0.40),
+                          color: StoryJobTheme.primaryViolet
+                              .withValues(alpha: 0.40),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -152,7 +155,8 @@ class _MatchCardState extends State<MatchCard> {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: StoryJobTheme.cyanAccent.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(16),
@@ -173,7 +177,8 @@ class _MatchCardState extends State<MatchCard> {
           ),
 
           // Werte-Passung-Begründung
-          if (widget.resonanceReason != null && widget.resonanceReason!.isNotEmpty) ...[
+          if (widget.resonanceReason != null &&
+              widget.resonanceReason!.isNotEmpty) ...[
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(12),
@@ -214,7 +219,8 @@ class _MatchCardState extends State<MatchCard> {
             GestureDetector(
               onTap: _toggleAudio,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: BoxDecoration(
                   color: _isPlayingAudio
                       ? StoryJobTheme.cyanAccent.withValues(alpha: 0.12)
@@ -229,16 +235,22 @@ class _MatchCardState extends State<MatchCard> {
                 child: Row(
                   children: [
                     Icon(
-                      _isPlayingAudio ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      _isPlayingAudio
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
                       color: StoryJobTheme.cyanAccent,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        _isPlayingAudio ? 'Audio-Spark läuft...' : 'Audio-DNA anhören',
+                        _isPlayingAudio
+                            ? 'Audio-Spark läuft...'
+                            : 'Audio-DNA anhören',
                         style: TextStyle(
-                          color: _isPlayingAudio ? StoryJobTheme.cyanAccent : StoryJobTheme.textPrimary,
+                          color: _isPlayingAudio
+                              ? StoryJobTheme.cyanAccent
+                              : StoryJobTheme.textPrimary,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -268,18 +280,22 @@ class _MatchCardState extends State<MatchCard> {
               runSpacing: 6,
               children: [
                 ...widget.sharedValues.map((val) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.champagneGold.withValues(alpha: 0.14),
+                        color:
+                            StoryJobTheme.champagneGold.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: StoryJobTheme.champagneGold.withValues(alpha: 0.35),
+                          color: StoryJobTheme.champagneGold
+                              .withValues(alpha: 0.35),
                         ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.check_rounded, size: 12, color: StoryJobTheme.champagneGold),
+                          const Icon(Icons.check_rounded,
+                              size: 12, color: StoryJobTheme.champagneGold),
                           const SizedBox(width: 4),
                           Text(
                             val,
@@ -293,18 +309,22 @@ class _MatchCardState extends State<MatchCard> {
                       ),
                     )),
                 ...widget.sharedCommunities.map((comm) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.emeraldGreen.withValues(alpha: 0.14),
+                        color:
+                            StoryJobTheme.emeraldGreen.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: StoryJobTheme.emeraldGreen.withValues(alpha: 0.35),
+                          color: StoryJobTheme.emeraldGreen
+                              .withValues(alpha: 0.35),
                         ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.volunteer_activism_rounded, size: 11, color: StoryJobTheme.emeraldGreen),
+                          const Icon(Icons.volunteer_activism_rounded,
+                              size: 11, color: StoryJobTheme.emeraldGreen),
                           const SizedBox(width: 4),
                           Text(
                             comm,
@@ -318,7 +338,8 @@ class _MatchCardState extends State<MatchCard> {
                       ),
                     )),
                 ...widget.interests.map((interest) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(
                         color: StoryJobTheme.cardSurface,
                         borderRadius: BorderRadius.circular(12),
@@ -326,7 +347,8 @@ class _MatchCardState extends State<MatchCard> {
                       ),
                       child: Text(
                         interest,
-                        style: const TextStyle(fontSize: 11, color: StoryJobTheme.textSecondary),
+                        style: const TextStyle(
+                            fontSize: 11, color: StoryJobTheme.textSecondary),
                       ),
                     )),
               ],
@@ -344,7 +366,8 @@ class _MatchCardState extends State<MatchCard> {
                 backgroundColor: StoryJobTheme.primaryViolet,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24)),
               ),
               onPressed: () {
                 HapticFeedback.mediumImpact();

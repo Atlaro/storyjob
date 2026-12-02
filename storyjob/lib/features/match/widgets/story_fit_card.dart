@@ -99,7 +99,8 @@ class StoryResonanceMirrorCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: StoryJobTheme.cyanAccent.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(16),
@@ -110,7 +111,8 @@ class StoryResonanceMirrorCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.bolt_rounded, size: 16, color: StoryJobTheme.cyanAccent),
+                    const Icon(Icons.bolt_rounded,
+                        size: 16, color: StoryJobTheme.cyanAccent),
                     const SizedBox(width: 4),
                     Text(
                       displayScore,
@@ -142,7 +144,8 @@ class StoryResonanceMirrorCard extends StatelessWidget {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.auto_awesome_rounded, color: StoryJobTheme.primaryViolet, size: 14),
+                    Icon(Icons.auto_awesome_rounded,
+                        color: StoryJobTheme.primaryViolet, size: 14),
                     SizedBox(width: 6),
                     Text(
                       'WARUM ES MENSCHLICH PASST',
@@ -186,7 +189,8 @@ class StoryResonanceMirrorCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(dim.icon, size: 14, color: StoryJobTheme.textSecondary),
+                        Icon(dim.icon,
+                            size: 14, color: StoryJobTheme.textSecondary),
                         const SizedBox(width: 8),
                         Text(
                           dim.label,
@@ -234,7 +238,8 @@ class StoryResonanceMirrorCard extends StatelessWidget {
             runSpacing: 6,
             children: sharedValues.map((val) {
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: StoryJobTheme.cardSurface,
                   borderRadius: BorderRadius.circular(12),
@@ -243,7 +248,8 @@ class StoryResonanceMirrorCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.check_rounded, size: 12, color: StoryJobTheme.cyanAccent),
+                    const Icon(Icons.check_rounded,
+                        size: 12, color: StoryJobTheme.cyanAccent),
                     const SizedBox(width: 4),
                     Text(
                       val,

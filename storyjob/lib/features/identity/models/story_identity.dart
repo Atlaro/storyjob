@@ -62,7 +62,8 @@ class StoryIdentity {
   }
 
   List<String> findSharedCommunities(StoryIdentity other) {
-    final otherSet = other.communities.map((c) => c.trim().toLowerCase()).toSet();
+    final otherSet =
+        other.communities.map((c) => c.trim().toLowerCase()).toSet();
     return communities
         .where((c) => otherSet.contains(c.trim().toLowerCase()))
         .toList();

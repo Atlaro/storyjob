@@ -48,7 +48,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
     }
   }
 
-  Future<void> _setupCameraController(CameraDescription cameraDescription) async {
+  Future<void> _setupCameraController(
+      CameraDescription cameraDescription) async {
     final prevController = _cameraController;
     final CameraController controller = CameraController(
       cameraDescription,
@@ -124,7 +125,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
 
     String videoPath = '';
 
-    if (_cameraController != null && _cameraController!.value.isRecordingVideo) {
+    if (_cameraController != null &&
+        _cameraController!.value.isRecordingVideo) {
       try {
         final XFile videoFile = await _cameraController!.stopVideoRecording();
         videoPath = videoFile.path;
@@ -139,7 +141,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
       _isRecording = false;
     });
 
-    final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
+    final currentUserId =
+        FirebaseAuth.instance.currentUser?.uid ?? 'guest_user';
 
     Navigator.pushReplacement(
       context,
@@ -232,7 +235,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.85),
+                        color: StoryJobTheme.cardSurfaceElevated
+                            .withValues(alpha: 0.85),
                         shape: BoxShape.circle,
                         border: Border.all(color: StoryJobTheme.cardBorder),
                       ),
@@ -242,16 +246,19 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                           HapticFeedback.lightImpact();
                           Navigator.of(context).pop();
                         },
-                        icon: const Icon(Icons.close_rounded, color: StoryJobTheme.textPrimary, size: 20),
+                        icon: const Icon(Icons.close_rounded,
+                            color: StoryJobTheme.textPrimary, size: 20),
                       ),
                     ),
                   ),
 
                   // Timer-Pille
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
-                      color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.90),
+                      color: StoryJobTheme.cardSurfaceElevated
+                          .withValues(alpha: 0.90),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: _isRecording
@@ -302,7 +309,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.85),
+                        color: StoryJobTheme.cardSurfaceElevated
+                            .withValues(alpha: 0.85),
                         shape: BoxShape.circle,
                         border: Border.all(color: StoryJobTheme.cardBorder),
                       ),
@@ -311,7 +319,9 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                         onPressed: _isRecording ? null : _switchCamera,
                         icon: Icon(
                           Icons.flip_camera_ios_rounded,
-                          color: _isRecording ? StoryJobTheme.textMuted : StoryJobTheme.textPrimary,
+                          color: _isRecording
+                              ? StoryJobTheme.textMuted
+                              : StoryJobTheme.textPrimary,
                           size: 19,
                         ),
                       ),
@@ -332,7 +342,9 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Semantics(
-                      label: _isRecording ? 'Videoaufnahme stoppen' : 'Videoaufnahme starten',
+                      label: _isRecording
+                          ? 'Videoaufnahme stoppen'
+                          : 'Videoaufnahme starten',
                       button: true,
                       child: GestureDetector(
                         onTap: _toggleRecording,
@@ -341,11 +353,14 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                           height: 84,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: StoryJobTheme.cardSurfaceElevated.withValues(alpha: 0.70),
+                            color: StoryJobTheme.cardSurfaceElevated
+                                .withValues(alpha: 0.70),
                             border: Border.all(
                               color: _isRecording
-                                  ? const Color(0xFFEF4444).withValues(alpha: 0.70)
-                                  : StoryJobTheme.primaryViolet.withValues(alpha: 0.60),
+                                  ? const Color(0xFFEF4444)
+                                      .withValues(alpha: 0.70)
+                                  : StoryJobTheme.primaryViolet
+                                      .withValues(alpha: 0.60),
                               width: 2.0,
                             ),
                             boxShadow: [
@@ -368,7 +383,8 @@ class _VideoRecordingScreenState extends State<VideoRecordingScreen>
                                 color: _isRecording
                                     ? const Color(0xFFEF4444)
                                     : StoryJobTheme.primaryViolet,
-                                borderRadius: BorderRadius.circular(_isRecording ? 8 : 32),
+                                borderRadius: BorderRadius.circular(
+                                    _isRecording ? 8 : 32),
                               ),
                             ),
                           ),

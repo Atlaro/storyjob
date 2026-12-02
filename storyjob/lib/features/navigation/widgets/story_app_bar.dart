@@ -92,86 +92,96 @@ class StoryAppBar extends StatelessWidget implements PreferredSizeWidget {
             actions: actions ??
                 (showChatAction
                     ? [
-                        StreamBuilder<QuerySnapshot>(
-                          stream: currentUserId != null
-                              ? FirebaseFirestore.instance
-                                  .collection('dialogs')
-                                  .where('participants', arrayContains: currentUserId)
-                                  .where('hasUnread', isEqualTo: true)
-                                  .snapshots()
-                              : const Stream.empty(),
-                          builder: (context, snapshot) {
-                            final hasUnread = snapshot.hasData && snapshot.data!.docs.isNotEmpty;
+                        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                              stream: currentUserId != null
+                                  ? FirebaseFirestore.instance
+                                      .collection('dialogs')
+                                      .where('participants',
+                                          arrayContains: currentUserId)
+                                      .where('hasUnread', isEqualTo: true)
+                                      .snapshots()
+                                  : const Stream.empty(),
+                              builder: (context, snapshot) {
+                                final hasUnread = snapshot.hasData &&
+                                    snapshot.data!.docs.isNotEmpty;
 
-                            return Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                IconButton(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                                  icon: Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: StoryJobTheme.cardSurfaceElevated,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: hasUnread
-                                            ? StoryJobTheme.cyanAccent.withValues(alpha: 0.6)
-                                            : StoryJobTheme.primaryViolet.withValues(alpha: 0.35),
-                                        width: 0.8,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: (hasUnread
-                                                  ? StoryJobTheme.cyanAccent
-                                                  : StoryJobTheme.primaryViolet)
-                                              .withValues(alpha: 0.22),
-                                          blurRadius: 10,
-                                        ),
-                                      ],
-                                    ),
-                                    child: const Icon(
-                                      Icons.forum_rounded,
-                                      color: StoryJobTheme.cyanAccent,
-                                      size: 18,
-                                    ),
-                                  ),
-                                  onPressed: () {
-                                    HapticFeedback.selectionClick();
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => const DialogListScreen(),
-                                      ),
-                                    );
-                                  },
-                                  tooltip: 'Meine StoryDialoge',
-                                ),
-                                if (hasUnread)
-                                  Positioned(
-                                    top: 10,
-                                    right: 12,
-                                    child: Container(
-                                      width: 9,
-                                      height: 9,
-                                      decoration: BoxDecoration(
-                                        color: StoryJobTheme.cyanAccent,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: StoryJobTheme.backgroundBase,
-                                          width: 0.8,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: StoryJobTheme.cyanAccent.withValues(alpha: 0.8),
-                                            blurRadius: 6,
+                                return Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    IconButton(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10),
+                                      icon: Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color:
+                                              StoryJobTheme.cardSurfaceElevated,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: hasUnread
+                                                ? StoryJobTheme.cyanAccent
+                                                    .withValues(alpha: 0.6)
+                                                : StoryJobTheme.primaryViolet
+                                                    .withValues(alpha: 0.35),
+                                            width: 0.8,
                                           ),
-                                        ],
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: (hasUnread
+                                                      ? StoryJobTheme.cyanAccent
+                                                      : StoryJobTheme
+                                                          .primaryViolet)
+                                                  .withValues(alpha: 0.22),
+                                              blurRadius: 10,
+                                            ),
+                                          ],
+                                        ),
+                                        child: const Icon(
+                                          Icons.forum_rounded,
+                                          color: StoryJobTheme.cyanAccent,
+                                          size: 18,
+                                        ),
                                       ),
+                                      onPressed: () {
+                                        HapticFeedback.selectionClick();
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const DialogListScreen(),
+                                          ),
+                                        );
+                                      },
+                                      tooltip: 'Meine StoryDialoge',
                                     ),
-                                  ),
-                              ],
-                            );
-                          },
-                        ),
+                                    if (hasUnread)
+                                      Positioned(
+                                        top: 10,
+                                        right: 12,
+                                        child: Container(
+                                          width: 9,
+                                          height: 9,
+                                          decoration: BoxDecoration(
+                                            color: StoryJobTheme.cyanAccent,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color:
+                                                  StoryJobTheme.backgroundBase,
+                                              width: 0.8,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: StoryJobTheme.cyanAccent
+                                                    .withValues(alpha: 0.8),
+                                                blurRadius: 6,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
                         const SizedBox(width: 8),
                       ]
                     : null),

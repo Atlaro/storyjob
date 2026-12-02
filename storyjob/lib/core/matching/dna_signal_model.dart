@@ -75,8 +75,7 @@ class DnaAxisCatalog {
     title: 'Eigenständigkeit & Rahmen',
     lowEndLabel: 'Klare Orientierung & enge Abstimmung',
     highEndLabel: 'Hoher eigener Entscheidungs- & Gestaltungsspielraum',
-    neutralExplanation:
-        'Beschreibt erwartete Entscheidungsräume im Alltag.',
+    neutralExplanation: 'Beschreibt erwartete Entscheidungsräume im Alltag.',
   );
 
   static const AxisDescriptor collaborationFocus = AxisDescriptor(
@@ -145,7 +144,8 @@ class DnaSystemInterpretation {
   final List<String> canonicalCoreValues;
   final int unknownValueCount;
   final String canonVersion;
-  final double signalConfidence; // 0.0 .. 1.0 (Belastbarkeit der Daten, nicht Wert der Person)
+  final double
+      signalConfidence; // 0.0 .. 1.0 (Belastbarkeit der Daten, nicht Wert der Person)
   final List<String> missingContextNotes;
   final bool isPreliminaryAndEditable;
 

@@ -1,8 +1,12 @@
 // lib/features/identity/screens/motivators_screen.dart
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
+import 'package:storyjob/core/widgets/glow_orb.dart';
+import 'package:storyjob/features/auth/screens/guest_upgrade_screen.dart';
 import 'package:storyjob/features/identity/models/story_identity.dart';
 import 'package:storyjob/features/identity/services/story_identity_service.dart';
 
@@ -22,13 +26,14 @@ class MotivatorsScreen extends StatefulWidget {
 
 class _MotivatorsScreenState extends State<MotivatorsScreen> {
   final StoryIdentityService _identityService = StoryIdentityService();
-  final TextEditingController _customMotivatorController = TextEditingController();
+  final TextEditingController _customMotivatorController =
+      TextEditingController();
 
   late List<String> _selectedMotivators;
 
-  final List<String> _availableMotivators = [
+  final List<String> _availableMotivators = const [
     'Sinnstiftende Aufgaben & echter Nutzen',
-    'Freiheit & eigenverantwortliches Arbeiten',
+    'Freiraum & eigenverantwortliches Arbeiten',
     'Sichtbare Ergebnisse & echtes Handwerk',
     'Zusammenhalt & verlässliche Gemeinschaft',
     'Persönliches Wachstum & Neues lernen',
@@ -42,7 +47,7 @@ class _MotivatorsScreenState extends State<MotivatorsScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedMotivators = List.from(widget.currentIdentity.motivators);
+    _selectedMotivators = List<String>.from(widget.currentIdentity.motivators);
   }
 
   @override
@@ -73,7 +78,23 @@ class _MotivatorsScreenState extends State<MotivatorsScreen> {
     }
   }
 
-  Future<void> _saveAndReturn() async {
+  bool _ensureAccountForPersist() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (widget.userId.isEmpty || user == null || user.isAnonymous) {
+      HapticFeedback.lightImpact();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const GuestUpgradeScreen(),
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> _saveAndReturn(StoryJobPalette palette) async {
+    if (!_ensureAccountForPersist()) return;
+
     HapticFeedback.mediumImpact();
     setState(() => _isSaving = true);
 
@@ -90,15 +111,19 @@ class _MotivatorsScreenState extends State<MotivatorsScreen> {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text(
-            'Motivatoren erfolgreich gespeichert ✨',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          content: Text(
+            'Motivatoren gespeichert.',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: palette.textPrimary,
+            ),
           ),
-          backgroundColor: const Color(0xFF1E222B),
+          backgroundColor: palette.cardSurfaceElevated,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: StoryJobTheme.cardBorder),
+            side: BorderSide(color: palette.cardBorder),
           ),
         ),
       );
@@ -106,7 +131,10 @@ class _MotivatorsScreenState extends State<MotivatorsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Fehler beim Speichern: $e', style: const TextStyle(fontSize: 13)),
+          content: Text(
+            'Fehler beim Speichern: $e',
+            style: const TextStyle(fontSize: 13, color: Colors.white),
+          ),
           backgroundColor: Colors.redAccent.withValues(alpha: 0.9),
           behavior: SnackBarBehavior.floating,
         ),
@@ -116,269 +144,389 @@ class _MotivatorsScreenState extends State<MotivatorsScreen> {
     }
   }
 
+  Widget _buildSelectionLine(StoryJobPalette palette, Color accent) {
+    final total = _availableMotivators.length;
+    final ratio = (_selectedMotivators.length / total).clamp(0.0, 1.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'MOTIVATOREN-AUSWAHL',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: palette.textMuted,
+                letterSpacing: 0.8,
+              ),
+            ),
+            Text(
+              '${_selectedMotivators.length} / $total',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: accent,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: ratio,
+            minHeight: 5,
+            backgroundColor: palette.borderSubtle,
+            valueColor: AlwaysStoppedAnimation<Color>(accent),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    const Color motivatorsAccent = StoryJobTheme.champagneGold;
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        const motivatorsAccent = StoryJobTheme.champagneGold;
+        final isBrightAccent = motivatorsAccent.computeLuminance() > 0.45;
+        final buttonFg =
+            isBrightAccent ? const Color(0xFF0A0B10) : Colors.white;
 
-    return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundBase,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: StoryJobTheme.textPrimary,
-            size: 18,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Deine Motivatoren',
-          style: TextStyle(
-            color: StoryJobTheme.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          TextButton(
-            onPressed: _isSaving ? null : _saveAndReturn,
-            child: _isSaving
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: motivatorsAccent),
-                  )
-                : const Text(
-                    'Fertig',
-                    style: TextStyle(
-                      color: motivatorsAccent,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18.0, 10.0, 18.0, 20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Was treibt dich im Kern an?',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: StoryJobTheme.textPrimary,
-                  letterSpacing: -0.3,
-                ),
+        return Scaffold(
+          backgroundColor: palette.backgroundBase,
+          appBar: AppBar(
+            leading: IconButton(
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: palette.textPrimary,
+                size: 18,
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Wähle Faktoren aus, die deine innere Motivation und Freude im Alltag tragen.',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: StoryJobTheme.textSecondary,
-                  height: 1.4,
-                ),
+              onPressed: () => Navigator.pop(context),
+            ),
+            title: Text(
+              'Deine Motivatoren',
+              style: TextStyle(
+                color: palette.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
               ),
-              const SizedBox(height: 16),
-
-              // FREITEXT: EIGENEN ANTREIBER HINZUFÜGEN
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-                decoration: BoxDecoration(
-                  color: StoryJobTheme.cardSurfaceElevated,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: StoryJobTheme.cardBorder),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.bolt_rounded, color: motivatorsAccent, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _customMotivatorController,
-                        style: const TextStyle(
-                          color: StoryJobTheme.textPrimary,
-                          fontSize: 13.5,
+            ),
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            actions: [
+              TextButton(
+                onPressed: _isSaving ? null : () => _saveAndReturn(palette),
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: motivatorsAccent,
                         ),
-                        decoration: const InputDecoration(
-                          hintText: 'Eigenen Antreiber eintragen...',
-                          hintStyle: TextStyle(
-                            color: StoryJobTheme.textMuted,
-                            fontSize: 13,
-                          ),
-                          border: InputBorder.none,
-                        ),
-                        onSubmitted: (_) => _addCustomMotivator(),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _addCustomMotivator,
-                      child: const Text(
-                        'Hinzufügen',
+                      )
+                    : const Text(
+                        'Fertig',
                         style: TextStyle(
                           color: motivatorsAccent,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12.5,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ),
-                  ],
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          body: Stack(
+            children: [
+              Positioned(
+                top: -70,
+                right: -50,
+                child: GlowOrb(
+                  color: motivatorsAccent,
+                  size: 220,
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // LISTE DER MOTIVATOREN
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: StoryJobTheme.cardSurfaceElevated,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: StoryJobTheme.cardBorder),
-                  ),
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18.0, 10.0, 18.0, 20.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_selectedMotivators.any((m) => !_availableMotivators.contains(m))) ...[
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(16, 10, 16, 6),
-                          child: Text(
-                            'Deine eigenen Antreiber:',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: StoryJobTheme.textMuted,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                      Text(
+                        'Was treibt dich im Kern an?',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: palette.textPrimary,
+                          letterSpacing: -0.4,
+                          height: 1.2,
                         ),
-                        ..._selectedMotivators.where((m) => !_availableMotivators.contains(m)).map((custom) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.check_circle_rounded, color: motivatorsAccent, size: 18),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    custom,
-                                    style: const TextStyle(
-                                      color: StoryJobTheme.textPrimary,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () => _toggleMotivator(custom),
-                                  child: const Icon(Icons.close_rounded, size: 16, color: StoryJobTheme.textMuted),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                        const Divider(
-                          height: 16,
-                          thickness: 0.8,
-                          indent: 16,
-                          endIndent: 16,
-                          color: StoryJobTheme.cardBorder,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Wähle Antreiber aus, die deine Freude und Ausdauer im Alltag tragen.',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: palette.textSecondary,
+                          height: 1.4,
                         ),
-                      ],
+                      ),
+                      const SizedBox(height: 14),
+                      _buildSelectionLine(palette, motivatorsAccent),
+                      const SizedBox(height: 14),
 
-                      ..._availableMotivators.map((motivator) {
-                        final isSelected = _selectedMotivators.contains(motivator);
-                        return InkWell(
-                          onTap: () => _toggleMotivator(motivator),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 22,
-                                  height: 22,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: isSelected
-                                        ? motivatorsAccent.withValues(alpha: 0.20)
-                                        : Colors.transparent,
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? motivatorsAccent
-                                          : StoryJobTheme.cardBorder,
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: isSelected
-                                      ? const Center(
-                                          child: Icon(
-                                            Icons.check_rounded,
-                                            size: 14,
-                                            color: motivatorsAccent,
-                                          ),
-                                        )
-                                      : null,
+                      // FREITEXT: EIGENEN ANTREIBER HINZUFÜGEN
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.cardSurfaceElevated
+                              .withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: palette.borderSubtle,
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.bolt_rounded,
+                              color: motivatorsAccent,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: _customMotivatorController,
+                                style: TextStyle(
+                                  color: palette.textPrimary,
+                                  fontSize: 13.5,
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Text(
-                                    motivator,
-                                    style: TextStyle(
-                                      color: isSelected
-                                          ? StoryJobTheme.textPrimary
-                                          : StoryJobTheme.textSecondary,
-                                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                                      fontSize: 14,
-                                    ),
+                                decoration: InputDecoration(
+                                  hintText: 'Eigenen Antreiber eintragen...',
+                                  hintStyle: TextStyle(
+                                    color: palette.textMuted,
+                                    fontSize: 13,
                                   ),
+                                  border: InputBorder.none,
                                 ),
+                                onSubmitted: (_) => _addCustomMotivator(),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _addCustomMotivator,
+                              child: const Text(
+                                'Hinzufügen',
+                                style: TextStyle(
+                                  color: motivatorsAccent,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // LISTE DER MOTIVATOREN
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                palette.surfaceElevated.withValues(alpha: 0.78),
+                                palette.surfaceStandard.withValues(alpha: 0.94),
                               ],
                             ),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: palette.borderSubtle,
+                              width: 0.8,
+                            ),
                           ),
-                        );
-                      }),
+                          child: ListView(
+                            physics: const ClampingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            children: [
+                              if (_selectedMotivators.any((m) =>
+                                  !_availableMotivators.contains(m))) ...[
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                                  child: Text(
+                                    'Eigene Antreiber:',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: palette.textMuted,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                ..._selectedMotivators
+                                    .where((m) =>
+                                        !_availableMotivators.contains(m))
+                                    .map((custom) {
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.check_circle_rounded,
+                                          color: motivatorsAccent,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            custom,
+                                            style: TextStyle(
+                                              color: palette.textPrimary,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 13.5,
+                                            ),
+                                          ),
+                                        ),
+                                        GestureDetector(
+                                          onTap: () => _toggleMotivator(custom),
+                                          child: Icon(
+                                            Icons.close_rounded,
+                                            size: 16,
+                                            color: palette.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                                Divider(
+                                  height: 16,
+                                  thickness: 0.8,
+                                  indent: 16,
+                                  endIndent: 16,
+                                  color: palette.borderSubtle,
+                                ),
+                              ],
+                              ..._availableMotivators.map((motivator) {
+                                final isSelected =
+                                    _selectedMotivators.contains(motivator);
+                                return InkWell(
+                                  onTap: () => _toggleMotivator(motivator),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 13,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        AnimatedContainer(
+                                          duration:
+                                              const Duration(milliseconds: 180),
+                                          width: 22,
+                                          height: 22,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: isSelected
+                                                ? motivatorsAccent.withValues(
+                                                    alpha: 0.20)
+                                                : Colors.transparent,
+                                            border: Border.all(
+                                              color: isSelected
+                                                  ? motivatorsAccent
+                                                  : palette.borderSubtle,
+                                              width: 0.9,
+                                            ),
+                                          ),
+                                          child: isSelected
+                                              ? const Center(
+                                                  child: Icon(
+                                                    Icons.check_rounded,
+                                                    size: 14,
+                                                    color: motivatorsAccent,
+                                                  ),
+                                                )
+                                              : null,
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Text(
+                                            motivator,
+                                            style: TextStyle(
+                                              color: isSelected
+                                                  ? palette.textPrimary
+                                                  : palette.textSecondary,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed:
+                              _isSaving ? null : () => _saveAndReturn(palette),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: motivatorsAccent,
+                            foregroundColor: buttonFg,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                          ),
+                          child: _isSaving
+                              ? SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    color: buttonFg,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Motivatoren sichern',
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
-
-              const SizedBox(height: 16),
-
-              SizedBox(
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _saveAndReturn,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: motivatorsAccent.withValues(alpha: 0.16),
-                    foregroundColor: motivatorsAccent,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      side: BorderSide(color: motivatorsAccent.withValues(alpha: 0.38)),
-                    ),
-                  ),
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(color: motivatorsAccent, strokeWidth: 2),
-                        )
-                      : const Text(
-                          'Motivatoren sichern ✨',
-                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
-                        ),
-                ),
-              ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

@@ -76,7 +76,8 @@ class StorySymbiosisService {
     );
 
     final participants = <String>[
-      if (currentUser?.uid != null && currentUser!.uid.isNotEmpty) currentUser.uid,
+      if (currentUser?.uid != null && currentUser!.uid.isNotEmpty)
+        currentUser.uid,
       if (recipientId != null && recipientId.isNotEmpty) recipientId,
     ];
 

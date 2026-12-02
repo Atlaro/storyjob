@@ -17,7 +17,8 @@ class BirthdayPopUpDialog extends StatelessWidget {
       context: context,
       barrierDismissible: true,
       barrierColor: Colors.black.withValues(alpha: 0.82),
-      builder: (BuildContext dialogContext) => BirthdayPopUpDialog(userName: userName),
+      builder: (BuildContext dialogContext) =>
+          BirthdayPopUpDialog(userName: userName),
     );
   }
 
@@ -65,7 +66,8 @@ class BirthdayPopUpDialog extends StatelessWidget {
                       gradient: StoryJobTheme.brandGradient,
                       boxShadow: [
                         BoxShadow(
-                          color: StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
+                          color:
+                              StoryJobTheme.cyanAccent.withValues(alpha: 0.35),
                           blurRadius: 18,
                           spreadRadius: 1,
                         ),
@@ -79,7 +81,6 @@ class BirthdayPopUpDialog extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-
                   Text(
                     'Alles Gute zum Geburtstag,\n$userName!',
                     textAlign: TextAlign.center,
@@ -102,7 +103,6 @@ class BirthdayPopUpDialog extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
@@ -119,7 +119,8 @@ class BirthdayPopUpDialog extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: const [
-                            Icon(Icons.auto_awesome_rounded, color: StoryJobTheme.cyanAccent, size: 15),
+                            Icon(Icons.auto_awesome_rounded,
+                                color: StoryJobTheme.cyanAccent, size: 15),
                             SizedBox(width: 6),
                             Text(
                               'Deine StoryJob DNA®',
@@ -158,7 +159,6 @@ class BirthdayPopUpDialog extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-
                   SizedBox(
                     width: double.infinity,
                     height: 48,
@@ -188,7 +188,6 @@ class BirthdayPopUpDialog extends StatelessWidget {
                 ],
               ),
             ),
-
             Positioned(
               top: 12,
               right: 12,

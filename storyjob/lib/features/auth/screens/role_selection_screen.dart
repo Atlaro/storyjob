@@ -4,127 +4,185 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:storyjob/core/theme/storyjob_theme.dart';
+import 'package:storyjob/core/theme/storyjob_theme_controller.dart';
 import 'package:storyjob/core/widgets/glow_orb.dart';
 import 'package:storyjob/features/auth/screens/dna_auth_screen.dart';
 
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
 
+  Widget _buildBrandLogo(StoryJobPalette palette) {
+    final isDark = !palette.isLightAiry;
+    final primaryAsset = isDark
+        ? 'assets/images/splash/branding_dark.png'
+        : 'assets/images/splash/branding.png';
+    final fallbackAsset = isDark
+        ? 'assets/images/splash/branding.png'
+        : 'assets/images/splash/branding_dark.png';
+
+    return SizedBox(
+      height: 44,
+      child: Image.asset(
+        primaryAsset,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Image.asset(
+          fallbackAsset,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => Text(
+            'StoryJob®',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: palette.textPrimary,
+              letterSpacing: -0.5,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: StoryJobTheme.backgroundFor(context),
-      body: Stack(
-        children: [
-          Positioned(
-            top: -80,
-            right: -60,
-            child: GlowOrb(
-              color: StoryJobTheme.accentSecondaryFor(context),
-              size: 280,
-            ),
-          ),
-          Positioned(
-            bottom: -80,
-            left: -60,
-            child: GlowOrb(
-              color: StoryJobTheme.accentPrimaryFor(context),
-              size: 280,
-            ),
-          ),
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 460),
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(24, 14, 24, 24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Center(
-                        child: Image.asset(
-                          'assets/images/splash/Branding.png',
-                          width: 280,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Text(
-                            'StoryJob®',
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
-                              color: StoryJobTheme.textPrimaryFor(context),
-                              letterSpacing: -0.5,
+    return ListenableBuilder(
+      listenable: StoryJobThemeController.instance,
+      builder: (context, _) {
+        final palette = StoryJobPalette.resolve(context);
+        final talentAccent = palette.cyanAccent;
+        final teamAccent = palette.primaryViolet;
+
+        return Scaffold(
+          backgroundColor: palette.backgroundBase,
+          body: Stack(
+            children: [
+              Positioned(
+                top: -80,
+                right: -60,
+                child: GlowOrb(
+                  color: talentAccent,
+                  size: 280,
+                ),
+              ),
+              Positioned(
+                bottom: -80,
+                left: -60,
+                child: GlowOrb(
+                  color: teamAccent,
+                  size: 280,
+                ),
+              ),
+              SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          IconButton(
+                            tooltip: 'Darstellung wechseln',
+                            icon: Icon(
+                              palette.isLightAiry
+                                  ? Icons.dark_mode_outlined
+                                  : Icons.light_mode_outlined,
+                              color: palette.textSecondary,
+                              size: 20,
+                            ),
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              StoryJobThemeController.instance.cycleMode();
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 460),
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Center(child: _buildBrandLogo(palette)),
+                                const SizedBox(height: 20),
+                                Text(
+                                  'Potenzial sichtbar machen.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w800,
+                                    color: palette.textPrimary,
+                                    letterSpacing: -0.5,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Stimme, Werte und Arbeitsweise auf Augenhöhe.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: palette.textSecondary,
+                                    height: 1.4,
+                                  ),
+                                ),
+                                const SizedBox(height: 26),
+
+                                // 1. StoryJob® DNA
+                                _RoleCard(
+                                  palette: palette,
+                                  badge: 'StoryJob® DNA',
+                                  title: 'Wer bin ich?',
+                                  ctaLabel: 'DNA starten',
+                                  subtitle:
+                                      'Werte, Stärken und Arbeitsweise für passende Gespräche sichtbar machen.',
+                                  assetPath: 'assets/images/Auth/DNA.png',
+                                  fallbackIcon: Icons.fingerprint_rounded,
+                                  accentColor: talentAccent,
+                                  roleKey: 'talent',
+                                ),
+
+                                const SizedBox(height: 16),
+
+                                // 2. StoryJob® Teams
+                                _RoleCard(
+                                  palette: palette,
+                                  badge: 'StoryJob® Teams',
+                                  title: 'Wer sind wir?',
+                                  ctaLabel: 'Teams öffnen',
+                                  subtitle:
+                                      'Zusammenarbeit, Lernräume und Unternehmens-Vita offen teilen.',
+                                  assetPath: 'assets/images/Auth/Team.png',
+                                  fallbackIcon: Icons.groups_rounded,
+                                  accentColor: teamAccent,
+                                  roleKey: 'team',
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
-                      SizedBox(height: 16),
-                      Text(
-                        'Potenzial sichtbar machen.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: StoryJobTheme.textPrimaryFor(context),
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      SizedBox(height: 6),
-                      Text(
-                        'Entfalte deine Story. Auf Augenhöhe.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          color: StoryJobTheme.textSecondaryFor(context),
-                          height: 1.4,
-                        ),
-                      ),
-                      SizedBox(height: 24),
-
-                      // 1. StoryJob® DNA — Wer bin ich?
-                      _RoleCard(
-                        badge: 'StoryJob® DNA',
-                        title: 'Wer bin ich?',
-                        ctaLabel: 'StoryJob® DNA starten',
-                        subtitle:
-                            'Mach deine Werte, Stärken, Motivation und dein Entwicklungspotenzial sichtbar – für echte Teilhabe und eigene Entfaltung.',
-                        assetPath: 'assets/images/Auth/DNA.png',
-                        fallbackIcon: Icons.fingerprint_rounded,
-                        accentColor: StoryJobTheme.accentSecondaryFor(context),
-                        roleKey: 'talent',
-                      ),
-
-                      SizedBox(height: 14),
-
-                      // 2. StoryJob® Teams — Wer sind wir?
-                      _RoleCard(
-                        badge: 'StoryJob® Teams',
-                        title: 'Wer sind wir?',
-                        ctaLabel: 'StoryJob® Teams öffnen',
-                        subtitle:
-                            'Zeigt eure Kultur, Zusammenarbeit, Lernfähigkeit und Zukunftsfähigkeit – durch die Menschen hinter eurem Team.',
-                        assetPath: 'assets/images/Auth/Team.png',
-                        fallbackIcon: Icons.groups_rounded,
-                        accentColor: StoryJobTheme.accentPrimaryFor(context),
-                        roleKey: 'team',
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
 class _RoleCard extends StatelessWidget {
   const _RoleCard({
+    required this.palette,
     required this.badge,
     required this.title,
     required this.ctaLabel,
@@ -135,6 +193,7 @@ class _RoleCard extends StatelessWidget {
     required this.roleKey,
   });
 
+  final StoryJobPalette palette;
   final String badge;
   final String title;
   final String ctaLabel;
@@ -163,21 +222,14 @@ class _RoleCard extends StatelessWidget {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Container(
-              padding: EdgeInsets.all(18),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: StoryJobTheme.surfaceFor(context, elevated: true).withValues(alpha: 0.72),
+                color: palette.cardSurfaceElevated.withValues(alpha: 0.82),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                  color: accentColor.withValues(alpha: 0.32),
+                  color: accentColor.withValues(alpha: 0.34),
                   width: 0.8,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: accentColor.withValues(alpha: 0.08),
-                    blurRadius: 24,
-                    spreadRadius: 1,
-                  ),
-                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,12 +238,16 @@ class _RoleCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        width: 62,
-                        height: 62,
-                        padding: EdgeInsets.all(4),
+                        width: 58,
+                        height: 58,
+                        padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: accentColor.withValues(alpha: 0.08),
+                          color: accentColor.withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: palette.borderSubtle,
+                            width: 0.7,
+                          ),
                         ),
                         child: Hero(
                           tag: roleKey == 'team'
@@ -203,12 +259,12 @@ class _RoleCard extends StatelessWidget {
                             errorBuilder: (_, __, ___) => Icon(
                               fallbackIcon,
                               color: accentColor,
-                              size: 30,
+                              size: 28,
                             ),
                           ),
                         ),
                       ),
-                      SizedBox(width: 14),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,32 +272,30 @@ class _RoleCard extends StatelessWidget {
                             Text(
                               badge,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: accentColor,
                                 letterSpacing: 0.3,
                               ),
                             ),
-                            SizedBox(height: 2),
+                            const SizedBox(height: 2),
                             Text(
                               title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
-                                color: StoryJobTheme.textPrimaryFor(context),
+                                color: palette.textPrimary,
                                 letterSpacing: -0.3,
                               ),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 5),
                             Text(
                               subtitle,
-                              maxLines: 3,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 12.5,
-                                color: StoryJobTheme.textSecondaryFor(context),
+                                fontSize: 13,
+                                color: palette.textSecondary,
                                 height: 1.4,
                               ),
                             ),
@@ -250,7 +304,7 @@ class _RoleCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -263,8 +317,8 @@ class _RoleCard extends StatelessWidget {
                         ),
                       ),
                       Container(
-                        width: 36,
-                        height: 36,
+                        width: 34,
+                        height: 34,
                         decoration: BoxDecoration(
                           color: accentColor.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
@@ -276,7 +330,7 @@ class _RoleCard extends StatelessWidget {
                         child: Icon(
                           Icons.arrow_forward_rounded,
                           color: accentColor,
-                          size: 18,
+                          size: 17,
                         ),
                       ),
                     ],

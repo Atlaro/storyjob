@@ -314,9 +314,7 @@ class _ModernOnboardingScreenState extends State<ModernOnboardingScreen> {
                               size: 18,
                             ),
                             label: Text(
-                              _currentPage == 3
-                                  ? 'StoryJob® öffnen'
-                                  : 'Weiter',
+                              _currentPage == 3 ? 'StoryJob® öffnen' : 'Weiter',
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,

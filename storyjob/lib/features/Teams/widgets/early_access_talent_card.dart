@@ -42,8 +42,8 @@ class EarlyAccessTalentCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: StoryJobTheme.champagneGold
-                            .withValues(alpha: 0.15),
+                        color:
+                            StoryJobTheme.champagneGold.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(
