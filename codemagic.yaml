@@ -93,8 +93,8 @@ workflows:
     artifacts:
       - keystore_out/storyjob-upload.jks
 
-  android-all-release:
-    name: 2. Android Release Bundles (.aab) - Alle 3 Apps
+  android-storyjob-release:
+    name: StoryJob Android Release (.aab)
     max_build_duration: 60
     instance_type: mac_mini_m1
     environment:
@@ -106,163 +106,35 @@ workflows:
         working_directory: storyjob
         script: |
           set -e
-          flutter pub get
-          flutter build appbundle --release
-      - name: Build StoryJob DNA (.aab)
-        working_directory: storydna
-        script: |
-          set -e
-          flutter pub get
-          flutter build appbundle --release
-      - name: Build StoryJob Teams (.aab)
-        working_directory: storyteams
-        script: |
-          set -e
+          flutter clean
           flutter pub get
           flutter build appbundle --release
     artifacts:
       - storyjob/build/app/outputs/bundle/release/*.aab
-      - storydna/build/app/outputs/bundle/release/*.aab
-      - storyteams/build/app/outputs/bundle/release/*.aab
 
-  ios-storydna-release:
-    name: StoryJob DNA iOS Release
-    max_build_duration: 60
-    instance_type: mac_mini_m1
-    integrations:
-      app_store_connect: StoryJob
+  web-storyjob-release:
+    name: StoryJob Web Release (Firebase Hosting)
+    max_build_duration: 30
+    instance_type: linux_x2
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: de.storyjob.dna
+      groups:
+        - firebase_credentials
       flutter: stable
-      xcode: latest
     scripts:
-      - name: Set up code signing & Info.plist for StoryJob DNA
-        working_directory: storydna
+      - name: Build Flutter Web
+        working_directory: storyjob
         script: |
           set -e
-          xcode-project use-profiles
-          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/Runner/Info.plist || \
-          /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" ios/Runner/Info.plist
-      - name: Build and Sign iOS DNA (IPA)
-        working_directory: storydna
-        script: |
-          set -e
-          rm -rf ~/Library/Caches/org.swift.swiftpm
-          rm -rf ~/Library/Developer/Xcode/DerivedData
-
           flutter clean
           flutter pub get
-
-          ASC_BUILD=$(app-store-connect get-latest-app-store-build-number "de.storyjob.dna" 2>/dev/null || echo 0)
-          TF_BUILD=$(app-store-connect get-latest-testflight-build-number "de.storyjob.dna" 2>/dev/null || echo 0)
-          CM_BUILD=${PROJECT_BUILD_NUMBER:-0}
-
-          case "$ASC_BUILD" in ''|*[!0-9]*) ASC_BUILD=0 ;; esac
-          case "$TF_BUILD" in ''|*[!0-9]*) TF_BUILD=0 ;; esac
-          case "$CM_BUILD" in ''|*[!0-9]*) CM_BUILD=0 ;; esac
-
-          MAX_BUILD=0
-          for NUM in "$ASC_BUILD" "$TF_BUILD" "$CM_BUILD"; do
-            if [ "$NUM" -gt "$MAX_BUILD" ]; then
-              MAX_BUILD=$NUM
-            fi
-          done
-
-          NEXT_BUILD=$((MAX_BUILD + 1))
-          echo "Using Automatic Build Number for StoryJob DNA: $NEXT_BUILD (ASC: $ASC_BUILD, TF: $TF_BUILD, CM: $CM_BUILD)"
-
-          if [ -f /Users/builder/export_options.plist ]; then
-            /usr/libexec/PlistBuddy -c "Set :method app-store" /Users/builder/export_options.plist || true
-            flutter build ipa --release \
-              --build-name=1.0.0 \
-              --build-number=$NEXT_BUILD \
-              --export-options-plist=/Users/builder/export_options.plist
-          else
-            flutter build ipa --release \
-              --build-name=1.0.0 \
-              --build-number=$NEXT_BUILD \
-              --export-method=app-store
-          fi
-      - name: Verify generated DNA IPA
-        working_directory: storydna
-        script: |
-          ls -la build/ios/ipa/*.ipa
-    artifacts:
-      - storydna/build/ios/ipa/*.ipa
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_testflight: true
-
-  ios-storyteams-release:
-    name: StoryJob Teams iOS Release
-    max_build_duration: 60
-    instance_type: mac_mini_m1
-    integrations:
-      app_store_connect: StoryJob
-    environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: de.storyjob.teams
-      flutter: stable
-      xcode: latest
-    scripts:
-      - name: Set up code signing & Info.plist for StoryJob Teams
-        working_directory: storyteams
+          flutter build web --release
+      - name: Deploy to Firebase Hosting
         script: |
           set -e
-          xcode-project use-profiles
-          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/Runner/Info.plist || \
-          /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" ios/Runner/Info.plist
-      - name: Build and Sign iOS Teams (IPA)
-        working_directory: storyteams
-        script: |
-          set -e
-          rm -rf ~/Library/Caches/org.swift.swiftpm
-          rm -rf ~/Library/Developer/Xcode/DerivedData
-
-          flutter clean
-          flutter pub get
-
-          ASC_BUILD=$(app-store-connect get-latest-app-store-build-number "de.storyjob.teams" 2>/dev/null || echo 0)
-          TF_BUILD=$(app-store-connect get-latest-testflight-build-number "de.storyjob.teams" 2>/dev/null || echo 0)
-          CM_BUILD=${PROJECT_BUILD_NUMBER:-0}
-
-          case "$ASC_BUILD" in ''|*[!0-9]*) ASC_BUILD=0 ;; esac
-          case "$TF_BUILD" in ''|*[!0-9]*) TF_BUILD=0 ;; esac
-          case "$CM_BUILD" in ''|*[!0-9]*) CM_BUILD=0 ;; esac
-
-          MAX_BUILD=0
-          for NUM in "$ASC_BUILD" "$TF_BUILD" "$CM_BUILD"; do
-            if [ "$NUM" -gt "$MAX_BUILD" ]; then
-              MAX_BUILD=$NUM
-            fi
-          done
-
-          NEXT_BUILD=$((MAX_BUILD + 1))
-          echo "Using Automatic Build Number for StoryJob Teams: $NEXT_BUILD (ASC: $ASC_BUILD, TF: $TF_BUILD, CM: $CM_BUILD)"
-
-          if [ -f /Users/builder/export_options.plist ]; then
-            /usr/libexec/PlistBuddy -c "Set :method app-store" /Users/builder/export_options.plist || true
-            flutter build ipa --release \
-              --build-name=1.0.0 \
-              --build-number=$NEXT_BUILD \
-              --export-options-plist=/Users/builder/export_options.plist
+          if [ -n "$FIREBASE_TOKEN" ]; then
+            npx firebase-tools deploy --only hosting --token "$FIREBASE_TOKEN" --non-interactive
           else
-            flutter build ipa --release \
-              --build-name=1.0.0 \
-              --build-number=$NEXT_BUILD \
-              --export-method=app-store
+            echo "Kein FIREBASE_TOKEN gesetzt - Web-Build steht als Artifact bereit."
           fi
-      - name: Verify generated Teams IPA
-        working_directory: storyteams
-        script: |
-          ls -la build/ios/ipa/*.ipa
     artifacts:
-      - storyteams/build/ios/ipa/*.ipa
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_testflight: true
+      - storyjob/build/web/**
