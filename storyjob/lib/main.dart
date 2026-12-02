@@ -15,23 +15,40 @@ const bool kStoryJobWebWorkspace = bool.fromEnvironment(
 );
 
 void main() {
+  final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    debugPrint('FlutterError: ${details.exceptionAsString()}');
+  };
+
   runZonedGuarded(
     () {
-      WidgetsFlutterBinding.ensureInitialized();
-      FlutterError.onError = (FlutterErrorDetails details) {
-        FlutterError.presentError(details);
-        debugPrint('FlutterError: ${details.exceptionAsString()}');
-      };
-      runApp(const StoryJobBootstrapApp());
+      // Hält den nativen Splash etwas länger bis zum ersten Flutter-Frame aktiv
+      widgetsBinding.deferFirstFrame();
+      runApp(
+        StoryJobBootstrapApp(
+          onFirstFrameReady: () {
+            if (!widgetsBinding.firstFrameRasterized) {
+              widgetsBinding.allowFirstFrame();
+            }
+          },
+        ),
+      );
     },
     (Object error, StackTrace stack) {
       debugPrint('Uncaught zone error: $error\n$stack');
+      if (!widgetsBinding.firstFrameRasterized) {
+        widgetsBinding.allowFirstFrame();
+      }
     },
   );
 }
 
 class StoryJobBootstrapApp extends StatefulWidget {
-  const StoryJobBootstrapApp({super.key});
+  final VoidCallback? onFirstFrameReady;
+
+  const StoryJobBootstrapApp({super.key, this.onFirstFrameReady});
 
   @override
   State<StoryJobBootstrapApp> createState() => _StoryJobBootstrapAppState();
@@ -39,13 +56,23 @@ class StoryJobBootstrapApp extends StatefulWidget {
 
 class _StoryJobBootstrapAppState extends State<StoryJobBootstrapApp> {
   bool _ready = false;
-  String _step = 'Starte Flutter-Engine …';
+  String _step = 'Starte App …';
   String? _initError;
+  bool _frameReleased = false;
 
   @override
   void initState() {
     super.initState();
+    _releaseFirstFrameSafely();
     _initializeApp();
+  }
+
+  void _releaseFirstFrameSafely() {
+    if (_frameReleased) return;
+    _frameReleased = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.onFirstFrameReady?.call();
+    });
   }
 
   Future<void> _initializeApp() async {
@@ -76,6 +103,7 @@ class _StoryJobBootstrapAppState extends State<StoryJobBootstrapApp> {
           _ready = true;
         });
       }
+      _releaseFirstFrameSafely();
     }
   }
 
@@ -100,17 +128,6 @@ class _StoryJobBootstrapAppState extends State<StoryJobBootstrapApp> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white, fontSize: 15),
                     ),
-                    if (_initError != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        _initError!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.amberAccent,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -147,6 +164,38 @@ class StoryJobRootApp extends StatelessWidget {
           themeMode: resolvedThemeMode,
           theme: StoryJobTheme.lightTheme,
           darkTheme: StoryJobTheme.darkTheme,
+          builder: (context, child) {
+            if (initError == null || child == null) {
+              return child ?? const SizedBox.shrink();
+            }
+            return Column(
+              children: [
+                Material(
+                  color: Colors.amber.shade900,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        'Start-Hinweis: $initError',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(child: child),
+              ],
+            );
+          },
           home: const LogoSplashScreen(),
         );
       },
